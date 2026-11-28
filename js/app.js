@@ -2321,7 +2321,13 @@
     b.innerHTML = S.roomId === 'attic' ? '<span>▼</span> 내 방' : '<span>▲</span> 다락방';
   }
   $('btn-attic').onclick = () => {
-    Snd.tap(); poked(); S.roomId = S.roomId === 'attic' ? 'main' : 'attic'; save();
+    Snd.tap(); poked();
+    // 자는 친구는 스스로 걸어 올라갈(내려갈) 수 없다: 깨우지 않고 그대로 둔다
+    if (sleeping || S.asleep) {
+      speak('home', S.stage >= 3 ? `(${NM()}가 새근새근 자고 있어요. 깨어나면 같이 ${S.roomId === 'attic' ? '내 방으로 내려가요' : '다락방에 올라가요'})` : '(새근새근…)', { silent: true });
+      toast(`자는 동안에는 ${S.roomId === 'attic' ? '내 방으로 내려갈' : '다락방에 올라갈'} 수 없어요`); return;
+    }
+    S.roomId = S.roomId === 'attic' ? 'main' : 'attic'; save();
     const wk = $('walker'); wk.classList.add('go'); wk.style.transitionDuration = '0s'; wk.style.left = '50%'; setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; }, 50);
     renderHome(); react('happy', 'hop');
     speak('home', level() === 'talk' ? (S.roomId === 'attic' ? pick(['다락방이다! 여기 비밀 기지 같아.', '동그란 창문으로 하늘이 보여!']) : pick(['내 방으로 돌아왔다!', '역시 내 방이 포근해.'])) : L3('care'));
