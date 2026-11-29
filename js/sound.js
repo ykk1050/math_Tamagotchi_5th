@@ -109,6 +109,29 @@ const Snd = (() => {
     },
     lullaby() { [659, 587, 523, 587, 659, 659, 659, 0, 587, 587, 587, 0, 659, 784, 784].forEach((f, i) => f && tone(f, .38, 'sine', .12, i * .32)); }
   };
+  // 샤워기 물소리: 누르고 있는 동안 계속 나는 쏴아~ 소리 (잡음을 걸러 코드로 만듦)
+  // 몸에 물이 닿으면 조금 크고 둔탁하게, 허공이면 작게
+  let shw = null;
+  function shower(state) {
+    if (!ctx) return;
+    try {
+      if (state === 'off' || !on) {
+        if (shw) { const t = ctx.currentTime, s0 = shw; s0.g.gain.cancelScheduledValues(t); s0.g.gain.setValueAtTime(s0.g.gain.value, t); s0.g.gain.linearRampToValueAtTime(0, t + .18); setTimeout(() => { try { s0.src.stop(); s0.lfo.stop(); } catch (e) {} }, 260); shw = null; }
+        return;
+      }
+      if (!shw) {
+        if (!nbuf) { nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+        const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), pk = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+        src.buffer = nbuf; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 900; pk.type = 'peaking'; pk.frequency.value = 4200; pk.gain.value = 6; pk.Q.value = .7;
+        g.gain.value = 0; lfo.frequency.value = 7; lg.gain.value = .012; lfo.connect(lg); lg.connect(g.gain);
+        src.connect(hp); hp.connect(pk); pk.connect(g); g.connect(master); src.start(); lfo.start();
+        shw = { src, hp, g, lfo };
+      }
+      const t = ctx.currentTime, hit = state === 'hit';
+      shw.g.gain.cancelScheduledValues(t); shw.g.gain.setValueAtTime(shw.g.gain.value, t); shw.g.gain.linearRampToValueAtTime(hit ? .085 : .045, t + .12);
+      shw.hp.frequency.setTargetAtTime(hit ? 600 : 1300, t, .08);
+    } catch (e) {}
+  }
   // 강아지·고양이는 가끔 진짜 울음소리(짧게 다듬음)로 말한다. 너무 자주 나면 시끄러우니 4초에 한 번까지
   let lastCry = 0;
   function animal(kind) {
@@ -186,5 +209,5 @@ const Snd = (() => {
 
   // 가볍게 모드: 큰 음악 파일을 쓰지 않고 코드 음악으로
   function setLow(v) { v = !!v; if (v === low) return; low = v; if (!low) loadAll(); if (mWant && mOn && ctx && (mTimer || mSrc)) music(mWant, true); }
-  return { unlock, setLow, set(v) { on = v; }, get on() { return on; }, music, musicSet, musicStop, ...S };
+  return { unlock, setLow, shower, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
 })();

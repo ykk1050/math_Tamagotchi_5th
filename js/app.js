@@ -593,9 +593,8 @@
     const tooth = (i) => {
       const up = i < TOP, k = up ? i : i - TOP, w = up ? 46 : 31, x = up ? 27 + k * 46.5 : 57 + k * 31.5, y = up ? 13 : 70, h = up ? 40 : 32;
       const d = up ? `M${x} ${y} h${w} v${h - 12} q0 12 -12 12 h${-(w - 24)} q-12 0 -12 -12z` : `M${x} ${y + h} v${-(h - 10)} q0 -10 10 -10 h${w - 20} q10 0 10 10 v${h - 10}z`;
-      const spots = [[.3, .4, 6], [.66, .62, 7], [.5, .25, 4.5], [.22, .74, 4]].map(([a, b, r]) => `<ellipse cx="${x + w * a}" cy="${y + h * b}" rx="${r * w / 46}" ry="${r * .75 * w / 46}" fill="${['#A9713F', '#C08A4A', '#8F5D34', '#C9A04E'][(i + Math.round(r)) % 4]}"/>`).join('');
       const foam = [[.2, .3], [.5, .2], [.8, .35], [.3, .7], [.65, .65], [.5, .48]].map(([a, b], j) => `<circle cx="${x + w * a}" cy="${y + h * b}" r="${(5 + j % 3 * 1.6) * w / 46}" fill="#fff" stroke="#CFE6FF" stroke-width="1"/>`).join('');
-      return `<g class="tooth" data-i="${i}"><path class="tb" d="${d}" fill="#fff" stroke="#E6CFD8" stroke-width="2"/><path class="yel" d="${d}" fill="#F3DC8E" opacity=".75"/><g class="bdirt">${spots}</g><g class="bfo" opacity="0">${foam}</g><path class="ring" d="${d}" fill="none"/></g>`;
+      return `<g class="tooth" data-i="${i}"><path class="tb" d="${d}" fill="#fff" stroke="#E6CFD8" stroke-width="2"/><path class="yel" d="${d}" fill="#F2D98A" opacity=".7"/><g class="bfo" opacity="0">${foam}</g><path class="ring" d="${d}" fill="none"/></g>`;
     };
     const order = [...Array(ALL).keys()];
     const card = mk('bcard', `<div class="bc-face"></div>
@@ -632,7 +631,7 @@
       draw(n === 1 ? 'chomp' : 'happy'); if (n === 0 || n === 2) q('.bc-hint').textContent = HINT[n];
       if (n === 1) { next(); say('아~ 깨끗하게 닦아 줘!', '(입을 아~ 크게 벌려요)'); }
     };
-    const paint = (i) => { const v = clean[i], t = teeth[i]; t.querySelector('.bdirt').setAttribute('opacity', Math.max(0, 1 - v)); t.querySelector('.yel').setAttribute('opacity', Math.max(0, .75 * (1 - v))); t.querySelector('.bfo').setAttribute('opacity', Math.min(.95, v * 1.3)); };
+    const paint = (i) => { const v = clean[i], t = teeth[i]; t.querySelector('.yel').setAttribute('opacity', Math.max(0, .7 * (1 - v))); t.querySelector('.bfo').setAttribute('opacity', Math.min(.95, v * 1.3)); };
     const close = (ok) => {
       if (!alive) return; alive = false; clearInterval(watch); clearTimeout(sayT); card.remove(); window.removeEventListener('resize', layout);
       if (tok === toySeq) { toyOn = null; toyAbort = null; toySeq++; } objBusy = Date.now() + 2500; startWander(); lastTouch = Date.now();
@@ -3370,11 +3369,14 @@
       e.preventDefault(); held = document.createElement('div'); held.className = 'tool held ' + t.dataset.tool; held.innerHTML = t.dataset.tool === 'soap' ? SOAP : SHOWER;
       field.appendChild(held); t.classList.add('using'); lx = e.clientX; ly = e.clientY; place(lx, ly);
       try { t.setPointerCapture(e.pointerId); } catch (x) {}
+      if (t.dataset.tool === 'shower') Snd.shower(inPet(e.clientX, e.clientY + 70) ? 'hit' : 'air');
     }));
     const move = (e) => {
       if (!held) return; place(e.clientX, e.clientY);
       const d = Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY;
-      if (!inPet(e.clientX, e.clientY + (STEPS[step].tool === 'shower' ? 70 : 0))) return;
+      const over = inPet(e.clientX, e.clientY + (STEPS[step].tool === 'shower' ? 70 : 0));
+      if (held.classList.contains('shower')) Snd.shower(over ? 'hit' : 'air');
+      if (!over) return;
       prog += d; acc += d;
       const f = field.getBoundingClientRect(), x = e.clientX - f.left, y = e.clientY - f.top;
       if (STEPS[step].tool === 'shower' && acc > 14) {
@@ -3392,7 +3394,7 @@
       meter.firstElementChild.style.width = Math.min(100, prog / STEPS[step].need * 100) + '%';
       if (prog >= STEPS[step].need) next();
     };
-    const up = () => { if (!held) return; held.remove(); held = null; Object.values(tray).forEach(t => t.classList.remove('using')); };
+    const up = () => { Snd.shower('off'); if (!held) return; held.remove(); held = null; Object.values(tray).forEach(t => t.classList.remove('using')); };
     function next() {
       up(); Snd.heart(); sparks(field, 8); prog = 0; step++;
       if (step === 1) { actPet('idle'); if (level() === 'talk') actSay(S.kind === 'bunny' ? '시원하다! 이제 비누칠!' : '촉촉해졌어! 이제 비누 거품!'); }
@@ -3404,7 +3406,7 @@
       setHint(); syncTray();
     }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-    actClean.push(() => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); field.querySelectorAll('.smudge,.foam,.water,.tool.held').forEach(e => e.remove()); });
+    actClean.push(() => { Snd.shower('off'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); field.querySelectorAll('.smudge,.foam,.water,.tool.held').forEach(e => e.remove()); });
   }
 
   // ---------- 수수께끼 방울 놀이: 친구가 낸 규칙에 맞는 방울만 터뜨린다 (수학) ----------
