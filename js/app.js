@@ -224,6 +224,8 @@
     if (!S.asleep && S.stage >= 3 && S.needs.energy < 25) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
     if (S.asleep && S.napEnd && Date.now() >= S.napEnd) { S.needs.energy = 100; S.napEnd = 0; }
     if (S.asleep && (S.needs.energy >= 100 || S.stage < 3)) { if (S.stage >= 3) ensureDream(); S.asleep = false; }
+    // 다락방에는 침대가 없어서 자지 않는다: 졸리면 내 방 침대로 내려가서 잔다
+    if (S.asleep && S.roomId === 'attic') { S.roomId = 'main'; walkerHome(); setTimeout(() => toast('졸려서 <b>내 방 침대</b>로 내려가 잠들었어요'), 300); }
     const z = !!S.asleep; if (z === sleeping) return false; sleeping = z; return true;
   }
   // 하루 한도: 같은 활동으로 우정이 끝없이 오르지 않게 (날이 바뀌면 다시)
@@ -453,10 +455,10 @@
     if (toyAbort) { const f = toyAbort; toyAbort = null; f(); }
     if (hiding) hideEnd('abort');
     initRooms(); fixWishes();
+    syncSleep(); // 방을 그리기 전에: 다락방에서 잠들면 내 방으로 옮겨 그린다
     $('room-bg').innerHTML = roomSVG();
     renderParty(); renderRoomNav(); drawLight();
     placeHotspots();
-    syncSleep();
     drawPet(); drawNest(); sleepSpot(); renderNeeds(); renderWishes(); renderCare(); hud(); growHint();
   }
   function drawPet(mood) {
@@ -2320,6 +2322,7 @@
     const b = $('btn-attic'); b.style.display = atticOpen() && !editing ? '' : 'none';
     b.innerHTML = S.roomId === 'attic' ? '<span>▼</span> 내 방' : '<span>▲</span> 다락방';
   }
+  function walkerHome() { const wk = $('walker'); if (!wk) return; wk.classList.add('go'); wk.style.transitionDuration = '0s'; wk.style.left = '50%'; setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; }, 50); }
   $('btn-attic').onclick = () => {
     Snd.tap(); poked();
     // 자는 친구는 스스로 걸어 올라갈(내려갈) 수 없다: 깨우지 않고 그대로 둔다
@@ -2328,7 +2331,7 @@
       toast(`자는 동안에는 ${S.roomId === 'attic' ? '내 방으로 내려갈' : '다락방에 올라갈'} 수 없어요`); return;
     }
     S.roomId = S.roomId === 'attic' ? 'main' : 'attic'; save();
-    const wk = $('walker'); wk.classList.add('go'); wk.style.transitionDuration = '0s'; wk.style.left = '50%'; setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; }, 50);
+    walkerHome();
     renderHome(); react('happy', 'hop');
     speak('home', level() === 'talk' ? (S.roomId === 'attic' ? pick(['다락방이다! 여기 비밀 기지 같아.', '동그란 창문으로 하늘이 보여!']) : pick(['내 방으로 돌아왔다!', '역시 내 방이 포근해.'])) : L3('care'));
   };
@@ -3135,12 +3138,14 @@
     runAct(id);
   }
   function napInBed() {
-    const night = isNight(), talk = level() === 'talk', now = Date.now();
+    const night = isNight(), talk = level() === 'talk', now = Date.now(), up = S.roomId === 'attic';
+    if (up) { S.roomId = 'main'; walkerHome(); }
     S.asleep = true; S.sleepAt = Date.now(); S.covered = false; S.napT = now; S.napEnd = night ? 0 : now + 45000;
     if (dayCap('care-nap', 2)) addFriend(3); S.log.push({ e: 'care', id: 'nap' }); fulfill('care', 'nap');
     if (S.sick) { S.sick.lv--; setTimeout(checkWell, 2800); }
     save(); syncSleep(); renderHome();
-    speak('home', talk ? (night ? pick(['하암… 이제 자야겠다. 잘 자!', '침대 포근하다… 잘 자, 내일 또 놀자!']) : pick(['하암… 낮잠 잘래. 조금만 자고 일어날게!', '침대에 쏙! 잠깐만 낮잠 잘게.'])) : '(하암… 침대에 쏙 들어가 잠들어요)', { silent: !talk });
+    if (up) speak('home', talk ? pick(['다락방엔 침대가 없어. 내 방 침대에서 잘래… 하암.', '내 방 침대로 내려가서 잘게. 잘 자!']) : '(하암… 내 방 침대로 내려가 잠들어요)', { silent: !talk });
+    else speak('home', talk ? (night ? pick(['하암… 이제 자야겠다. 잘 자!', '침대 포근하다… 잘 자, 내일 또 놀자!']) : pick(['하암… 낮잠 잘래. 조금만 자고 일어날게!', '침대에 쏙! 잠깐만 낮잠 잘게.'])) : '(하암… 침대에 쏙 들어가 잠들어요)', { silent: !talk });
     setTimeout(() => toast('이불을 끌어다 덮어 주면 더 포근하게 자요'), 1600);
     if (!night) { clearTimeout(napInBed.t); napInBed.t = setTimeout(() => { if (S.asleep && S.napEnd && syncSleep() && $('scr-home').classList.contains('on') && !document.querySelector('.overlay.on')) { renderHome(); save(); speak('home', talk ? pick(['잘 잤다! 기운이 펄펄 나!', '낮잠 자고 나니까 개운해!']) : '(기지개를 쭉 켜고 일어났어요)'); } }, 45500); }
   }
