@@ -413,7 +413,9 @@ body.lowfx .walker.flying .wl,body.lowfx .walker.flying .wr{animation:none}
 .party-head b{font-family:var(--fh);font-weight:400;font-size:19px;color:var(--rose-d)}
 .party-head small{color:var(--ink-3)}
 .pm{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:4px 6px;border-top:1.5px dashed #F7D3E2;font-size:15px}
-.pm small{display:block;color:var(--ink-3);font-size:12px}
+.pm .pm-t{flex:1;min-width:0}
+.pm-go{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#fff;border:2px solid #F7A0C1;color:var(--rose-d);font-size:14px;box-shadow:0 2px 0 #F7D3E2}
+.pm:active .pm-go{transform:translateY(1px);box-shadow:none}
 .pm .wc{width:28px;height:28px;border-radius:50%;border:2.5px solid #EBD7E3;display:grid;place-items:center;color:#fff;flex:none}
 .pm.done .wc{background:var(--mint);border-color:var(--mint)}.pm.done{color:var(--ink-3);text-decoration:line-through}
 .balloon{width:70px;touch-action:none;position:relative;z-index:6;cursor:grab}
@@ -425,7 +427,7 @@ body.lowfx .walker.flying .wl,body.lowfx .walker.flying .wr{animation:none}
 .party-fx{position:absolute;inset:0;pointer-events:none;z-index:3}
 .confetti{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:confetti 2.6s linear forwards}
 @keyframes confetti{to{transform:translateY(560px) rotate(540deg);opacity:.6}}
-.pm{min-height:40px;padding:2px 6px;font-size:14px}.pm small{display:none}.pm .wc{width:24px;height:24px}
+.pm{min-height:44px;padding:2px 6px;font-size:14px}.pm-go{min-height:32px;padding:0 10px;font-size:13px}.pm .wc{width:24px;height:24px}
 .party-card{padding:8px 10px}.party-head{padding:0 4px 2px}.party-head b{font-size:17px}
 
 /* 산책길 이웃 */

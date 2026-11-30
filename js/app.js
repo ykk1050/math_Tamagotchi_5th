@@ -429,7 +429,7 @@
     if (S.stage >= 6 && !S.trait) { S.trait = pickTrait(); setTimeout(() => toast(`${AREA_NAME[S.trait]} 문제를 많이 맞혀서 <b>${TRAIT_NAME[S.trait]}</b>가 생겼어요!`), 2200); }
     S.badges = S.badges || {}; Object.keys(Prob.UNITS).forEach(u => { const t = badgeTier(u); if (t > (S.badges[u] || 0)) S.badges[u] = t; }); save();
     show('scr-home'); renderHome(); neighborVisit();
-    if (bday) setTimeout(() => { toast(`오늘은 <b>${NM()}의 생일</b>이에요! 파티를 준비해 줘요`); Snd.level(); }, 900);
+    if (bday) setTimeout(() => { toast(`오늘은 <b>${NM()}의 생일</b>이에요! 생일 카드의 버튼을 눌러 파티를 준비해요`); Snd.level(); }, 900);
     else if (canGrow()) setTimeout(() => { if (!document.querySelector('.overlay.on')) levelUp(); }, 1400); else growHint();
     if (anniv) setTimeout(() => celebrateAnniv(anniv), bday ? 5200 : 2200);
     Snd.music(isNight() ? 'night' : 'home');
@@ -2144,7 +2144,7 @@
     if (!partyOn()) { box.style.display = 'none'; return; }
     const P = S.party; box.style.display = '';
     box.innerHTML = `<div class="party-head"><b>🎂 오늘은 ${NM()}의 생일!</b><small>함께한 지 ${S.days}일째</small></div>
-      ${[['cake', '당근 케이크 만들기', '간식 만들기에서'], ['balloons', '방에 풍선 달기', '눌러서 시작'], ['fed', '생일 케이크 먹여 주기', '먹이기에서']].map(([k, t, s]) => `<button class="pm ${P[k] ? 'done' : ''}" data-pm="${k}"><span class="wc">${P[k] ? '✓' : ''}</span><span>${t}<small>${s}</small></span></button>`).join('')}`;
+      ${[['cake', '당근 케이크 만들기', '만들기'], ['balloons', '방에 풍선 달기', '🎈 달기'], ['fed', '생일 케이크 먹여 주기', '먹이기']].map(([k, t, g]) => `<button class="pm ${P[k] ? 'done' : ''}" data-pm="${k}"><span class="wc">${P[k] ? '✓' : ''}</span><span class="pm-t">${t}</span>${P[k] ? '' : `<span class="pm-go">${g} ›</span>`}</button>`).join('')}`;
     box.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => {
       Snd.tap(); const k = b.dataset.pm; if (P[k]) return;
       if (k === 'cake') openCook(); else if (k === 'balloons') runAct('balloon'); else doCare('feed');
