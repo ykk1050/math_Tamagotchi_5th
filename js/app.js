@@ -181,9 +181,9 @@
   const FOOD_IDS = () => Object.keys(FOODS).filter(k => !FOODS[k].party); // 늘 만드는 간식 (생일 케이크 빼고)
   // 냉장고 간식마다 맛(별)과 만든 시각을 기억한다: S.fq[id] = [{ s: 만들 때 별, t: 만든 시각 }, …]
   // 신선도: 시간이 지나면 별이 하나씩 줄고, 0이 되면 음식물 쓰레기(먹을 수 없음)
-  //   ★3 → ★2 하루 · ★2 → ★1 하루 · ★1 → 상함 12시간  (별 하나짜리는 금방 상한다)
+  //   ★3 → ★2 2.5일(60시간) · ★2 → ★1 하루 · ★1 → 상함 12시간  (별 하나짜리는 금방 상한다)
   // 별 효과: ★3 특별히 맛있음(더 배부르고 더 기쁨) · ★2 보통 · ★1 배부름·기분이 아주 조금만 오름
-  const FQ_STEP = { 3: 864e5, 2: 864e5, 1: 432e5 };
+  const FQ_STEP = { 3: 2160e5, 2: 864e5, 1: 432e5 };
   function fqStar(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s; }
   function fqLeft(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s > 0 ? FQ_STEP[s] - (now - t) : 0; }
   function fq(id) {
@@ -4380,7 +4380,7 @@
       $('res-art').innerHTML = Scene.food(o.id);
       $('res-title').innerHTML = `${FOODS[o.id].name} 완성! <span class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></span>`;
       $('res-line').innerHTML = line('cookDone');
-      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`, stars === 3 ? '✦ 특별히 맛있는 간식! 하루가 지나면 별이 하나 줄어요' : stars === 1 ? '별 하나: 배가 조금만 불러요 · 12시간 뒤 상해요' : '보통 맛 · 하루가 지나면 별이 하나 줄어요'].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
+      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`, stars === 3 ? '✦ 특별히 맛있는 간식! 2일 반 동안 별 세 개가 유지돼요' : stars === 1 ? '별 하나: 배가 조금만 불러요 · 12시간 뒤 상해요' : '보통 맛 · 하루가 지나면 별이 하나 줄어요'].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
       $('res-btns').innerHTML = S.stage <= 2 ? `<button class="btn big primary" id="rb-home">냉장고에 넣기</button><span id="rb-feed" hidden></span>` : `<button class="btn big primary" id="rb-feed">지금 먹여 주기</button><button class="btn" id="rb-home">냉장고에 넣기</button>`;
       if (S.stage <= 2) $('res-line').innerHTML = '간식은 냉장고에 넣어 두었어요. 알을 깨고 나오면 같이 먹어요!';
       $('res-gets').innerHTML = gets.map(g => `<span>${g}</span>`).join('');
