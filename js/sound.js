@@ -132,6 +132,44 @@ const Snd = (() => {
       shw.hp.frequency.setTargetAtTime(hit ? 600 : 1300, t, .08);
     } catch (e) {}
   }
+  // 리듬 춤 음악: 쿵(북)·치(심벌)·베이스·멜로디를 박자에 맞춰 한꺼번에 예약한다 (코드로 만든 곡)
+  // 돌려주는 값: 소리가 실제로 들리기까지 걸리는 지연(초). 소리를 못 내면 0
+  let dBus = null;
+  function danceSong(bpm, beats, cnt, lead) {
+    if (!on || !ctx) return 0;
+    try {
+      danceStop(true);
+      if (!nbuf) { nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+      const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master); dBus = bus;
+      const b = 60 / bpm, t0 = ctx.currentTime + lead;
+      const T = (f, d, type, v, at, f2) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + d);
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + .012); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+        o.connect(g); g.connect(bus); o.start(at); o.stop(at + d + .05);
+      };
+      const H = (at, v) => { const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; hp.type = 'highpass'; hp.frequency.value = 7000; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + .05); s.connect(hp); hp.connect(g); g.connect(bus); s.start(at, Math.random() * .5, .07); };
+      const MEL = [523, 659, 784, 659, 587, 659, 523, 440, 523, 659, 784, 880, 784, 659, 587, 523];
+      const BASS = [131, 131, 175, 196];
+      for (let i = 0; i < cnt; i++) T(i === cnt - 1 ? 1568 : 1046, .09, 'square', .05, t0 + i * b);
+      for (let i = 0; i < beats; i++) {
+        const at = t0 + (cnt + i) * b;
+        T(150, .18, 'sine', .5, at, 45); H(at + b / 2, .12); if (i % 4 === 3) H(at + b * .75, .07);
+        if (i % 2 === 0) T(BASS[(i >> 1) % 4], b * 1.7, 'triangle', .16, at);
+        if (i < beats - 1) T(MEL[i % 16], b * .85, 'triangle', .07, at);
+        if (i >= 16 && i % 2 === 1 && i < beats - 1) T(MEL[(i + 2) % 16] * 2, b * .35, 'sine', .035, at + b / 2);
+      }
+      T(1046, .9, 'triangle', .09, t0 + (cnt + beats - 1) * b); T(1318, .9, 'triangle', .06, t0 + (cnt + beats - 1) * b);
+      return (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+    } catch (e) { return 0; }
+  }
+  function danceStop(now) {
+    if (!dBus || !ctx) return; const d = dBus; dBus = null;
+    try { const t = ctx.currentTime; d.gain.cancelScheduledValues(t); d.gain.setValueAtTime(d.gain.value, t); d.gain.linearRampToValueAtTime(0, t + (now ? .02 : .25)); } catch (e) {}
+    setTimeout(() => { try { d.disconnect(); } catch (e) {} }, now ? 60 : 350);
+  }
+  // 화살표를 맞혔을 때 짧은 소리 (방향마다 음 높이가 다름)
+  function step(i, ok) { if (ok) tone([659, 587, 784, 880][i] || 659, .12, 'triangle', .1); else tone(220, .14, 'sine', .06, 0, 160); }
   // 사진기 셔터: 찰-칵 (잡음을 짧게 끊어 코드로 만듦)
   function shutter() {
     if (!on || !ctx) return;
@@ -223,5 +261,5 @@ const Snd = (() => {
 
   // 가볍게 모드: 큰 음악 파일을 쓰지 않고 코드 음악으로
   function setLow(v) { v = !!v; if (v === low) return; low = v; if (!low) loadAll(); if (mWant && mOn && ctx && (mTimer || mSrc)) music(mWant, true); }
-  return { unlock, setLow, shower, shutter, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
+  return { unlock, setLow, shower, shutter, danceSong, danceStop, danceStep: step, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
 })();

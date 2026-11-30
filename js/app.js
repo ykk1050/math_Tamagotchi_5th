@@ -2435,10 +2435,9 @@
       setTimeout(() => speak('home', talk ? pick(['냠냠, 나눠 먹으니까 기분 좋아!', `${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 좋아해서 다행이다!`]) : L3('yum')), 1800);
       reward(); if (Math.random() < .5) { S.candy += 2; hud(); setTimeout(() => toast(`${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 답례로 <b>별사탕 +2</b>를 줬어요`), 2400); }
     } else if (k === 'dance') {
-      Snd.hum(S.kind); vSay(N, pick(['랄라~ 같이 춤추자!', '하나 둘, 하나 둘! 빙글빙글~']));
-      [0, 700, 1400, 2100].forEach((t, i) => setTimeout(() => { react('happy', 'hop'); hopV(); if (i % 2) heartAtPet(); }, t));
-      setTimeout(() => speak('home', talk ? pick(['헤헤, 춤추니까 신난다!', '우리 둘 다 춤 잘 춘다!']) : L3('care')), 2600);
-      reward();
+      vSay(N, pick(['랄라~ 같이 춤추자!', '음악 틀어 줄게! 박자 맞춰 보자!']));
+      rhythmDance(N, (stars) => { reward(); if (stars === 3) { S.candy += 2; hud(); save(); setTimeout(() => toast('박자 척척! <b>별사탕 +2</b>'), 300); } });
+      return;
     } else if (k === 'photo') {
       hopV(); vSay(N, pick(['우리 같이 사진 찍자! 브이~', '찰칵! 예쁘게 찍어 줘!']));
       setTimeout(() => openCamera(N), 700); addNeed('mood', 6); renderNeeds(); save(); return;
@@ -2460,6 +2459,106 @@
       openNeighbor(place); nsay(pick(['놀러 온 김에 문제 하나 낼게! 맞혀 볼래?', '내가 낸 문제, 맞혀 볼래?']));
     }
     if (k !== 'quiz') setTimeout(() => { if (!cam && $('visitor').style.display !== 'none' && Object.keys(visitDone).length < 3) toast('손님을 다시 누르면 더 놀 수 있어요'); }, 3200);
+  }
+
+
+  // =====================================================================
+  // 리듬 춤: 박자에 맞춰 떨어지는 화살표가 선에 닿을 때 ←↓↑→ 버튼을 누른다
+  // 맞히면 친구(와 손님)가 그 방향으로 춤을 춘다. 음악·화살표·춤 모두 코드로 직접 만듦
+  const DIRS = [['l', '왼쪽'], ['d', '아래'], ['u', '위'], ['r', '오른쪽']];
+  const DCOL = { l: '#F7A0C1', d: '#9EC2F2', u: '#8FE0C9', r: '#FFC94A' };
+  const ARW = (k, ghost) => `<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M20 3 L37 21 H27 V37 H13 V21 H3Z" fill="${ghost ? 'rgba(255,255,255,.75)' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#fff'}" stroke-width="${ghost ? 3.4 : 3}" stroke-linejoin="round"/></svg>`;
+  function rhythmDance(N, onEnd) {
+    if (document.querySelector('.dcard') || cam) return;
+    poked(); closeVisitMenu(); toyOn = 'dance'; const tok = ++toySeq; clearTimeout(wanderT); objBusy = Date.now() + 36e5; $('bubble').classList.add('hide');
+    const talk = level() === 'talk', BPM = 100, BT = 60 / BPM, CNT = 4, TRAVEL = 1.8, BEATS = 34;
+    const card = mk('dcard', `<div class="dc-stage"><div class="dc-pet"></div>${N ? `<div class="dc-vis">${NB_ART[N.id] || ''}</div>` : ''}<div class="dc-judge"></div><div class="dc-combo"></div></div>
+      <div class="dc-play"><div class="dc-lanes">${DIRS.map(([k]) => `<div class="dc-lane" data-k="${k}"><div class="dc-goal">${ARW(k, true)}</div></div>`).join('')}</div>
+      <div class="dc-btns">${DIRS.map(([k, n], i) => `<button class="dc-btn" data-i="${i}" aria-label="${n}">${ARW(k)}</button>`).join('')}</div></div>
+      <div class="dc-top"><b class="dc-hint">화살표가 아래 선에 닿을 때 같은 버튼을 눌러요!</b></div><div class="dc-count"></div>
+      <button class="btn small dc-quit">그만할래요</button>`);
+    const q = (s) => card.querySelector(s), lanes = [...card.querySelectorAll('.dc-lane')], goals = [...card.querySelectorAll('.dc-goal')], btns = [...card.querySelectorAll('.dc-btn')];
+    const petEl = q('.dc-pet'), visEl = q('.dc-vis');
+    petEl.innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
+    let alive = true, running = false, raf = 0, t0 = 0, chart = [], res = { p: 0, g: 0, m: 0, combo: 0, best: 0 }, ended = false, gotReward = false, mvT = 0, judT = 0, laneH = 0, nz = 56;
+    const makeChart = () => {
+      const c = []; let last = -1, rep = 0;
+      const add = (beat) => { let d; do { d = Math.floor(Math.random() * 4); } while (d === last && rep >= 1); rep = d === last ? rep + 1 : 0; last = d; c.push({ t: (CNT + beat) * BT, d, st: 0, el: null }); };
+      for (let b = 0; b < 8; b += 2) add(b);           // 천천히: 두 박에 하나
+      for (let b = 8; b < 24; b++) add(b);             // 한 박에 하나
+      for (let b = 24; b < 32; b++) { add(b); if (b % 4 === 2) add(b + .5); } // 가끔 반 박
+      add(32); return c;
+    };
+    const layout = () => { const r = lanes[0].getBoundingClientRect(); laneH = r.height; nz = Math.max(36, Math.min(r.width * .82, 66)); card.style.setProperty('--nz', nz + 'px'); };
+    const clock = () => (performance.now() - t0) / 1000;
+    const goalY = () => laneH - nz - 8;
+    const move = (k, who = 'both') => {
+      [petEl, visEl].forEach((el, j) => { if (!el || (who === 'pet' && j)) return; el.classList.remove('mv-l', 'mv-d', 'mv-u', 'mv-r', 'dc-oops'); void el.offsetWidth; el.classList.add(k); });
+      clearTimeout(mvT); mvT = setTimeout(() => [petEl, visEl].forEach(el => el && el.classList.remove('mv-l', 'mv-d', 'mv-u', 'mv-r', 'dc-oops')), 260);
+    };
+    const judge = (txt, cls) => { const j = q('.dc-judge'); j.textContent = txt; j.className = 'dc-judge ' + cls; void j.offsetWidth; j.classList.add('pop'); q('.dc-combo').textContent = res.combo >= 3 ? `${res.combo} 연속!` : ''; };
+    const press = (i) => {
+      const b = btns[i]; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110);
+      if (!running) return; const now = clock(); let best = null, bd = 9;
+      chart.forEach(n => { if (n.st || n.d !== i) return; const dt = Math.abs(n.t - now); if (dt < bd) { bd = dt; best = n; } });
+      if (!best || bd > .2) return; // 아무것도 없을 때 누른 건 그냥 넘어간다
+      const perfect = bd <= .085; best.st = perfect ? 2 : 1; perfect ? res.p++ : res.g++; res.combo++; res.best = Math.max(res.best, res.combo);
+      if (best.el) { best.el.remove(); best.el = null; }
+      goals[i].classList.remove('flash'); void goals[i].offsetWidth; goals[i].classList.add('flash');
+      Snd.danceStep(i, true); move('mv-' + DIRS[i][0]); judge(perfect ? '최고!' : '좋아!', perfect ? 'perfect' : 'good');
+      if (res.combo % 8 === 0) { const r = card.getBoundingClientRect(), p = petEl.getBoundingClientRect(); heartUp(card, p.left - r.left + p.width / 2 - 15, p.top - r.top + p.height * .2); }
+    };
+    const tick = () => {
+      if (!alive || !running) return; const now = clock();
+      if (now < CNT * BT) { const k = Math.floor(now / BT); q('.dc-count').textContent = now < 0 ? '' : ['3', '2', '1', '시작!'][Math.max(0, k)] || ''; } else q('.dc-count').textContent = '';
+      const gy = goalY();
+      chart.forEach(n => {
+        if (n.st) return; const dt = n.t - now;
+        if (dt < -.2) { n.st = -1; res.m++; res.combo = 0; if (n.el) { n.el.remove(); n.el = null; } judge('놓쳤다!', 'miss'); move('dc-oops', 'pet'); return; }
+        if (dt > TRAVEL) return;
+        if (!n.el) { n.el = document.createElement('div'); n.el.className = 'dc-note'; n.el.innerHTML = ARW(DIRS[n.d][0]); lanes[n.d].appendChild(n.el); }
+        n.el.style.transform = `translateY(${(gy * (1 - dt / TRAVEL)).toFixed(1)}px)`;
+      });
+      if (now > (CNT + BEATS) * BT) { finish(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      chart = makeChart(); res = { p: 0, g: 0, m: 0, combo: 0, best: 0 }; ended = false;
+      lanes.forEach(l => l.querySelectorAll('.dc-note').forEach(e => e.remove())); q('.dc-combo').textContent = ''; const old = q('.dc-res'); if (old) old.remove();
+      layout(); Snd.musicStop();
+      const lead = .35, lat = Snd.danceSong(BPM, BEATS, CNT, lead);
+      t0 = performance.now() + (lead + lat) * 1000; running = true; raf = requestAnimationFrame(tick);
+      if (N) vSay(N, pick(['음악 시작! 같이 춰 보자~', '하나 둘 셋 넷, 준비됐지?']));
+    };
+    const finish = () => {
+      running = false; cancelAnimationFrame(raf); if (ended) return; ended = true; q('.dc-combo').textContent = '';
+      const n = chart.length, acc = (res.p * 2 + res.g) / (n * 2), stars = acc >= .8 ? 3 : acc >= .5 ? 2 : 1;
+      petEl.innerHTML = Art.draw(S.kind, S.stage, stars >= 2 ? 'happy' : 'idle', showAcc());
+      const r = document.createElement('div'); r.className = 'dc-res';
+      r.innerHTML = `<div><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><b class="dc-rt">${stars === 3 ? '박자 척척! 최고의 춤꾼!' : stars === 2 ? '신나게 잘 췄어요!' : '같이 춰서 즐거웠어요!'}</b>
+        <p>최고 <b>${res.p}</b> · 좋아 <b>${res.g}</b> · 놓침 <b>${res.m}</b> · 가장 긴 연속 <b>${res.best}</b></p>
+        <div class="row"><button class="btn" data-r="again">한 번 더</button><button class="btn primary" data-r="done">다 했어요</button></div></div>`;
+      card.appendChild(r);
+      r.querySelector('[data-r="again"]').onclick = () => { Snd.tap(); start(); };
+      r.querySelector('[data-r="done"]').onclick = () => { Snd.tap(); close(true); };
+      Snd.combo();
+      if (!gotReward) { gotReward = true; if (onEnd) onEnd(stars); }
+    };
+    const close = (ok) => {
+      if (!alive) return; alive = false; running = false; cancelAnimationFrame(raf); clearInterval(watch); Snd.danceStop();
+      window.removeEventListener('keydown', key); window.removeEventListener('resize', layout); card.remove();
+      if (S.music !== false && $('scr-home').classList.contains('on')) Snd.music('home', true);
+      if (tok === toySeq) { toyOn = null; toyAbort = null; toySeq++; } objBusy = Date.now() + 2500; startWander(); lastTouch = Date.now();
+      if (ok) { react('happy', 'hop'); speak('home', talk ? pick(['헤헤, 춤추니까 신난다!', '우리 둘 다 춤 잘 춘다!', '다리가 저절로 움직였어!']) : L3('care')); }
+    };
+    toyAbort = () => close(false);
+    const watch = setInterval(() => { if (!homeOn() || document.hidden) close(false); }, 400);
+    btns.forEach((b, i) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(i); }));
+    const KEYS = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    const key = (e) => { if (e.key in KEYS) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); } };
+    window.addEventListener('keydown', key); window.addEventListener('resize', layout);
+    q('.dc-quit').onclick = () => { Snd.tap(); close(ended); };
+    setTimeout(() => { if (alive) start(); }, 500);
   }
 
   // =====================================================================
