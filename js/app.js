@@ -1333,6 +1333,16 @@
     $('ball').style.display = attic || S.stage < 3 ? 'none' : '';
   }
   window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) placeHotspots(); });
+  // 창 크기는 그대로인데 방 크기만 바뀔 때(폰·세로 화면에서 아래 카드가 늘거나 줄 때)도 누를 자리를 그림에 다시 맞춘다
+  let hotsLater = false, hotsT = 0, roomWH = '';
+  function refitHots() {
+    const r = $('room').getBoundingClientRect(), wh = Math.round(r.width) + 'x' + Math.round(r.height);
+    if (wh === roomWH || !r.width) return; roomWH = wh;
+    if (!$('scr-home').classList.contains('on') || editing) return;
+    if (toyOn || ballState.flying) { hotsLater = true; return; } // 노는 중에는 끝난 뒤에
+    placeHotspots(); drawLight();
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(hotsT); hotsT = setTimeout(refitHots, 80); }).observe($('room'));
 
   // 친구를 방의 어느 위치(가로 %)로 데려간다. 도착하면 cb
   function goTo(pct, cb, quick) {
@@ -1615,6 +1625,7 @@
   function toyEnd(tok, ln) {
     if (tok !== toySeq || !toyOn) return;
     toyOn = null; toyAbort = null; toySeq++; $('room').classList.remove('toyplay');
+    if (hotsLater) { hotsLater = false; setTimeout(() => { if (!toyOn && $('scr-home').classList.contains('on')) { placeHotspots(); drawLight(); } }, 0); }
     const wk = $('walker'); wk.style.transitionDuration = ''; $('pet').classList.remove('walking');
     $('room-bg').innerHTML = roomSVG();
     objBusy = Date.now() + 2500; startWander(); lastTouch = Date.now();
@@ -1623,6 +1634,7 @@
   }
   const homeOn = () => $('scr-home').classList.contains('on') && !document.querySelector('.overlay.on');
   function toyDown(k, e, el, b) {
+    if (k === 'bubbles' && toyOn === 'bubbles' && bubbleAgain) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} if (bubbleAgain(e, el)) return; }
     const tok = toyBegin(k); if (!tok) return;
     e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {}
     Snd.tap();
@@ -1674,6 +1686,8 @@
       d.style.width = d.style.height = s + 'px'; $('room').appendChild(d);
       bubs.push({ el: d, x, y, s, vy: R(28, 56), ph: Math.random() * 6, age: 0 });
     };
+    const burst = () => { for (let i = 0; i < 4; i++) spawn(px + R(-30, 30), py - 14 - i * 16); }; // 누르자마자 방울 몇 개
+    burst();
     const finish = () => { if (ended) return; ended = true; bubs.forEach(B => B.el.remove()); bubs.length = 0; wand.remove(); toyEnd(tok, TL('bubbles', 'end') + (pops && level() === 'talk' ? ` 방울을 ${pops}개나 터뜨렸어!` : '')); };
     toyAbort = () => { held = false; ended = true; bubs.forEach(B => B.el.remove()); bubs.length = 0; wand.remove(); toyEnd(tok); };
     const tick = (t) => {
@@ -1683,7 +1697,8 @@
       if (held) {
         wand.style.transform = `translate(${px - wand.offsetWidth / 2}px, ${py - wand.offsetHeight * .18}px)`;
         const dist = lx == null ? 99 : Math.hypot(px - lx, py - ly);
-        if (dist > 30 && t - lastSpawn > 80) { lastSpawn = t; lx = px; ly = py; spawn(px + R(-8, 8), py - 6); }
+        // 휘두르면 많이, 가만히 누르고 있어도 후~ 하고 계속 나온다
+        if ((dist > 30 && t - lastSpawn > 80) || t - lastSpawn > 300) { lastSpawn = t; lx = px; ly = py; spawn(px + R(-10, 10), py - 6); }
       }
       const pb = petBox();
       for (let i = bubs.length - 1; i >= 0; i--) {
@@ -1699,8 +1714,17 @@
       if (held || bubs.length) requestAnimationFrame(tick); else finish();
     };
     requestAnimationFrame(tick);
-    listen(el, move, () => { held = false; wand.classList.add('away'); });
+    const release = () => { held = false; wand.classList.add('away'); };
+    listen(el, move, release);
+    // 방울이 떠 있는 동안 비눗방울 통을 다시 누르면 또 분다
+    bubbleAgain = (ev, el2) => {
+      if (ended) return false;
+      held = true; wand.classList.remove('away'); move(ev); lx = null; lastSpawn = 0; Snd.tap();
+      burst();
+      listen(el2, move, release); return true;
+    };
   }
+  let bubbleAgain = null;
   function bubbleCandy() {
     if (S.bubDay !== S.day) { S.bubDay = S.day; S.bubN = 0; }
     if (S.bubN < 5) { S.bubN++; S.candy++; hud(); toast('방울 5개를 터뜨렸어요! <b>별사탕 +1</b>'); }
