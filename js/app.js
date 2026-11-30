@@ -61,7 +61,8 @@
   const isNight = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
 
   // ---------- 화면 ----------
-  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+  let cam = null; // 사진기 (열려 있을 때만)
+  function show(id) { if (cam && id !== 'scr-home') closeCamera(); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
   function overlay(id, on) { $(id).classList.toggle('on', on); }
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { Snd.tap(); overlay(b.dataset.close, false); });
   function toast(t, ms = 2400) { const el = $('toast'); el.innerHTML = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
@@ -2333,8 +2334,9 @@
     const v = $('visitor'); clearTimeout(visitLeaveT); closeVisitMenu(); v.classList.remove('leave'); v.innerHTML = ''; v.style.display = 'none';
     if (!S.nb) return;
     const friends = Object.keys(NEIGH).map(k => NEIGH[k]).filter(N => (S.nb[N.id] || 0) >= 3);
-    if (!friends.length || Math.random() > .5) return;
-    const N = pick(friends); v.innerHTML = NB_ART[N.id]; v.style.display = ''; v.dataset.id = N.id; v.dataset.leaving = ''; visitDone = {};
+    const best = friends.filter(N => nbLv(S.nb[N.id]) >= 5);
+    if (!friends.length || Math.random() > (best.length ? .8 : .5)) return;
+    const N = best.length && Math.random() < .6 ? pick(best) : pick(friends); v.innerHTML = NB_ART[N.id]; v.style.display = ''; v.dataset.id = N.id; v.dataset.leaving = ''; visitDone = {};
     if (sleeping || S.asleep) { sleepyVisit(N); v.onclick = () => {}; return; }
     v.onclick = () => {
       Snd.babble(2, 'bunny'); poked();
@@ -2349,14 +2351,21 @@
   function openVisitMenu(N) {
     closeVisitMenu(); if ($('visitor').style.display === 'none') return;
     const own = Object.keys(S.foods || {}).filter(k => S.foods[k] > 0 && FOODS[k] && !FOODS[k].party);
-    const acts = [
-      ['snack', '🍪 간식 나눠 먹기', own.length && S.stage >= 3],
-      ['quiz', '❓ 문제 놀이', true],
-      ['dance', '🎵 같이 춤추기', S.stage >= 3],
-      ['bye', '👋 잘 가', true]
+    const n = S.nb[N.id] || 0, lv = nbLv(n);
+    const all = [
+      ['snack', '🍪 간식', own.length && S.stage >= 3, 2],
+      ['quiz', '❓ 문제', true, 2],
+      ['dance', '🎵 춤추기', S.stage >= 3, 2],
+      ['photo', '📷 사진', true, 3],
+      ['gift', '🎁 선물', true, 4],
+      ['hug', '🤗 안아 주기', S.stage >= 3, 5]
     ];
+    const open = all.filter(a => lv >= a[3]), next = all.find(a => lv < a[3]);
     const m = document.createElement('div'); m.id = 'vmenu'; m.className = 'vmenu';
-    m.innerHTML = acts.map(([k, t, can]) => `<button data-v="${k}" ${!can || visitDone[k] ? 'disabled' : ''}>${t}${visitDone[k] ? ' ✓' : ''}</button>`).join('');
+    m.innerHTML = `<div class="vm-head"><b>${N.name}</b><span class="vm-love" aria-label="호감도 ${lv}">${nbHearts(n)}</span></div>` +
+      open.map(([k, t, can]) => `<button data-v="${k}" ${!can || visitDone[k] ? 'disabled' : ''}>${t}${visitDone[k] ? ' ✓' : ''}</button>`).join('') +
+      (next ? `<button class="vm-lock" disabled>🔒 ${next[1].replace(/^\S+ /, '')}<small>${'♥'.repeat(next[3])}이 되면</small></button>` : '') +
+      `<button data-v="bye">👋 잘 가</button>`;
     $('room').appendChild(m); ['pointerdown', 'click'].forEach(ev => m.addEventListener(ev, (e) => e.stopPropagation()));
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = (e) => { e.stopPropagation(); Snd.tap(); closeVisitMenu(); visitAct(N, b.dataset.v, own); });
   }
@@ -2364,7 +2373,7 @@
     const v = $('visitor'), talk = level() === 'talk', hopV = () => { v.classList.remove('hop'); void v.offsetWidth; v.classList.add('hop'); };
     if (k === 'bye') { vSay(N, pick(['재밌었다! 또 올게, 안녕!', '오늘 정말 즐거웠어. 또 만나!'])); if (S.stage >= 3) setTimeout(() => speak('home', talk ? `잘 가, ${N.name}! 또 놀러 와!` : L3('care')), 1400); visitorLeave(2600); return; }
     visitDone[k] = true;
-    const reward = () => { addNeed('mood', 8); if (dayCap('visit', 3)) addFriend(2); renderNeeds(); save(); };
+    const reward = () => { addNeed('mood', 8); if (dayCap('visit', 3)) addFriend(2); gainNb(N); renderNeeds(); save(); };
     if (k === 'snack') {
       const f = pick(own); S.foods[f]--; addNeed('full', 15);
       react('happy', 'hop'); hopV(); Snd.munch(); setTimeout(() => Snd.munch(), 500);
@@ -2376,11 +2385,285 @@
       [0, 700, 1400, 2100].forEach((t, i) => setTimeout(() => { react('happy', 'hop'); hopV(); if (i % 2) heartAtPet(); }, t));
       setTimeout(() => speak('home', talk ? pick(['헤헤, 춤추니까 신난다!', '우리 둘 다 춤 잘 춘다!']) : L3('care')), 2600);
       reward();
+    } else if (k === 'photo') {
+      hopV(); vSay(N, pick(['우리 같이 사진 찍자! 브이~', '찰칵! 예쁘게 찍어 줘!']));
+      setTimeout(() => openCamera(N), 700); addNeed('mood', 6); renderNeeds(); save(); return;
+    } else if (k === 'gift') {
+      if (!dayCap('nbg-' + N.id, 1)) { vSay(N, '선물은 내일 또 가져올게! 기대해!'); return; }
+      const [g, c] = N.gift; if (g === 'candy') S.candy += c * 2; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + c * 2; }
+      hopV(); react('happy', 'hop'); Snd.combo(); heartAtPet(); hud();
+      vSay(N, pick(['짠! 너 주려고 가져왔어!', '선물이야! 우리 친구잖아.']));
+      setTimeout(() => speak('home', talk ? pick([`고마워, ${N.name}! 나도 그림 그려 줄게!`, '우와, 선물이다! 나도 다음에 꼭 줄게!']) : L3('care')), 1600);
+      setTimeout(() => toast(`${N.name}의 선물: <b>${g === 'candy' ? `별사탕 +${c * 2}` : `${ING_NAME[g]} +${c * 2}`}</b>`), 2200);
+      reward();
+    } else if (k === 'hug') {
+      hopV(); react('happy', 'hop'); vSay(N, pick(['꼬옥~ 우리 단짝이지?', '너랑 있으면 마음이 따뜻해져!']));
+      [0, 600, 1200].forEach(t => setTimeout(() => heartAtPet(), t)); Snd.combo(); addNeed('mood', 10);
+      setTimeout(() => speak('home', talk ? pick([`${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 제일 좋아!`, '포근하다~ 단짝 최고!']) : L3('care')), 1500);
+      reward();
     } else if (k === 'quiz') {
       const place = Object.keys(NEIGH).find(p => NEIGH[p].id === N.id);
       openNeighbor(place); nsay(pick(['놀러 온 김에 문제 하나 낼게! 맞혀 볼래?', '내가 낸 문제, 맞혀 볼래?']));
     }
-    if (k !== 'quiz') setTimeout(() => { if ($('visitor').style.display !== 'none' && Object.keys(visitDone).length < 3) toast('손님을 다시 누르면 더 놀 수 있어요'); }, 3200);
+    if (k !== 'quiz') setTimeout(() => { if (!cam && $('visitor').style.display !== 'none' && Object.keys(visitDone).length < 3) toast('손님을 다시 누르면 더 놀 수 있어요'); }, 3200);
+  }
+
+  // =====================================================================
+  // 사진기: 방을 손가락으로 당겨(줌) 찍고, 사진 앨범에 모으고, 기기에도 저장한다
+  // - 화면을 찍는 게 아니라, 방·친구·손님을 1000×640 그림 하나로 다시 그려서 사진을 만든다
+  // - 여러 게임이 같은 저장 공간을 쓰므로 그림 파일은 저장하지 않고 "다시 그릴 정보"만 저장한다
+  const PHOTO_MAX = 30, SVGNS = 'http://www.w3.org/2000/svg';
+  const nbName = (id) => { const k = Object.keys(NEIGH).find(p => NEIGH[p].id === id); return k ? NEIGH[k].name : ''; };
+  function camBase() {
+    const rm = $('room'), w = rm.clientWidth, h = rm.clientHeight, sc = Math.max(w / 1000, h / 640), ox = (w - 1000 * sc) / 2, oy = h - 640 * sc;
+    return { w, h, sc, ox, oy, x: -ox / sc, y: -oy / sc, uw: w / sc, uh: h / sc };
+  }
+  function camCrop() {
+    const B = cam.base, cw = B.uw / cam.z, ch = B.uh / cam.z;
+    cam.cx = Math.max(B.x + cw / 2, Math.min(B.x + B.uw - cw / 2, cam.cx));
+    cam.cy = Math.max(B.y + ch / 2, Math.min(B.y + B.uh - ch / 2, cam.cy));
+    return [cam.cx - cw / 2, cam.cy - ch / 2, cw, ch];
+  }
+  // 방 전체를 키우고 옮겨서, 찍힐 부분만 원래 방 자리에 보이게 한다 (움직이는 친구가 그대로 보임)
+  function camApply() {
+    const B = cam.base, [x, y] = camCrop(), z = cam.z, px = B.ox + x * B.sc, py = B.oy + y * B.sc, rm = $('room');
+    rm.style.transformOrigin = '0 0';
+    rm.style.transform = `translate(${-px * z}px,${-py * z}px) scale(${z})`;
+    rm.style.clipPath = `inset(${py}px ${B.w - px - B.w / z}px ${B.h - py - B.h / z}px ${px}px round ${32 / z}px)`;
+    $('cam-z').textContent = z.toFixed(1) + '×';
+    $('cam-in').disabled = z >= 2.99; $('cam-out').disabled = z <= 1.01;
+  }
+  function camLayout() {
+    if (!cam) return; const rm = $('room'); rm.style.transform = ''; rm.style.clipPath = '';
+    const r = rm.getBoundingClientRect();
+    Object.assign($('camui').style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    cam.base = camBase(); camApply();
+  }
+  function camThumb() {
+    const P = S.photos || [], t = $('cam-album');
+    t.innerHTML = P.length ? `<img alt="" src="${photoThumb(P[0])}"><b>${P.length}</b>` : '<span>앨범</span>';
+  }
+  function openCamera(N) {
+    if (cam || editing || !$('scr-home').classList.contains('on')) return;
+    closeVisitMenu(); poked();
+    cam = { z: 1, cx: 500, cy: 320, ptrs: new Map(), N: N || null, busy: false }; $('toast').classList.remove('on');
+    clearTimeout(wanderT); clearTimeout(idleT); objBusy = Date.now() + 36e5;
+    $('room').classList.add('camera'); document.body.classList.add('camming');
+    $('camui').style.display = ''; camLayout();
+    // 처음엔 친구 쪽으로 살짝 당겨 둔다
+    const rm = $('room').getBoundingClientRect(), p = $('pet').getBoundingClientRect(), B = cam.base;
+    if (p.width) { cam.cx = ((p.left + p.width / 2 - rm.left) - B.ox) / B.sc; cam.cy = ((p.top + p.height / 2 - rm.top) - B.oy) / B.sc; }
+    if (N) { const v = $('visitor').getBoundingClientRect(); if (v.width) { cam.cx = (cam.cx + ((v.left + v.width / 2 - rm.left) - B.ox) / B.sc) / 2; } }
+    cam.z = N ? 1 : 1.4; camApply(); camThumb();
+    const h = $('cam-hint'); h.textContent = N ? `${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 같이 찍어 봐요!` : '두 손가락으로 벌리면 커지고, 끌면 옮겨져요';
+    h.classList.remove('off'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.add('off'), 4200);
+    if (!sleeping && S.stage >= 3) { react('happy', 'hop'); }
+  }
+  function closeCamera() {
+    if (!cam) return; cam = null;
+    const rm = $('room'); rm.style.transform = ''; rm.style.clipPath = ''; rm.style.transformOrigin = '';
+    rm.classList.remove('camera'); document.body.classList.remove('camming'); $('camui').style.display = 'none';
+    objBusy = 0; if ($('scr-home').classList.contains('on')) { startWander(); poked(); }
+  }
+  function camZoom(z, ax, ay) {
+    if (!cam) return; const B = cam.base, old = cam.z; z = Math.max(1, Math.min(3, z));
+    // 손가락 사이(또는 가운데)를 기준으로 커지게
+    if (ax != null) { const [x, y, cw, ch] = camCrop(), ux = x + ax / B.w * cw, uy = y + ay / B.h * ch; cam.z = z; const nw = B.uw / z, nh = B.uh / z; cam.cx = ux - (ax / B.w - .5) * nw; cam.cy = uy - (ay / B.h - .5) * nh; }
+    else cam.z = z;
+    if (old !== cam.z) camApply();
+  }
+  (function camInput() {
+    const t = $('cam-touch'); let st = null;
+    const pts = () => [...cam.ptrs.values()];
+    const begin = () => {
+      const P = pts(), r = $('camui').getBoundingClientRect();
+      if (P.length >= 2) { const [a, b] = P; st = { two: true, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top, cx: cam.cx, cy: cam.cy }; }
+      else if (P.length === 1) st = { two: false, x: P[0].x, y: P[0].y, cx: cam.cx, cy: cam.cy };
+      else st = null;
+    };
+    t.addEventListener('pointerdown', (e) => { if (!cam) return; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch (x) {} cam.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin(); });
+    t.addEventListener('pointermove', (e) => {
+      if (!cam || !cam.ptrs.has(e.pointerId) || !st) return; cam.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const P = pts(), B = cam.base, r = $('camui').getBoundingClientRect();
+      if (st.two && P.length >= 2) {
+        const [a, b] = P, d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+        cam.cx = st.cx; cam.cy = st.cy; cam.z = st.z; camZoom(st.z * d / st.d, st.mx, st.my);
+        cam.cx -= (mx - st.mx) / (B.sc * cam.z); cam.cy -= (my - st.my) / (B.sc * cam.z); camApply();
+      } else if (!st.two) {
+        cam.cx = st.cx - (e.clientX - st.x) / (B.sc * cam.z); cam.cy = st.cy - (e.clientY - st.y) / (B.sc * cam.z); camApply();
+      }
+    });
+    const end = (e) => { if (!cam) return; cam.ptrs.delete(e.pointerId); begin(); };
+    t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+    t.addEventListener('wheel', (e) => { if (!cam) return; e.preventDefault(); const r = $('camui').getBoundingClientRect(); camZoom(cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  })();
+  $('cam-in').onclick = () => { Snd.tap(); camZoom(Math.round((cam.z + .4) * 10) / 10); };
+  $('cam-out').onclick = () => { Snd.tap(); camZoom(Math.round((cam.z - .4) * 10) / 10); };
+  $('cam-x').onclick = () => { Snd.tap(); closeCamera(); };
+  $('cam-album').onclick = () => { Snd.tap(); openAlbum(); };
+  $('cam-shoot').onclick = () => camShoot();
+  $('btn-cam').onclick = (e) => { e.stopPropagation(); Snd.tap(); openCamera(); };
+  window.addEventListener('resize', () => { if (cam) setTimeout(camLayout, 60); });
+
+  // 지금 찍힐 모습을 "다시 그릴 정보"로 적는다
+  function photoSnap() {
+    const rm = $('room'), R = rm.getBoundingClientRect(), z = cam ? cam.z : 1, B = cam ? cam.base : camBase();
+    const U = (el) => { const r = el.getBoundingClientRect(); return [((r.left - R.left) / z - B.ox) / B.sc, ((r.top - R.top) / z - B.oy) / B.sc, r.width / z / B.sc, r.height / z / B.sc].map(v => Math.round(v * 10) / 10); };
+    const vis = (el) => { if (!el) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > .1 && el.getBoundingClientRect().width > 0; };
+    const L = [], wk = $('walker'), R0 = S.roomId || 'main';
+    if (vis(wk)) [...wk.children].forEach(c => {
+      if (!vis(c)) return;
+      if (c.id === 'pet') L.push({ k: 'pet', b: U(c), m: sleeping ? 'sleep' : (drawPet.m || 'idle'), f: wk.classList.contains('flip') ? 1 : 0 });
+      else if (c.classList.contains('nest')) { const s = c.querySelector('svg'); if (s) L.push({ k: c.classList.contains('nest-b') ? 'nb' : c.classList.contains('nest-c') ? 'nc' : 'nf', b: U(s) }); }
+      else if (c.classList.contains('bedquilt')) { const s = c.querySelector('svg'); if (s) L.push({ k: 'q', b: U(s) }); }
+    });
+    const v = $('visitor'); if (vis(v) && v.dataset.id && NB_ART[v.dataset.id]) L.push({ k: 'v', id: v.dataset.id, b: U(v) });
+    const bl = $('ball'); if (vis(bl)) L.push({ k: 'ball', b: U(bl) });
+    const d = new Date();
+    return {
+      ts: Date.now(), d: `${d.getMonth() + 1}월 ${d.getDate()}일`, vb: (cam ? camCrop() : [B.x, B.y, B.uw, B.uh]).map(n => Math.round(n * 10) / 10),
+      room: { kind: S.kind, place: JSON.parse(JSON.stringify(S.place[R0] || {})), night: isNight(), weather: S.weather || 'sun', wall: S.wall[R0], floor: S.floor[R0], roomId: R0 },
+      dark: rm.classList.contains('lights-off') ? (isNight() ? 1 : 2) : 0,
+      pk: S.kind, st: S.stage, look: showAcc() ? JSON.parse(JSON.stringify(showAcc())) : null, nest: S.nest || 0, L,
+      v: L.some(l => l.k === 'v') ? v.dataset.id : null
+    };
+  }
+  // 정보를 SVG 한 장으로 그린다 (앨범 미리보기와 기기 저장에 같이 쓴다)
+  function photoSVG(ph, W, H) {
+    const [x, y, w, h] = ph.vb;
+    const inBox = (str, b) => str.replace(/^\s*<svg\b([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height|x|y|class|style)="[^"]*"/g, '')} x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" overflow="visible">`);
+    let room = '';
+    try { room = Scene.room(Object.assign({ balloons: false }, ph.room)); } catch (e) { room = ''; }
+    room = room.replace(/^\s*<svg\b/, '<svg x="0" y="0" width="1000" height="640"');
+    let dk = '';
+    if (ph.dark) {
+      const c = ph.dark === 1 ? '#16123C' : '#281E50', o = ph.dark === 1 ? .62 : .32;
+      dk = `<defs><radialGradient id="ph-dk" gradientUnits="userSpaceOnUse" cx="675" cy="175" r="300"><stop offset="0" stop-color="${c}" stop-opacity="${(o * .25).toFixed(2)}"/><stop offset=".75" stop-color="${c}" stop-opacity="${o}"/></radialGradient></defs><rect x="-10" y="-10" width="1020" height="660" fill="url(#ph-dk)"/>`;
+    }
+    const lay = ph.L.map(l => {
+      const s = l.k === 'pet' ? Art.draw(ph.pk, ph.st, l.m, ph.look) : l.k === 'v' ? (NB_ART[l.id] || '') : l.k === 'ball' ? Scene.ball()
+        : l.k === 'nb' ? NEST_BACK[ph.nest] || '' : l.k === 'nc' ? NEST_CANOPY : l.k === 'nf' ? NEST_FRONT[ph.nest] || '' : l.k === 'q' ? QUILT.replace('<svg ', '<svg preserveAspectRatio="none" ') : '';
+      if (!s) return '';
+      const n = inBox(s, l.b);
+      return l.f ? `<g transform="translate(${(2 * l.b[0] + l.b[2]).toFixed(1)} 0) scale(-1 1)">${n}</g>` : n;
+    }).join('');
+    const defs = document.querySelector('#cn-defs defs');
+    const el = document.createElementNS(SVGNS, 'svg');
+    el.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); el.setAttribute('width', W); el.setAttribute('height', H); el.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    el.innerHTML = (defs ? defs.outerHTML : '') + room + dk + lay;
+    return new XMLSerializer().serializeToString(el);
+  }
+  const thumbURL = {};
+  function photoThumb(ph) {
+    if (thumbURL[ph.ts]) return thumbURL[ph.ts];
+    const [, , w, h] = ph.vb, W = 480, H = Math.round(W * h / w);
+    try { thumbURL[ph.ts] = URL.createObjectURL(new Blob([photoSVG(ph, W, H)], { type: 'image/svg+xml' })); } catch (e) { thumbURL[ph.ts] = ''; }
+    return thumbURL[ph.ts];
+  }
+  // 그림 파일(PNG)로 만든다: 기기에 저장할 때만
+  function photoBlob(ph) {
+    return new Promise((ok, no) => {
+      const [, , w, h] = ph.vb, W = S.lowfx ? 1200 : 1600, H = Math.round(W * h / w);
+      let url; try { url = URL.createObjectURL(new Blob([photoSVG(ph, W, H)], { type: 'image/svg+xml' })); } catch (e) { no(e); return; }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+          g.fillStyle = '#F4F0FF'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H); URL.revokeObjectURL(url);
+          // 오른쪽 아래 작은 날짜 도장
+          const fs = Math.round(W / 50), txt = `구름 둥지 · ${ph.d}`; g.font = `700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;
+          const tw = g.measureText(txt).width, px = fs * .8, bw = tw + px * 2, bh = fs * 1.9, bx = W - bw - fs, by = H - bh - fs;
+          g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, bh / 2); else g.rect(bx, by, bw, bh); g.fill();
+          g.fillStyle = '#C9578A'; g.textBaseline = 'middle'; g.fillText(txt, bx + px, by + bh / 2 + 1);
+          c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png');
+        } catch (e) { no(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('img')); };
+      img.src = url;
+    });
+  }
+  function camShoot() {
+    if (!cam || cam.busy) return; cam.busy = true; setTimeout(() => { if (cam) cam.busy = false; }, 700);
+    Snd.shutter(); poked();
+    if (!sleeping && S.stage >= 3) drawPet('happy');
+    const ph = photoSnap();
+    const f = $('cam-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    S.photos = S.photos || []; S.photos.unshift(ph);
+    let drop = false; if (S.photos.length > PHOTO_MAX) { const old = S.photos.pop(); delete thumbURL[old.ts]; drop = true; }
+    S.log.push({ e: 'photo' }); save(); camThumb();
+    const a = $('cam-album'); a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop');
+    toast(drop ? '앨범이 가득 차서 가장 오래된 사진은 빠졌어요' : `사진 앨범에 넣었어요 <b>(${S.photos.length}/${PHOTO_MAX})</b>`);
+    const talk = level() === 'talk';
+    if (cam.N && ph.v === cam.N.id) {
+      const N = cam.N; cam.N = null;
+      setTimeout(() => vSay(N, pick(['와, 잘 나왔다! 우리 둘 다 웃고 있어!', '찰칵! 오늘 사진 꼭 간직할게!'])), 500);
+      gainNb(N);
+    } else if (S.stage >= 3 && !sleeping) setTimeout(() => speak('home', talk ? pick(['찰칵! 예쁘게 나왔어?', '나 잘 나왔지? 한 장 더!', '브이~ 사진 찍는 거 좋아!']) : L3('care')), 400);
+  }
+
+  // ---------- 사진 앨범 ----------
+  let albView = -1, albBlob = null, albURL = '', albDel = false;
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function openAlbum(i) { albView = i == null ? -1 : i; overlay('ov-album', true); renderAlbum(); }
+  function renderAlbum() {
+    const P = S.photos || [], body = $('alb-body');
+    if (albURL) { URL.revokeObjectURL(albURL); albURL = ''; } albBlob = null; albDel = false;
+    if (albView < 0 || !P[albView]) {
+      albView = -1; $('alb-title').textContent = `사진 앨범 (${P.length}/${PHOTO_MAX})`;
+      body.innerHTML = P.length ? `<div class="alb-grid">${P.map((ph, i) => `<button class="alb-ph" data-i="${i}"><img alt="${ph.d} 사진" src="${photoThumb(ph)}"><small>${ph.d}${ph.v ? ' · ' + nbName(ph.v) : ''}</small></button>`).join('')}</div>`
+        : '<p class="sub">아직 찍은 사진이 없어요.<br>방에서 <b>📷 사진</b> 버튼을 눌러 찍어 봐요!</p>';
+      body.querySelectorAll('.alb-ph').forEach(b => b.onclick = () => { Snd.tap(); albView = +b.dataset.i; renderAlbum(); });
+      return;
+    }
+    const ph = P[albView], my = ph.ts;
+    $('alb-title').textContent = `${ph.d} 사진`;
+    body.innerHTML = `<div class="alb-view"><img id="alb-img" alt="찍은 사진" src="${photoThumb(ph)}">
+      <div class="alb-acts"><button class="btn" id="alb-back">← 앨범</button><button class="btn primary" id="alb-save" disabled>준비 중…</button><button class="btn" id="alb-del">지우기</button></div>
+      <p class="alb-tip">기기에 저장이 안 되면, 사진을 손가락으로 길게 눌러 저장해요</p></div>`;
+    $('alb-back').onclick = () => { Snd.tap(); albView = -1; renderAlbum(); };
+    $('alb-del').onclick = () => {
+      Snd.tap();
+      if (!albDel) { albDel = true; $('alb-del').textContent = '한 번 더 누르면 지워요'; $('alb-del').classList.add('warn'); return; }
+      const i = (S.photos || []).findIndex(p => p.ts === my); if (i >= 0) { S.photos.splice(i, 1); delete thumbURL[my]; save(); }
+      albView = -1; renderAlbum(); if (cam) camThumb(); toast('사진을 지웠어요');
+    };
+    $('alb-save').onclick = () => { Snd.tap(); if (albBlob) savePhotoFile(albBlob, ph); };
+    photoBlob(ph).then(b => {
+      if (albView < 0 || !S.photos[albView] || S.photos[albView].ts !== my || !$('alb-save')) return;
+      albBlob = b; albURL = URL.createObjectURL(b); $('alb-img').src = albURL;
+      $('alb-save').disabled = false; $('alb-save').textContent = '📥 기기에 저장';
+    }).catch(() => { if ($('alb-save')) $('alb-save').textContent = '저장할 수 없어요'; });
+  }
+  // 아이패드·아이폰: 공유 창에서 "이미지 저장"(사진 앱) / 그 밖: 다운로드 폴더로 저장
+  function savePhotoFile(blob, ph) {
+    const d = new Date(ph.ts), p2 = (n) => String(n).padStart(2, '0');
+    const name = `cloud-nest-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.png`;
+    const download = () => {
+      try {
+        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000);
+        toast(IS_IOS ? '“파일” 앱에 저장돼요' : '기기의 <b>다운로드</b> 폴더에 저장했어요', 3200);
+      } catch (e) { toast('사진을 길게 눌러 저장해 주세요', 3200); }
+    };
+    let file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+    if (IS_IOS && file && navigator.canShare && navigator.share) {
+      let can = false; try { can = navigator.canShare({ files: [file] }); } catch (e) {}
+      if (can) { navigator.share({ files: [file] }).then(() => toast('사진을 저장했어요')).catch(e => { if (!e || e.name !== 'AbortError') download(); }); return; }
+    }
+    download();
+  }
+  $('alb-close').onclick = () => { Snd.tap(); overlay('ov-album', false); if (albURL) { URL.revokeObjectURL(albURL); albURL = ''; } };
+
+  // ---------- 손님 호감도 ----------
+  // 이웃 부탁(문제)과 놀러 와서 함께 한 놀이로 쌓인다. ♥가 늘수록 함께 할 수 있는 일이 늘어난다
+  const NB_LV = [0, 3, 5, 7, 10]; // ♥1~♥5가 되는 점수
+  const nbLv = (n) => NB_LV.filter(t => (n || 0) >= t).length;
+  const nbHearts = (n) => '♥'.repeat(nbLv(n)) + '♡'.repeat(5 - nbLv(n));
+  const NB_UNLOCK = { 3: '이제 <b>같이 사진</b>을 찍을 수 있어요', 4: '이제 <b>선물</b>을 주고받을 수 있어요', 5: '<b>단짝</b>이 됐어요! 더 자주 놀러 오고, 꼭 안아 줄 수 있어요' };
+  function gainNb(N) {
+    if (!dayCap('nbv-' + N.id, 2)) return; // 놀러 와서 올리는 호감도는 하루 2까지
+    const a = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const b = nbLv(S.nb[N.id]); save();
+    if (b > a && NB_UNLOCK[b]) setTimeout(() => { toast(`<b>${N.name}</b>${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요 ${'♥'.repeat(b)}<br>${NB_UNLOCK[b]}`, 4200); Snd.combo(); }, 1800);
   }
 
   // =====================================================================
@@ -2780,9 +3063,10 @@
       });
     } else if (wdTab === 'album') {
       const al = S.album || [];
-      body.innerHTML = `<div class="al-top"><button class="btn primary" id="al-snap">${CAMERA} 지금 모습 찍기</button><small>사진은 12장까지 모여요</small></div>
+      body.innerHTML = `<div class="al-top"><button class="btn primary" id="al-snap">${CAMERA} 지금 모습 찍기</button><button class="btn" id="al-room">📷 사진 앨범 (${(S.photos || []).length})</button><small>사진은 12장까지 모여요</small></div>
         <div class="al-grid">${al.length ? al.map((ph, i) => `<div class="al-ph"><span class="al-pic">${Art.draw(ph.k, ph.st, ph.m || 'happy', { wear: ph.wear, tint: ph.tint, col: ph.col })}</span><small>${ph.d}</small><button class="al-use" data-use="${i}">이 옷 입기</button></div>`).join('') : '<p class="sub">아직 사진이 없어요. 예쁘게 입히고 찍어 봐요!</p>'}</div>`;
       $('al-snap').onclick = snapPhoto;
+      $('al-room').onclick = () => { Snd.tap(); openAlbum(); };
       body.querySelectorAll('[data-use]').forEach(b => b.onclick = () => {
         const ph = al[+b.dataset.use]; if (ph.k !== S.kind) return; Snd.pop();
         S.wear = Object.fromEntries(Object.entries(ph.wear || {}).filter(([, id]) => S.items.includes(id))); S.wcol = Object.assign({}, ph.col || {}); if (S.tints.includes(ph.tint)) S.tint = ph.tint;
@@ -3901,7 +4185,7 @@
       sec('좋아하는 간식', 'food', FOOD_IDS(), id => FOODS[id].name, id => Scene.food(id)) +
       sec('좋아하는 장소', 'place', Object.keys(PLACES), id => PLACES[id].name, () => ICON.walk.replace(/#fff/g, '#55C3A3')) +
       sec('좋아하는 옷과 장식', 'acc', Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'acc'), id => ITEMS[id].name, id => Art.wearIcon(id, S.kind)) +
-      `<div class="book-sec"><h4>산책길 이웃</h4><div class="book-items">${Object.keys(NEIGH).map(k => { const N = NEIGH[k], n = (S.nb || {})[N.id] || 0; return `<span class="bi ${n ? '' : 'unk'}"><span class="bic">${NB_ART[N.id]}</span>${n ? N.name : '???'}${n ? `<em class="love">${'♥'.repeat(Math.min(5, n))}</em>` : `<em>${PLACES[k].name}</em>`}</span>`; }).join('')}</div></div>` +
+      `<div class="book-sec"><h4>산책길 이웃</h4><div class="book-items">${Object.keys(NEIGH).map(k => { const N = NEIGH[k], n = (S.nb || {})[N.id] || 0; return `<span class="bi ${n ? '' : 'unk'}"><span class="bic">${NB_ART[N.id]}</span>${n ? N.name : '???'}${n ? `<em class="love">${nbHearts(n)}</em>` : `<em>${PLACES[k].name}</em>`}</span>`; }).join('')}</div></div>` +
       `<div class="book-sec"><h4>그림책</h4><div class="book-items">${Object.keys(BOOKS).map(id => { const has = ownBooks().includes(id), n = (S.read || {})[id] || 0; return `<span class="bi ${has ? '' : 'unk'}">${has ? BOOKS[id].title : '???'}${n ? `<em class="like">${n}번 읽음</em>` : ''}</span>`; }).join('')}</div></div>` +
       `<div class="book-sec"><h4>이야기</h4>${stories}</div>` +
       `<div class="book-sec badge-sec"><h4>단원 배지 <small>${Object.values(S.badges || {}).filter(t => t > 0).length} / 11 · 금 ${Object.values(S.badges || {}).filter(t => t === 3).length}</small></h4>

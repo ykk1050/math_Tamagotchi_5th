@@ -132,6 +132,20 @@ const Snd = (() => {
       shw.hp.frequency.setTargetAtTime(hit ? 600 : 1300, t, .08);
     } catch (e) {}
   }
+  // 사진기 셔터: 찰-칵 (잡음을 짧게 끊어 코드로 만듦)
+  function shutter() {
+    if (!on || !ctx) return;
+    try {
+      if (!nbuf) { nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+      const t = ctx.currentTime;
+      [[0, 3800, .32], [.085, 2300, .42]].forEach(([d, f, v]) => {
+        const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = nbuf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.4;
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .004); g.gain.exponentialRampToValueAtTime(.001, t + d + .07);
+        s.connect(bp); bp.connect(g); g.connect(master); s.start(t + d, Math.random() * .5, .09);
+      });
+    } catch (e) {}
+  }
   // 강아지·고양이는 가끔 진짜 울음소리(짧게 다듬음)로 말한다. 너무 자주 나면 시끄러우니 4초에 한 번까지
   let lastCry = 0;
   function animal(kind) {
@@ -209,5 +223,5 @@ const Snd = (() => {
 
   // 가볍게 모드: 큰 음악 파일을 쓰지 않고 코드 음악으로
   function setLow(v) { v = !!v; if (v === low) return; low = v; if (!low) loadAll(); if (mWant && mOn && ctx && (mTimer || mSrc)) music(mWant, true); }
-  return { unlock, setLow, shower, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
+  return { unlock, setLow, shower, shutter, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
 })();
