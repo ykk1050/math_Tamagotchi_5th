@@ -1249,7 +1249,22 @@ body.lowfx .walker.egg-cold .pet svg,body.lowfx .walker.egg-hot .pet svg{animati
 .bcard.squeeze .bc-tube svg{animation:squish .4s ease 2}
 .bc-brush{position:absolute;left:0;top:0;pointer-events:none;z-index:3;filter:drop-shadow(0 5px 5px rgba(60,90,120,.25))}
 .bc-brush svg{width:100%;display:block;transform:rotate(16deg);transform-origin:15% 80%}
-.bc-brush .paste{opacity:0;transition:opacity .4s}.bcard.pasted .paste{opacity:1}
+.bc-brush .pb{opacity:0;transition:opacity .2s}.bc-brush .pb.on{opacity:1}
+.bc-tube,.bc-cup{touch-action:none}
+.bc-tube.using,.bc-cup.using,.bcard.rinse .bc-cup,.bcard.pasted .bc-tube{opacity:.35}
+.bc-held{position:absolute;z-index:6;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(60,90,120,.28))}
+.bc-held svg{width:100%;height:auto;display:block}
+.bc-held.tube{width:clamp(48px,6%,66px);transform:translate(-50%,-88%) rotate(-8deg);transition:transform .12s}
+.bc-held.tube.press{transform:translate(-50%,-88%) rotate(-8deg) scaleX(.9)}
+.bc-held.tube.near{filter:drop-shadow(0 0 10px rgba(143,224,201,.9))}
+.bc-held.cup{width:clamp(64px,8%,92px);transform:translate(-50%,-60%);transition:transform .2s}
+.bc-held.cup.near{transform:translate(-50%,-60%) rotate(-18deg) scale(1.06)}
+.bc-held.cup.drink{transform:translate(-30%,-55%) rotate(-38deg);transition:transform .35s,left .25s,top .25s}
+.bc-target{position:absolute;z-index:2;transform:translate(-50%,-50%);border:4px dashed rgba(93,143,208,.7);border-radius:50%;pointer-events:none;display:none;align-items:flex-start;justify-content:center;animation:tgpulse 1.2s ease-in-out infinite}
+.bc-target span{margin-top:-30px;background:#fff;color:#5D8FD0;font-weight:700;font-size:15px;border-radius:999px;padding:2px 12px;box-shadow:var(--shadow-s)}
+.bcard[data-step="2"]:not(.rinse) .bc-target{display:flex}
+.bc-target.hot{border-color:#8FE0C9;background:rgba(143,224,201,.2)}
+@keyframes tgpulse{0%,100%{scale:1}50%{scale:1.08}}
 .bcard[data-step="2"] .bc-brush,.bcard[data-step="3"] .bc-brush{opacity:0;transition:opacity .3s}
 .bc-foam,.bc-drop{position:absolute;border-radius:50%;pointer-events:none;z-index:4}
 .bc-foam{width:18px;height:18px;margin:-9px;background:#fff;box-shadow:inset -2px -2px 0 #DCEBFF,0 0 0 1px #CFE3FF;animation:bcfoam .9s ease-out forwards}

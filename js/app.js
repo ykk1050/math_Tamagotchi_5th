@@ -607,7 +607,7 @@
       <div class="bc-say"></div>
       <button class="bc-tube" aria-label="치약"><svg viewBox="0 0 120 60"><path d="M8 8 L14 52 L84 44 V16Z" fill="#8FE0C9" stroke="#4FB79A" stroke-width="3" stroke-linejoin="round"/><path d="M6 6 h8 l4 48 h-8z" fill="#D9F5EC" stroke="#4FB79A" stroke-width="2.4"/><rect x="84" y="20" width="18" height="20" rx="4" fill="#fff" stroke="#4FB79A" stroke-width="3"/><path d="M36 22 c-6 -6 -14 1 -6 8 l7 7 7 -7 c8 -7 0 -14 -8 -8z" fill="#fff"/></svg><span>치약</span></button>
       <button class="bc-cup" aria-label="물컵"><svg viewBox="0 0 60 70"><path d="M10 8 H50 L45 64 H15Z" fill="#EAF6FF" stroke="#5D8FD0" stroke-width="3" stroke-linejoin="round"/><path d="M12.4 26 H47.6 L44 62 H16Z" fill="#9CD0FF"/><path d="M14 26 q8 -6 16 0 t16 0" stroke="#fff" stroke-width="3" fill="none"/></svg><span>물컵</span></button>
-      <div class="bc-brush"><svg viewBox="0 0 230 70"><rect x="56" y="24" width="170" height="17" rx="8.5" fill="#9CC8FF" stroke="#5D8FD0" stroke-width="3"/><rect x="4" y="20" width="62" height="17" rx="8" fill="#fff" stroke="#5D8FD0" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${9 + i * 9}" y="36" width="7" height="22" rx="2.4" fill="${i % 2 ? '#8FE0C9' : '#BDEFE0'}" stroke="#4FB79A" stroke-width="1.4"/>`).join('')}<path class="paste" d="M8 60 q6 -10 14 0 q8 -10 16 0 q8 -10 18 -2 q4 8 -6 9 H16 q-12 -1 -8 -7z" fill="#fff" stroke="#8FE0C9" stroke-width="2.4"/></svg></div>
+      <div class="bc-brush"><svg viewBox="0 0 230 70"><rect x="56" y="24" width="170" height="17" rx="8.5" fill="#9CC8FF" stroke="#5D8FD0" stroke-width="3"/><rect x="4" y="20" width="62" height="17" rx="8" fill="#fff" stroke="#5D8FD0" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${9 + i * 9}" y="36" width="7" height="22" rx="2.4" fill="${i % 2 ? '#8FE0C9' : '#BDEFE0'}" stroke="#4FB79A" stroke-width="1.4"/>`).join('')}<g class="paste">${[0, 1, 2, 3, 4, 5].map(i => `<ellipse class="pb" cx="${12.5 + i * 9}" cy="${61 - (i % 2) * 1.5}" rx="6.8" ry="5.4" fill="#fff" stroke="#8FE0C9" stroke-width="2"/>`).join('')}</g></svg></div>
       <button class="btn small bc-quit">그만할래요</button>`);
     const q = (s) => card.querySelector(s), face = q('.bc-face'), mouth = q('.bc-mouth'), brush = q('.bc-brush'), teeth = [...card.querySelectorAll('.tooth')], clean = Array(ALL).fill(0);
     let step = 0, alive = true, unit = 1, held = false, lx = 0, ly = 0, sndT = 0, sayT = 0, saidHalf = false;
@@ -624,7 +624,7 @@
       Object.assign(mouth.style, { left: (b.x - 15 * unit) + 'px', top: (b.y - 3.6 * unit) + 'px', width: 30 * unit + 'px', height: 15 * unit + 'px' });
       brush.style.width = Math.max(120, 25 * unit) + 'px';
     };
-    const HINT = ['치약을 톡 눌러서 칫솔에 짜 주세요', '', '물컵을 톡 눌러서 입을 헹궈 주세요'];
+    const HINT = ['치약을 꾹 누른 채로 칫솔 위로 끌어서 짜 주세요', '', '물컵을 끌어서 입에 갖다 주세요'];
     const left = () => clean.findIndex(v => v < 1);
     const next = () => {
       const n = left(); teeth.forEach((t, i) => t.classList.toggle('next', i === n));
@@ -633,6 +633,7 @@
     const go = (n) => {
       step = n; card.dataset.step = n; [...q('.bc-dots').children].forEach((d, i) => { d.className = i < n ? 'done' : i === n ? 'on' : ''; });
       draw(n === 1 ? 'chomp' : 'happy'); if (n === 0 || n === 2) q('.bc-hint').textContent = HINT[n];
+      if (n === 2) setTimeout(() => { if (alive) placeTarget(); }, 30);
       if (n === 1) { next(); say('아~ 깨끗하게 닦아 줘!', '(입을 아~ 크게 벌려요)'); }
     };
     const paint = (i) => { const v = clean[i], t = teeth[i]; t.querySelector('.yel').setAttribute('opacity', Math.max(0, .7 * (1 - v))); t.querySelector('.bfo').setAttribute('opacity', Math.min(.95, v * 1.3)); };
@@ -644,12 +645,65 @@
     };
     toyAbort = () => close(false);
     const watch = setInterval(() => { if (!homeOn()) close(false); }, 400);
-    window.addEventListener('resize', layout);
+    window.addEventListener('resize', layout); window.addEventListener('resize', () => { if (alive && step === 2) placeTarget(); });
     q('.bc-quit').onclick = () => { Snd.tap(); close(step === 3); };
-    q('.bc-tube').onclick = () => { if (step !== 0 || card.classList.contains('squeeze')) return; Snd.squirt(); card.classList.add('squeeze', 'pasted'); say('치약이다! 냄새 좋다~', '(킁킁, 치약 냄새를 맡아요)'); setTimeout(() => { if (alive) go(1); }, 1100); };
-    q('.bc-cup').onclick = () => {
-      if (step !== 2 || card.classList.contains('rinse')) return; card.classList.add('rinse'); q('.bc-hint').textContent = '오글오글오글… 퉤!'; draw('chew'); Snd.gargle(); say('오글오글오글~', '(오글오글오글~)');
-      setTimeout(() => { if (!alive) return; draw('sip'); Snd.spit(); const c = C(); for (let i = 0; i < 9; i++) { const d = document.createElement('i'); d.className = 'bc-drop'; Object.assign(d.style, { left: c.width / 2 + 'px', top: c.height * .55 + 'px' }); d.style.setProperty('--dx', R(-70, 70) + 'px'); d.style.setProperty('--dy', R(70, 150) + 'px'); card.appendChild(d); setTimeout(() => d.remove(), 800); } }, 1500);
+    // 치약·물컵은 손가락으로 집어서 끌고 간다
+    const TUBE_V = q('.bc-tube svg').innerHTML, CUP_V = q('.bc-cup svg').innerHTML;
+    const grab = (btn, cls, html, onMove, onUp) => btn.addEventListener('pointerdown', (e) => {
+      if (!alive || btn.classList.contains('using')) return; e.preventDefault(); e.stopPropagation(); poked();
+      const g = document.createElement('div'); g.className = 'bc-held ' + cls; g.innerHTML = html; card.appendChild(g); btn.classList.add('using');
+      const st = { lx: e.clientX, ly: e.clientY, moved: 0 };
+      const pos = (ev) => { const c = C(); g.style.left = (ev.clientX - c.left) + 'px'; g.style.top = (ev.clientY - c.top) + 'px'; };
+      pos(e); Snd.tap();
+      const mv = (ev) => { if (!alive) return; pos(ev); const d = Math.hypot(ev.clientX - st.lx, ev.clientY - st.ly); st.moved += d; st.lx = ev.clientX; st.ly = ev.clientY; onMove(ev, d, g); };
+      const end = (ev) => {
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+        btn.classList.remove('using'); if (alive && onUp(ev, st.moved, g) === 'keep') return; g.remove();
+      };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    });
+    // ① 치약: 꾹 누른 채로 칫솔 솔 위를 지나가야 치약이 조금씩 나온다
+    let paste = 0, sqT = 0;
+    const blobs = [...card.querySelectorAll('.pb')];
+    const pasteZone = () => { const r = q('.paste').getBoundingClientRect(), pad = Math.max(22, r.height * .9); return { l: r.left - pad, r: r.right + pad, t: r.top - pad * 1.4, b: r.bottom + pad * .6, w: r.width }; };
+    grab(q('.bc-tube'), 'tube', `<svg viewBox="0 0 60 120"><g transform="translate(60 0) rotate(90)">${TUBE_V}</g></svg>`, (e, d, g) => {
+      if (step !== 0) return; const z = pasteZone(), on = e.clientX > z.l && e.clientX < z.r && e.clientY > z.t && e.clientY < z.b;
+      g.classList.toggle('near', on); if (!on || d < .5) return;
+      paste += d / Math.max(170, z.w * 3.4); const n = Math.min(6, Math.floor(paste * 6 + .15));
+      blobs.forEach((b, k) => b.classList.toggle('on', k < n)); g.classList.add('press');
+      const now = Date.now(); if (now - sqT > 260) { sqT = now; Snd.squirt(); }
+      if (paste >= 1) {
+        step = .5; blobs.forEach(b => b.classList.add('on')); card.classList.add('pasted'); Snd.heart(); say('치약 듬뿍! 냄새 좋다~', '(킁킁, 치약 냄새를 맡아요)');
+        setTimeout(() => { if (alive) go(1); }, 900);
+      }
+    }, (e, moved) => {
+      if (step !== 0) return;
+      if (moved < 12) { say('치약을 꾹 누른 채로 칫솔 위로 쭉 끌어 줘!', '(칫솔을 가리켜요)'); q('.bc-hint').textContent = HINT[0]; }
+      else if (paste > 0) q('.bc-hint').textContent = `조금 더 짜 주세요! (${Math.round(paste * 100)}%)`;
+      else q('.bc-hint').textContent = '치약 입구를 칫솔 솔 위에 대고 끌어요';
+    });
+    // ③ 물컵: 끌어서 입에 갖다 대면 오글오글 헹군다
+    const mouthAt = () => { const b = blush(), c = C(); return { x: c.left + b.x, y: c.top + b.y + 4 * b.u, rx: Math.max(56, 17 * b.u), ry: Math.max(46, 13 * b.u), u: b.u }; };
+    const target = document.createElement('div'); target.className = 'bc-target'; target.innerHTML = '<span>여기!</span>'; card.appendChild(target);
+    const placeTarget = () => { const m = mouthAt(), c = C(); Object.assign(target.style, { left: (m.x - c.left) + 'px', top: (m.y - c.top) + 'px', width: m.rx * 1.3 + 'px', height: m.ry * 1.3 + 'px' }); };
+    let nearT = 0;
+    const atMouth = (e) => { const m = mouthAt(); return Math.abs(e.clientX - m.x) < m.rx && Math.abs(e.clientY - m.y) < m.ry; };
+    grab(q('.bc-cup'), 'cup', `<svg viewBox="0 0 60 70">${CUP_V}</svg>`, (e, d, g) => {
+      if (step !== 2) return; const on = atMouth(e); g.classList.toggle('near', on); target.classList.toggle('hot', on);
+      if (on && !nearT) nearT = setTimeout(() => { nearT = 0; if (alive && step === 2) { const c = C(), m = mouthAt(); rinse(g, m.x - c.left, m.y - c.top); } }, 450);
+      if (!on && nearT) { clearTimeout(nearT); nearT = 0; }
+    }, (e, moved, g) => {
+      clearTimeout(nearT); nearT = 0; target.classList.remove('hot');
+      if (g.classList.contains('drink')) return 'keep';
+      if (step !== 2) return;
+      if (atMouth(e)) { const c = C(), m = mouthAt(); rinse(g, m.x - c.left, m.y - c.top); return 'keep'; }
+      say(moved < 12 ? '물컵을 꾹 잡고 내 입까지 가져다줘!' : '조금만 더 위로! 입까지 가져다줘~', '(입을 가리켜요)');
+    });
+    const rinse = (g, x, y) => {
+      if (step !== 2 || card.classList.contains('rinse')) return; step = 2.5;
+      card.classList.add('rinse'); target.classList.remove('hot'); g.classList.add('drink'); g.classList.remove('near'); Object.assign(g.style, { left: (x + 8) + 'px', top: (y + 10) + 'px' });
+      q('.bc-hint').textContent = '오글오글오글… 퉤!'; draw('chew'); Snd.gargle(); say('꿀꺽… 오글오글오글~', '(오글오글오글~)');
+      setTimeout(() => { if (!alive) return; g.remove(); draw('sip'); Snd.spit(); const c = C(); for (let i = 0; i < 9; i++) { const d = document.createElement('i'); d.className = 'bc-drop'; Object.assign(d.style, { left: c.width / 2 + 'px', top: c.height * .55 + 'px' }); d.style.setProperty('--dx', R(-70, 70) + 'px'); d.style.setProperty('--dy', R(70, 150) + 'px'); card.appendChild(d); setTimeout(() => d.remove(), 800); } }, 1500);
       setTimeout(() => {
         if (!alive) return; go(3); draw('chomp'); card.classList.add('shine'); teeth.forEach(t => { t.querySelector('.bfo').setAttribute('opacity', 0); t.classList.remove('next'); }); q('.bc-hint').textContent = '이가 반짝반짝해졌어요!';
         S.brushDue = 0; addNeed('clean', 6); addNeed('mood', 4); save(); renderNeeds(); renderCare(); Snd.chime(); sparks(card, 16, C().width / 2, C().height * .55); say('봐 봐, 이~ 반짝반짝!', '(이~ 하고 웃어요)');
@@ -3725,9 +3779,9 @@
       field.appendChild(d); smudges.push(d);
     }
     const STEPS = [
-      { tool: 'shower', need: 520, hint: '① 샤워기를 끌어서 몸을 물로 적셔요' },
+      { tool: 'shower', need: 1150, hint: '① 샤워기를 끌어서 온몸을 구석구석 물로 적셔요' },
       { tool: 'soap', need: 1100, hint: '② 비누를 끌어서 문질러 거품을 내요' },
-      { tool: 'shower', need: 700, hint: '③ 샤워기로 거품을 깨끗이 헹궈요' }
+      { tool: 'shower', need: 1500, hint: '③ 샤워기로 거품이 하나도 안 남게 헹궈요' }
     ];
     let step = 0, prog = 0;
     const meter = $('act-meter'); meter.style.display = 'block';
@@ -3761,7 +3815,7 @@
         acc = 0;
         for (let i = 0; i < 3; i++) { const w = document.createElement('i'); w.className = 'water'; w.style.left = (x + R(-22, 22)) + 'px'; w.style.top = (y + 18) + 'px'; field.appendChild(w); setTimeout(() => w.remove(), 700); }
         if (step === 2) { const fs = field.querySelectorAll('.foam.stay'); const n = Math.ceil(fs.length * Math.min(1, d / 120)); [...fs].slice(0, n).forEach(fo => { fo.classList.add('gone'); setTimeout(() => fo.remove(), 400); }); }
-        if (step === 0) smudges.forEach(s => (s.style.opacity = Math.max(.75, 1 - prog / 2000)));
+        if (step === 0) smudges.forEach(s => (s.style.opacity = Math.max(.75, 1 - prog / 4400)));
       }
       if (STEPS[step].tool === 'soap' && acc > 22) {
         acc = 0; Snd.pop();
