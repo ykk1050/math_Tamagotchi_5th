@@ -4195,8 +4195,8 @@
     const h = 54 * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
     r.setAttribute('y', 340 - h); r.setAttribute('height', h + 2);
   }
-  const WALK_LOST = 3; // 산책에서 틀린 문제(한 번 더 기회까지 틀린 것)가 이만큼 되면 길을 잃는다
-  function startWalk(id) { OUT = { type: 'walk', id, step: 0, n: 6, res: [], finds: [] }; $('stage').classList.remove('lost'); beginOut(); setTimeout(() => toast(`틀린 문제가 <b>${WALK_LOST}개</b>가 되면 길을 잃어요! 차근차근 풀어요`, 3200), 600); }
+  const WALK_LOST = 2; // 산책에서 틀린 문제(한 번 더 기회까지 틀린 것)가 이만큼 되면 길을 잃는다
+  function startWalk(id) { OUT = { type: 'walk', id, step: 0, n: 6, res: [], finds: [] }; $('stage').classList.remove('lost'); beginOut(); setTimeout(() => toast(`한 번 더 기회까지 틀린 문제가 <b>${WALK_LOST}개</b>가 되면 길을 잃어요! 차근차근 풀어요`, 3200), 600); }
   function beginOut() {
     $('nbw').style.display = 'none'; $('stage').classList.remove('meeting'); if (nbs) clearTimeout(nbs.t); nbs = null;
     if (editing) { editing = false; $('room').classList.remove('editing'); document.querySelector('.home').classList.remove('editing'); $('edit-layer').innerHTML = ''; $('edit-bar').innerHTML = ''; }
