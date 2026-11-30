@@ -7,7 +7,9 @@ const DATA = (() => {
     cotton:  { name: '솜사탕',      color: '#C9B8FF', steps: [['설탕 붓기', 'pour', 'sugar'], ['기계 켜기', 'spin'], ['빙글빙글 감기', 'stir'], ['색 가루 뿌리기', 'sprinkle'], ['막대 꽂기', 'drop', 'stick']] },
     cookie:  { name: '별 쿠키',     color: '#FFD36E', steps: [['버터 넣기', 'drop', 'butter'], ['반죽하기', 'stir'], ['별 모양 찍기', 'mash'], ['오븐에 굽기', 'bake'], ['반짝 가루', 'sprinkle']] },
     pudding: { name: '구름 푸딩',   color: '#FFF1C9', steps: [['우유 붓기', 'pour', 'milk'], ['달걀 톡', 'crack', 'egg'], ['살살 섞기', 'stir'], ['찜기에 찌기', 'steam'], ['구름 크림', 'top', 'cream']] },
-    pancake: { name: '꿀 팬케이크', color: '#F2C27B', steps: [['밀가루 넣기', 'pour', 'flour'], ['달걀 톡', 'crack', 'egg'], ['반죽 섞기', 'stir'], ['휙 뒤집기', 'flip'], ['꿀 뿌리기', 'pour', 'honey']] }
+    pancake: { name: '꿀 팬케이크', color: '#F2C27B', steps: [['밀가루 넣기', 'pour', 'flour'], ['달걀 톡', 'crack', 'egg'], ['반죽 섞기', 'stir'], ['휙 뒤집기', 'flip'], ['꿀 뿌리기', 'pour', 'honey']] },
+    // 생일에만 만드는 케이크 (바람·수첩에는 나오지 않음)
+    bdcake:  { name: '생일 케이크', color: '#FFC7D9', party: true, steps: [['밀가루 넣기', 'pour', 'flour'], ['달걀 톡', 'crack', 'egg'], ['반죽 섞기', 'stir'], ['오븐에 굽기', 'bake'], ['딸기 올리기', 'drop', 'berry']] }
   };
   const PLACES = {
     garden: { name: '꽃밭',     sky: ['#DDF1FF', '#F3FBFF'], ground: '#BFE8C8', finds: ['flower', 'plant'], sights: ['나비가 팔랑팔랑 날아가요', '꽃향기가 솔솔 나요', '무당벌레가 인사해요'] },
@@ -63,7 +65,8 @@ const DATA = (() => {
     bubbles:  { name: '비눗방울 통',   kind: 'decor', toy: true, price: 20 },
     blocks:   { name: '블록 상자',     kind: 'decor', toy: true, price: 30 },
     plane:    { name: '종이비행기',    kind: 'decor', toy: true, price: 15 },
-    yarn:     { name: '털실 공',       kind: 'decor', toy: true, price: 20 }
+    yarn:     { name: '털실 공',       kind: 'decor', toy: true, price: 20 },
+    partyballoon: { name: '생일 풍선',   kind: 'decor', price: 10 }
   };
   const CARE = {
     pet:    { name: '쓰다듬기',   wish: '쓰다듬어 줬으면 좋겠어…' },
@@ -78,27 +81,27 @@ const DATA = (() => {
   // 친구마다 좋아하는 것과 싫어하는 것 (친구 수첩에서 하나씩 알아낸다)
   const TASTE = {
     cloud: {
-      food: { cotton: 'love', pudding: 'love', milk: 'like', cookie: 'like', pancake: 'like', cake: 'hate' },
+      food: { bdcake: 'love', cotton: 'love', pudding: 'love', milk: 'like', cookie: 'like', pancake: 'like', cake: 'hate' },
       place: { hill: 'love', beach: 'like', garden: 'like', berry: 'like' },
       acc: { crown: 'love', scarf: 'like', flower: 'like', bow: 'like', berryhat: 'hate', phat: 'love', cape: 'love', wand: 'love', umbrella: 'hate' }
     },
     bunny: {
-      food: { cake: 'love', milk: 'love', cookie: 'like', pudding: 'like', pancake: 'like', cotton: 'hate' },
+      food: { bdcake: 'love', cake: 'love', milk: 'love', cookie: 'like', pudding: 'like', pancake: 'like', cotton: 'hate' },
       place: { berry: 'love', garden: 'like', beach: 'like', hill: 'like' },
       acc: { flower: 'love', berryhat: 'like', bow: 'like', scarf: 'like', crown: 'hate', phat: 'love', dress: 'love', bouquet: 'love', earmuff: 'hate' }
     },
     puppy: {
-      food: { cookie: 'love', pancake: 'love', milk: 'like', cake: 'like', pudding: 'like', cotton: 'hate' },
+      food: { bdcake: 'love', cookie: 'love', pancake: 'love', milk: 'like', cake: 'like', pudding: 'like', cotton: 'hate' },
       place: { garden: 'love', beach: 'like', berry: 'like', hill: 'like' },
       acc: { scarf: 'love', phat: 'love', cape: 'love', bow: 'like', flower: 'like', crown: 'like', berryhat: 'like', earmuff: 'hate', glasses: 'hate' }
     },
     kitty: {
-      food: { milk: 'love', pudding: 'love', cookie: 'like', pancake: 'like', cake: 'like', cotton: 'hate' },
+      food: { bdcake: 'love', milk: 'love', pudding: 'love', cookie: 'like', pancake: 'like', cake: 'like', cotton: 'hate' },
       place: { beach: 'love', berry: 'like', garden: 'like', hill: 'like' },
       acc: { bow: 'love', crown: 'love', pearl: 'love', dress: 'like', flower: 'like', scarf: 'like', umbrella: 'like', phat: 'hate', earmuff: 'hate' }
     },
     dragon: {
-      food: { pancake: 'love', cotton: 'love', cookie: 'like', cake: 'like', milk: 'like', pudding: 'hate' },
+      food: { bdcake: 'love', pancake: 'love', cotton: 'love', cookie: 'like', cake: 'like', milk: 'like', pudding: 'hate' },
       place: { hill: 'love', garden: 'like', beach: 'like', berry: 'like' },
       acc: { crown: 'love', wand: 'love', cape: 'love', pearl: 'like', glasses: 'like', scarf: 'like', bow: 'like', berryhat: 'hate', earmuff: 'hate' }
     }

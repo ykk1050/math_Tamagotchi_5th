@@ -177,12 +177,13 @@
   const EGG_WISH = () => [{ t: 'care', id: 'pet', done: false }, { t: 'care', id: 'sing', done: false }];
   const EGG_CARE = ['pet', 'warm', 'cool', 'sing'];
   const PET_CARE = ['pet', 'bath', 'play', 'nap']; // 알에서 나온 뒤의 돌보기 바람
+  const FOOD_IDS = () => Object.keys(FOODS).filter(k => !FOODS[k].party); // 늘 만드는 간식 (생일 케이크 빼고)
   // 알 단계에는 쓰다듬기 바람만, 알을 깨고 나오면 그날 바람을 새로 만든다
   function fixWishes() {
     if (!S.wishes) return;
     const eggOnly = S.wishes.length && S.wishes.every(w => w.t === 'care' && EGG_CARE.includes(w.id));
     if (S.stage <= 2 && !eggOnly) S.wishes = EGG_WISH().map(w => Object.assign(w, { done: S.wishes.some(x => x.t === 'care' && x.id === w.id && x.done) }));
-    else if (S.stage >= 3 && eggOnly) S.wishes = [{ t: 'food', id: pick(Object.keys(FOODS)), done: false }, { t: 'place', id: pick(Object.keys(PLACES)), done: false }, { t: 'care', id: pick(PET_CARE.filter(k => k !== 'pet')), done: false }];
+    else if (S.stage >= 3 && eggOnly) S.wishes = [{ t: 'food', id: pick(FOOD_IDS()), done: false }, { t: 'place', id: pick(Object.keys(PLACES)), done: false }, { t: 'care', id: pick(PET_CARE.filter(k => k !== 'pet')), done: false }];
     if (S.stage >= 3) S.wishes.forEach(w => { if (w.t === 'care' && !PET_CARE.includes(w.id)) w.id = pick(PET_CARE.filter(k => k !== 'pet' && !S.wishes.some(x => x.t === 'care' && x.id === k))); });
   }
   function newDay() {
@@ -192,7 +193,7 @@
     if (S.sick) { S.sick.lv--; if (S.sick.lv <= 0) S.sick = null; }
     pcAdd(S.log || []); S.ylog = S.day ? (S.log || []).slice(-30) : []; S.day = t; S.today = 0; S.log = []; S.pokeToday = 0; S.days++; if (S.tempEv) { S.tempEv = null; S.temp = 50; }
     { const mo = new Date().getMonth() + 1, winter = mo === 12 || mo <= 2; S.weather = pick(winter ? ['sun', 'sun', 'snow', 'snow', 'rain'] : ['sun', 'sun', 'sun', 'rain', 'rain', 'rainbow']); }
-    const f = pick(Object.keys(FOODS)), p = pick(Object.keys(PLACES)), c = pick(PET_CARE);
+    const f = pick(FOOD_IDS()), p = pick(Object.keys(PLACES)), c = pick(PET_CARE);
     S.wishes = S.stage <= 2 ? EGG_WISH() : [{ t: 'food', id: f, done: false }, { t: 'place', id: p, done: false }, { t: 'care', id: c, done: false }];
     save();
   }
@@ -458,7 +459,7 @@
     syncSleep(); // 방을 그리기 전에: 다락방에서 잠들면 내 방으로 옮겨 그린다
     $('room-bg').innerHTML = roomSVG();
     renderParty(); renderRoomNav(); drawLight();
-    placeHotspots();
+    placeHotspots(); partyBalloonCheck();
     drawPet(); drawNest(); sleepSpot(); renderNeeds(); renderWishes(); renderCare(); hud(); growHint();
   }
   function drawPet(mood) {
@@ -2144,11 +2145,19 @@
     if (!partyOn()) { box.style.display = 'none'; return; }
     const P = S.party; box.style.display = '';
     box.innerHTML = `<div class="party-head"><b>🎂 오늘은 ${NM()}의 생일!</b><small>함께한 지 ${S.days}일째</small></div>
-      ${[['cake', '당근 케이크 만들기', '만들기'], ['balloons', '방에 풍선 달기', '🎈 달기'], ['fed', '생일 케이크 먹여 주기', '먹이기']].map(([k, t, g]) => `<button class="pm ${P[k] ? 'done' : ''}" data-pm="${k}"><span class="wc">${P[k] ? '✓' : ''}</span><span class="pm-t">${t}</span>${P[k] ? '' : `<span class="pm-go">${g} ›</span>`}</button>`).join('')}`;
+      ${[['cake', '생일 케이크 만들기', '만들기'], ['balloons', '방에 생일 풍선 달기', S.items.includes('partyballoon') ? '꾸미기' : '🎈 상점'], ['fed', '생일 케이크 먹여 주기', '먹이기']].map(([k, t, g]) => `<button class="pm ${P[k] ? 'done' : ''}" data-pm="${k}"><span class="wc">${P[k] ? '✓' : ''}</span><span class="pm-t">${t}</span>${P[k] ? '' : `<span class="pm-go">${g} ›</span>`}</button>`).join('')}`;
     box.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => {
       Snd.tap(); const k = b.dataset.pm; if (P[k]) return;
-      if (k === 'cake') openCook(); else if (k === 'balloons') runAct('balloon'); else doCare('feed');
+      if (k === 'cake') startCook('bdcake');
+      else if (k === 'balloons') { if (S.items.includes('partyballoon')) enterEdit(); else { openWardrobe('shop'); toast('상점에서 <b>생일 풍선</b>을 사면 방에 달아 줘요'); } }
+      else if (!S.foods.bdcake) { toast('먼저 <b>생일 케이크</b>를 만들어요'); startCook('bdcake'); }
+      else doCare('feed');
     });
+  }
+  function partyBalloonCheck() {
+    if (!partyOn() || S.party.balloons || !S.place || !(S.place.main.partyballoon || (S.place.attic || {}).partyballoon)) return;
+    partyProgress('balloons'); addFriend(3);
+    setTimeout(() => { if ($('scr-home').classList.contains('on') && !editing) { react('happy', 'hop'); speak('home', level() === 'talk' ? kx('balloon') : L3('care')); } }, 500);
   }
   function partyProgress(k) {
     if (!partyOn() || S.party[k]) return; S.party[k] = true; save(); renderParty();
@@ -2311,7 +2320,7 @@
   function roomSVG(hide) {
     const R0 = S.roomId || 'main';
     return Scene.room({ kind: S.kind, place: S.place[R0], night: isNight(), weather: S.weather || 'sun', wall: S.wall[R0], floor: S.floor[R0], roomId: R0, hide,
-      balloons: R0 === 'main' && S.party && S.party.day === S.days && S.party.balloons });
+      balloons: false });
   }
   // 방 좌표 ↔ 화면 픽셀
   function roomMap() { const r = $('room').getBoundingClientRect(), sc = Math.max(r.width / 1000, r.height / 640); return { r, sc, ox: (r.width - 1000 * sc) / 2, oy: r.height - 640 * sc }; }
@@ -2712,7 +2721,7 @@
       body.innerHTML = `<p class="sub">단계마다 문제를 풀면 옷이 완성돼요 (문제 4개)</p><div class="wd-grid">${SEWABLE.map(k => `<button class="wd-item ${own(k) ? 'on' : ''}" data-sew="${k}"><span class="ia">${Art.wearIcon(k, S.kind, S.wcol)}</span><b>${ITEMS[k].name}</b><small>${own(k) ? '만들었어요 · 다시 만들기' : '만들기'}</small></button>`).join('')}</div>`;
       body.querySelectorAll('[data-sew]').forEach(b => b.onclick = () => { Snd.tap(); overlay('ov-wd', false); startSew(b.dataset.sew); });
     } else {
-      const rank = (k) => (ITEMS[k].kind === 'acc' ? 0 : ITEMS[k].toy ? 1 : 2) * (wdFromEdit ? -1 : 1);
+      const rank = (k) => k === 'partyballoon' && partyOn() ? -9 : (ITEMS[k].kind === 'acc' ? 0 : ITEMS[k].toy ? 1 : 2) * (wdFromEdit ? -1 : 1);
       const ids = Object.keys(ITEMS).filter(k => !own(k) && ITEMS[k].price && !ITEMS[k].sew && !ITEMS[k].gift).sort((a, b) => rank(a) - rank(b));
       body.innerHTML = `<p class="sub">가진 별사탕 <b>${S.candy}</b>개</p><div class="wd-grid">${ids.map(k => `<button class="wd-item" data-buy="${k}"><span class="ia">${ITEMS[k].kind === 'acc' ? Art.wearIcon(k, S.kind) : Scene.item(k)}</span><b>${ITEMS[k].name}</b><small>${ITEMS[k].kind === 'acc' ? '옷' : ITEMS[k].toy ? '놀잇감' : '가구'} · 별사탕 ${ITEMS[k].price}</small></button>`).join('') || '<p class="sub">모두 모았어요!</p>'}</div>`;
       body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
@@ -2720,6 +2729,7 @@
         if (S.candy < I.price) { Snd.no(); toast(`별사탕이 ${I.price - S.candy}개 더 필요해요. 나들이에서 문제를 풀어 모아요!`); return; }
         S.candy -= I.price; S.items.push(k); Snd.combo(); hud(); save();
         toast(`<b>${I.name}</b>${Prob.jo(I.name, '이').slice(I.name.length)} 도착했어요!`);
+        if (k === 'partyballoon') { initRooms(); S.place.main[k] = Scene.clampPos(k, 500, 150); S.log.push({ e: 'decor', id: k }); syncDecor(); save(); overlay('ov-wd', false); renderHome(); return; }
         if (I.kind === 'acc') { wdSlot = I.slot; wdTab = 'wear'; } else setTimeout(() => toast(I.toy ? `<b>꾸미기</b>에서 방에 놓으면 ${NM()}랑 같이 놀 수 있어요!` : '<b>꾸미기</b>에서 방에 놓을 수 있어요'), 2500); renderWd();
       });
     }
@@ -3173,7 +3183,7 @@
         ln = level() === 'talk' ? fillJo(lineFrom(TASTE_LINE[S.kind].food[ts], 'tf' + ts), '{x}', FOODS[foodId].name) : L3(ts === 'hate' ? 'yuck' : 'yum');
         if (level() !== 'talk' && ts === 'love') ln += '<br><small style="font-size:.8em;color:#7A6283">엄청 좋아하는 것 같아요!</small>';
         if (level() !== 'talk' && ts === 'hate') ln += '<br><small style="font-size:.8em;color:#7A6283">별로 안 좋아하는 것 같아요</small>';
-        S.foods[foodId]--; S.brushDue = Date.now(); S.log.push({ e: 'feed', id: foodId, ts }); fulfill('food', foodId, 'act'); if (foodId === 'cake') partyProgress('fed');
+        S.foods[foodId]--; S.brushDue = Date.now(); S.log.push({ e: 'feed', id: foodId, ts }); fulfill('food', foodId, 'act'); if (foodId === 'bdcake') partyProgress('fed');
       } else if (id === 'balloon') {
         partyProgress('balloons'); addFriend(3);
         ln = level() === 'talk' ? kx('balloon') : L3('care');
@@ -3487,7 +3497,7 @@
   let OUT = null, cur = null, lock = false;
   function openCook() {
     initGarden();
-    openPick('무엇을 만들까요?', '단계마다 문제를 풀면 간식이 완성돼요', Object.keys(FOODS).map(k => { const nd = NEED[k]; return { id: k, art: Scene.food(k), name: FOODS[k].name, small: (nd ? `${ING_NAME[nd]} 1개 필요 (${S.pantry[nd] || 0}개 있음)` : '재료 넉넉해요') + (S.foods[k] ? ` · 냉장고 ${S.foods[k]}` : ''), badge: (partyOn() && k === 'cake' && !S.party.cake ? '<span class="badge wishb">생일</span>' : '') || wishBadge('food', k) || tasteBadge('food', k) }; }), startCook);
+    openPick('무엇을 만들까요?', '단계마다 문제를 풀면 간식이 완성돼요', (partyOn() ? ['bdcake'] : []).concat(FOOD_IDS()).map(k => { const nd = NEED[k]; return { id: k, art: Scene.food(k), name: FOODS[k].name, small: (nd ? `${ING_NAME[nd]} 1개 필요 (${S.pantry[nd] || 0}개 있음)` : '재료 넉넉해요') + (S.foods[k] ? ` · 냉장고 ${S.foods[k]}` : ''), badge: (k === 'bdcake' ? '<span class="badge wishb">생일</span>' : '') || wishBadge('food', k) || tasteBadge('food', k) }; }), startCook);
   }
   function openWalk() {
     openPick('어디로 산책 갈까요?', '한 걸음마다 문제를 풀며 걸어가요', Object.keys(PLACES).map(k => ({ id: k, art: Scene.path(k, 6, false, 2.65), name: PLACES[k].name, small: (S.known.place[k] ? '가 본 곳' : '처음 가 봐요') + (NEIGH[k] && NEIGH[k].gift[0] === 'candy' ? ' ' + SC('+' + NEIGH[k].gift[1] + ' 선물') : ''), badge: wishBadge('place', k) || tasteBadge('place', k) })), startWalk, true);
@@ -3689,7 +3699,7 @@
     if (o.type === 'cook') {
       const stars = good >= 5 ? 3 : good >= 3 ? 2 : 1;
       S.foods[o.id] = (S.foods[o.id] || 0) + 1; S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
-      S.log.push({ e: 'cook', id: o.id, stars, good }); if (o.id === 'cake') partyProgress('cake');
+      S.log.push({ e: 'cook', id: o.id, stars, good }); if (o.id === 'bdcake') partyProgress('cake');
       $('res-art').innerHTML = Scene.food(o.id);
       $('res-title').innerHTML = `${FOODS[o.id].name} 완성! <span class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></span>`;
       $('res-line').innerHTML = line('cookDone');
@@ -3806,7 +3816,7 @@
     }).join('');
     $('book-title').textContent = `${NM()}의 수첩`;
     $('book-body').innerHTML =
-      sec('좋아하는 간식', 'food', Object.keys(FOODS), id => FOODS[id].name, id => Scene.food(id)) +
+      sec('좋아하는 간식', 'food', FOOD_IDS(), id => FOODS[id].name, id => Scene.food(id)) +
       sec('좋아하는 장소', 'place', Object.keys(PLACES), id => PLACES[id].name, () => ICON.walk.replace(/#fff/g, '#55C3A3')) +
       sec('좋아하는 옷과 장식', 'acc', Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'acc'), id => ITEMS[id].name, id => Art.wearIcon(id, S.kind)) +
       `<div class="book-sec"><h4>산책길 이웃</h4><div class="book-items">${Object.keys(NEIGH).map(k => { const N = NEIGH[k], n = (S.nb || {})[N.id] || 0; return `<span class="bi ${n ? '' : 'unk'}"><span class="bic">${NB_ART[N.id]}</span>${n ? N.name : '???'}${n ? `<em class="love">${'♥'.repeat(Math.min(5, n))}</em>` : `<em>${PLACES[k].name}</em>`}</span>`; }).join('')}</div></div>` +
