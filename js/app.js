@@ -2737,7 +2737,7 @@
   function openCamera(N) {
     if (cam || editing || !$('scr-home').classList.contains('on')) return;
     closeVisitMenu(); poked();
-    cam = { z: 1, cx: 500, cy: 320, ptrs: new Map(), N: N || null, busy: false }; $('toast').classList.remove('on');
+    cam = { z: 1, cx: 500, cy: 320, ptrs: new Map(), N: N || null, busy: false }; $('toast').classList.remove('on'); $('scr-home').scrollTop = 0; // 폰: 방이 화면 위에 오게
     clearTimeout(wanderT); clearTimeout(idleT); objBusy = Date.now() + 36e5;
     $('room').classList.add('camera'); document.body.classList.add('camming');
     $('camui').style.display = ''; camLayout();
