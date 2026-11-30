@@ -1468,3 +1468,13 @@ body.lowfx .fq-spark{animation:none}
 /* 산책에서 길을 잃음 */
 .stage.lost .stage-bg{filter:saturate(.45) brightness(.88);transition:filter 1.2s}
 .stage.lost::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,0) 20%,rgba(235,232,245,.75) 75%);animation:hsfade 1.2s ease}
+
+/* 염색 실패 · 옷 만들기 실패 */
+.paint-warn{margin:6px 0 0;font-size:14px;color:#8E7BA0;text-align:center}
+.paint-warn.on{color:#E0607E;font-weight:700}
+.inksplat{position:absolute;width:16px;height:16px;border-radius:50%;background:#2C2638;z-index:5;pointer-events:none;animation:inksplat .85s ease-out forwards}
+@keyframes inksplat{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}}
+#sew-piece.torn{animation:shake .45s ease 2;filter:grayscale(.6) brightness(.85)}
+#sew-piece.torn .garm{transform:rotate(-14deg) scale(.9);transition:transform .4s}
+.sew-ruined{display:inline-block;position:relative;filter:grayscale(.75) brightness(.9);transform:rotate(-7deg) scale(.82)}
+.sew-ruined::after{content:"";position:absolute;inset:10% 5%;background:repeating-linear-gradient(35deg,transparent 0 9px,rgba(120,100,130,.55) 9px 11px),repeating-linear-gradient(-40deg,transparent 0 13px,rgba(120,100,130,.45) 13px 15px);border-radius:30%}

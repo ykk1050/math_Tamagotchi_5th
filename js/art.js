@@ -172,6 +172,14 @@ const Art = (() => {
     if (lv > .55) s += `<g class="dustfx" fill="none" stroke="#A8957F" stroke-width="1.6" stroke-linecap="round">${[[-40, -6], [40, -12], [-34, -26]].map(([x, y], i) => `<path class="df d${i}" d="M${x} ${y} q3 -4 0 -8 q-3 -4 0 -8"/>`).join('')}</g>`;
     return `<g class="dirt">${s}</g>`;
   }
+  // 염색에 실패하면 몸 곳곳에 검은 물감 얼룩이 튄다 (목욕하면 지워짐)
+  const INK_AT = { cloud: [[-22, 6, .9], [20, 20, 1.1], [6, -24, .8], [-8, 22, .75], [28, -6, .7], [-30, -14, .6]],
+    bunny: [[-12, 18, 1], [14, 26, .85], [-17, -6, .7], [17, -14, .75], [3, 38, .7], [-5, 6, .6]] };
+  function ink(kind, on) {
+    if (!on) return '';
+    const P = INK_AT[kind] || INK_AT.bunny;
+    return `<g class="ink">${P.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${i * 47})"><path d="M0 -6 q3 -3 5 0 q4 -1 3 3 q4 2 0 4 q1 4 -3 3 q-2 4 -5 1 q-4 1 -3 -3 q-4 -2 0 -4 q-1 -4 3 -4z" fill="#2C2638" opacity=".86"/><circle cx="8" cy="-6" r="1.4" fill="#2C2638" opacity=".8"/><circle cx="-7" cy="6" r="1" fill="#2C2638" opacity=".8"/><ellipse cx="-1.5" cy="-2.5" rx="1.6" ry="1" fill="#fff" opacity=".35"/></g>`).join('')}</g>`;
+  }
   // 6단계부터 생기는 특성 무늬: 많이 맞힌 영역에 따라 (수와 연산=별, 도형=세모·네모·동그라미, 규칙과 자료=막대)
   const TRAIT_AT = { cloud: [[-24, 14, -12], [26, 16, 14], [-6, 25, 0], [10, 23, 8], [-28, -2, -18], [29, 2, 18]], bunny: [[-8, 32, -10], [8, 27, 12], [1, 37, 0], [-19, 9, -15], [19, 9, 15], [-6, 22, 8]] };
   function traitDeco(kind, trait) {
@@ -200,7 +208,7 @@ const Art = (() => {
     if (stage >= 10 && !L.wear.head) front += crown(4, -33, .95);
     if (stage >= 7) front += sparkle(-40, -20, .6) + sparkle(42, 14, .5);
     const ws = (ly) => wearSVG('cloud', L.wear, ly, L.col);
-    return wrap(`<g class="anim-float"><g transform="translate(0 ${50 - 30 * s}) scale(${s})">${back}${ws('back')}${cloudBody(mood)}${stage >= 6 ? traitDeco('cloud', L.trait) : ''}${dirt('cloud', L.dirt)}${ws('body')}${ws('neck')}<g transform="translate(0 0)">${ws('face')}</g>${front}${ws('head')}${ws('hand')}</g></g>`);
+    return wrap(`<g class="anim-float"><g transform="translate(0 ${50 - 30 * s}) scale(${s})">${back}${ws('back')}${cloudBody(mood)}${stage >= 6 ? traitDeco('cloud', L.trait) : ''}${dirt('cloud', L.dirt)}${ink('cloud', L.ink)}${ws('body')}${ws('neck')}<g transform="translate(0 0)">${ws('face')}</g>${front}${ws('head')}${ws('hand')}</g></g>`);
   }
 
   // ---------- 아기 토끼 ----------
@@ -356,7 +364,7 @@ const Art = (() => {
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
     const ws = (ly) => wearSVG(kind, L.wear, ly, L.col);
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
-    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}${stage >= 6 ? traitDeco(kind, L.trait) : ''}${dirt(kind, L.dirt)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}${stage >= 6 ? traitDeco(kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 
@@ -507,7 +515,7 @@ const Art = (() => {
   function normLook(look) {
     if (!look) return { wear: {}, tint: 'base' };
     if (typeof look === 'string') return { wear: W[look] ? { [W[look].slot]: look } : {}, tint: 'base' };
-    return { wear: look.wear || {}, tint: look.tint || 'base', dirt: look.dirt || 0, col: look.col || {}, trait: look.trait || null };
+    return { wear: look.wear || {}, tint: look.tint || 'base', dirt: look.dirt || 0, ink: look.ink || 0, col: look.col || {}, trait: look.trait || null };
   }
   // 옷 하나만 따로 (옷장 칸 그림)
   function wearIcon(id, kind = 'bunny', col) {

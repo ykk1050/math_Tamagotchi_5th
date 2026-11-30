@@ -56,7 +56,7 @@
   const NM = () => S.name + (bat(S.name) ? '이' : ''); // 몽실 → 몽실이, 콩이 → 콩이
   const obj = (w) => w + (bat(w) ? '을' : '를');
   const SC = (t) => `<i class="sc">★${t}</i>`;
-  const showAcc = () => (S.stage >= 3 ? { wear: S.wear || {}, tint: S.tint || 'base', col: S.wcol || {}, trait: S.trait || null, dirt: S.needs && S.needs.clean < 65 ? Math.min(1, Math.round((65 - S.needs.clean) / 5) / 10) : 0 } : null);
+  const showAcc = () => (S.stage >= 3 ? { wear: S.wear || {}, tint: S.tint || 'base', col: S.wcol || {}, trait: S.trait || null, dirt: S.needs && S.needs.clean < 65 ? Math.min(1, Math.round((65 - S.needs.clean) / 5) / 10) : 0, ink: S.ink ? 1 : 0 } : null);
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const isNight = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
 
@@ -545,7 +545,7 @@
   }
   function renderCare() {
     const items = S.stage <= 2 ? [['warm', '담요 덮기'], ['cool', '부채질'], ['sing', '노래 불러 주기']] : [['feed', '먹이기'], ['bath', '목욕'], ['play', '놀이'], ['nap', '재우기']].concat(S.brushDue ? [['brush', '양치']] : [], S.sick ? [['sick', '감기 돌보기']] : []);
-    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40, nap: S.needs.energy < 35, play: S.needs.mood < 45 };
+    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40 || !!S.ink, nap: S.needs.energy < 35, play: S.needs.mood < 45 };
     S.wishes.forEach(w => { if (!w.done && w.t === 'care' && (w.id !== 'pet' || S.stage <= 2)) want[w.id] = true; });
     $('care-row').classList.toggle('egg', S.stage <= 2);
     $('care-row').innerHTML = items.map(([k, n]) => `<button class="care ${want[k] ? 'want' : ''} ${S.stage <= 2 && (k === 'warm' || k === 'cool') && !want[k] ? 'rest' : ''}" data-care="${k}">${k === 'play' ? SC('+6') : ''}<span class="ci">${ICON[k]}</span>${n}</button>`).join('');
@@ -3375,7 +3375,8 @@
         const t = b.dataset.tint; Snd.tap();
         if (S.stage < 3) { toast('알에서 나오면 색을 바꿀 수 있어요'); return; }
         if (S.tints.includes(t)) { S.tint = t; save(); wdPet('happy'); sparks($('wd-mirror'), 14); wdSay(level() === 'talk' ? pick(['우와, 새 색이다! 어울려?', '몸이 반짝반짝해!', '나 이 색 마음에 들어!']) : L3('care')); renderWd(); }
-        else { paintQ = { tint: t, got: 0 }; renderPaint(); }
+        else if (S.ink) { Snd.no(); toast('몸에 검은 얼룩이 있어요. 먼저 <b>목욕</b>으로 씻겨 줘요'); }
+        else { paintQ = { tint: t, got: 0, miss: 0 }; renderPaint(); }
       });
     } else if (wdTab === 'sew') {
       body.innerHTML = `<p class="sub">단계마다 문제를 풀면 옷이 완성돼요 (문제 4개)</p><div class="wd-grid">${SEWABLE.map(k => `<button class="wd-item ${own(k) ? 'on' : ''}" data-sew="${k}"><span class="ia">${Art.wearIcon(k, S.kind, S.wcol)}</span><b>${ITEMS[k].name}</b><small>${own(k) ? '만들었어요 · 다시 만들기' : '만들기'}</small></button>`).join('')}</div>`;
@@ -3420,7 +3421,7 @@
   function renderPaint() {
     const body = $('wd-body'), P = paintQ;
     P.q = Prob.themed('paint');
-    body.innerHTML = `<div class="paint-head"><span class="paint-pot" style="--c:${(Art.TINT_DEF[S.kind][P.tint].g || Art.TINT_DEF[S.kind][P.tint].lin || ['#fff'])[2] || '#FFD3E2'}"></span><b>${TINT_NAME[P.tint]} 물감 만들기</b><span>${P.got} / 2</span></div>
+    body.innerHTML = `<div class="paint-head"><span class="paint-pot" style="--c:${(Art.TINT_DEF[S.kind][P.tint].g || Art.TINT_DEF[S.kind][P.tint].lin || ['#fff'])[2] || '#FFD3E2'}"></span><b>${TINT_NAME[P.tint]} 물감 만들기</b><span>${P.got} / 2</span></div><p class="paint-warn ${P.miss ? 'on' : ''}">${P.miss ? '한 번만 더 틀리면 물감이 터져서 염색에 실패해요!' : '2번 틀리면 염색에 실패해요. 차근차근 풀어요'}</p>
       <div class="qcard small"><div class="qtag">물감 공방</div><div class="qtext long">${P.q.q}</div></div><div class="choices${P.q.choices.length === 3 ? ' three' : ''}" id="paint-ch"></div><button class="btn ghost" id="paint-stop">그만할래요</button>`;
     P.q.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch'; b.innerHTML = c; b.onclick = () => paintAnswer(b, c); $('paint-ch').appendChild(b); });
     $('paint-stop').onclick = () => { Snd.tap(); paintQ = null; renderWd(); };
@@ -3436,8 +3437,21 @@
         setTimeout(() => { Snd.level(); wdPet('happy'); sparks($('wd-mirror'), 20); wdSay(level() === 'talk' ? `${TINT_NAME[P.tint]} 색이 됐어! 나 어때?` : L3('care')); renderWd(); }, 700);
         return;
       }
-    } else { btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === q.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++; Snd.no(); }
+    } else {
+      btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === q.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++; Snd.no();
+      P.miss = (P.miss || 0) + 1;
+      if (P.miss >= 2) { save(); setTimeout(() => paintFail(P), 1300); return; }
+    }
     save(); setTimeout(renderPaint, ok ? 800 : 1800);
+  }
+  // 염색 실패: 물감이 펑 터져 몸 곳곳에 검은 얼룩이 묻는다 → 목욕해야 지워진다
+  function paintFail(P) {
+    paintQ = null; S.ink = 1; S.needs.clean = Math.min(S.needs.clean, 30); S.log.push({ e: 'inkfail', id: P.tint }); save();
+    const m = $('wd-mirror'); for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'inksplat'; d.style.left = (35 + Math.random() * 30) + '%'; d.style.top = (30 + Math.random() * 35) + '%'; d.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); d.style.setProperty('--dy', (Math.random() * 120 - 60) + 'px'); m.appendChild(d); setTimeout(() => d.remove(), 900); }
+    Snd.pop(); setTimeout(() => Snd.no(), 120); wdPet('sad');
+    wdSay(level() === 'talk' ? pick(['으앙! 물감이 펑 터졌어… 몸에 얼룩이 잔뜩 묻었어. 목욕시켜 줘!', '앗, 염색이 망했어! 까만 얼룩투성이야… 씻겨 줄래?']) : '(으앙… 까만 얼룩투성이가 됐어요)');
+    toast(`<b>염색에 실패했어요!</b> 몸에 검은 얼룩이 묻었어요. <b>목욕</b>으로 씻겨 줘요`, 3600);
+    renderWd();
   }
   document.querySelectorAll('#wd-tabs .tab').forEach(b => b.onclick = () => { Snd.tap(); wdTab = b.dataset.tab; paintQ = null; renderWd(); });
   $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
@@ -3445,7 +3459,8 @@
   // ---------- 재봉 공방 (나들이처럼 단계마다 문제) ----------
   const SEW_STEPS = [['천 자르기', 'cut', 'area'], ['바느질하기', 'stitch', 'rule'], ['무늬 넣기', 'pattern', 'sym'], ['리본·레이스 달기', 'ribbon', 'frac']];
   const SEW_COLOR = { apron: '#FFE0EA', cape: '#D9CCFF', pajama: '#D6E7FF', dress: '#FFC7D9', bag: '#FFD3C4', tie: '#BFDCFF' };
-  function startSew(id) { initWear(); OUT = { type: 'sew', id, step: 0, n: 4, res: [], finds: [], fill: 0, anim: false }; beginOut(); }
+  const SEW_FAIL = 2; // 옷 만들기: 한 번 더 기회까지 틀린 문제가 이만큼이면 옷이 엉망이 된다
+  function startSew(id) { initWear(); OUT = { type: 'sew', id, step: 0, n: 4, res: [], finds: [], fill: 0, anim: false }; beginOut(); setTimeout(() => toast(`한 번 더 기회까지 틀린 문제가 <b>${SEW_FAIL}개</b>가 되면 옷이 엉망이 돼요! 차근차근 풀어요`, 3200), 600); }
 
   // ---------- 바람 들어주기 ----------
   function fulfill(t, id, where = 'home') {
@@ -3865,12 +3880,13 @@
         partyProgress('balloons'); addFriend(3);
         ln = level() === 'talk' ? kx('balloon') : L3('care');
       } else {
-        if (id === 'bath') addNeed('clean', 100); if (id === 'nap') { addNeed('energy', 100); if (S.sick) { S.sick.lv--; setTimeout(checkWell, 2800); } }
+        const hadInk = id === 'bath' && S.ink; if (id === 'bath') { addNeed('clean', 100); S.ink = 0; } if (id === 'nap') { addNeed('energy', 100); if (S.sick) { S.sick.lv--; setTimeout(checkWell, 2800); } }
         if (id === 'play') { addNeed('mood', 25); addNeed('energy', -10); } if (id === 'pet') addNeed('mood', 15);
         if (dayCap('care-' + id, 2)) addFriend(3); if (id === 'pet') S.petT = Date.now(); if (id === 'nap') S.napT = Date.now(); S.log.push({ e: 'care', id }); fulfill('care', id, 'act');
         ln = level() === 'talk' ? lineFrom(LINES[S.kind].talk.act[{ bath: 'bubble', play: 'bubble', nap: 'nap', pet: 'pet' }[id]], 'act' + id) : L3('care');
         if (id === 'play' && actGot) { S.candy += actGot; ln += `<br><small style="font-size:.8em;color:#7A6283">규칙에 맞는 방울 ${actGot}개! 별사탕 +${actGot}</small>`; }
         if (id === 'bath' && level() === 'talk') ln = kx('bath');
+        if (hadInk) { ln += '<br><small style="font-size:.8em;color:#7A6283">검은 얼룩이 깨끗하게 지워졌어요!</small>'; actPet('happy'); }
       }
       actPet(mood); Snd.heart(); if (mood === 'happy') sparks(field, 14);
       actSay(ln); if (level() !== 'egg') Snd.babble(2, S.kind);
@@ -4318,6 +4334,11 @@
     }
     OUT.res[OUT.step] = ok; OUT.step++; if (OUT.type !== 'walk') OUT.anim = true; // 답을 고른 순간부터 애니메이션이 끝날 때까지 단계 이름을 바꾸지 않는다
     save(); renderOut();
+    if (OUT.type === 'sew' && !ok) {
+      const miss = OUT.res.filter(r => r === false).length;
+      if (miss >= SEW_FAIL) { OUT.lost = true; setTimeout(sewFail, 2000); return; }
+      setTimeout(() => { if (OUT && !OUT.lost) toast('한 문제만 더 틀리면 <b>옷이 엉망이 돼요!</b>', 2600); }, 1400);
+    }
     if (OUT.type === 'walk' && !ok) {
       const miss = OUT.res.filter(r => r === false).length;
       if (miss >= WALK_LOST) { OUT.lost = true; setTimeout(walkLost, 2400); return; }
@@ -4413,6 +4434,24 @@
     save();
   }
   // 길을 잃음: 목적지에 가지 못하고, 이웃도 못 만나고, 가 보고 싶다던 바람도 이루지 못한다
+  // 옷 만들기 실패: 천이 엉켜서 옷이 엉망이 된다 (옷은 생기지 않음)
+  function sewFail() {
+    if (!$('scr-out').classList.contains('on') || !OUT) return;
+    const o = OUT, I = ITEMS[o.id], good = o.res.filter(Boolean).length, talk = level() === 'talk';
+    const pc = $('sew-piece'); if (pc) pc.classList.add('torn'); outReact('sad', 'shake'); Snd.no();
+    speak('out', talk ? pick(['앗, 천이 엉켜 버렸어… 옷이 엉망이 됐어.', '실이 꼬여서 옷이 이상해졌어… 다음엔 꼭 만들자!']) : '(으앙… 천이 엉켜 버렸어요)');
+    S.log.push({ e: 'sewfail', id: o.id }); save();
+    setTimeout(() => {
+      if (!$('scr-out').classList.contains('on')) return;
+      $('res-art').innerHTML = `<span class="sew-ruined">${Art.wearIcon(o.id, S.kind)}</span>`;
+      $('res-title').textContent = '옷 만들기 실패…';
+      $('res-line').innerHTML = talk ? pick([`${I.name}, 다음엔 꼭 예쁘게 만들자!`, '괜찮아, 다시 하면 잘 만들 수 있어!']) : '(시무룩… 다음에 다시 만들어요)';
+      $('res-gets').innerHTML = [`맞힌 문제 ${good} / ${o.n}`, `틀린 문제 ${SEW_FAIL}개: ${I.name}${Prob.jo(I.name, '이').slice(I.name.length)} 엉망이 됐어요`, '옷장에서 다시 도전할 수 있어요'].map(g => `<span>${g}</span>`).join('');
+      $('res-btns').innerHTML = '<button class="btn big primary" id="rb-home">집으로 가기</button>';
+      overlay('ov-result', true);
+      $('rb-home').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(); };
+    }, 2200);
+  }
   function walkLost() {
     if (!$('scr-out').classList.contains('on') || !OUT) return;
     const o = OUT, P = PLACES[o.id], good = o.res.filter(Boolean).length, talk = level() === 'talk';
