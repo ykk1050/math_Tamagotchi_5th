@@ -1464,3 +1464,7 @@ body.lowfx .dc-note{filter:none}
 .snack .fq-spark{width:28%}
 .fq-warn{display:block;color:#E0607E;font-size:12px;font-weight:700}
 body.lowfx .fq-spark{animation:none}
+
+/* 산책에서 길을 잃음 */
+.stage.lost .stage-bg{filter:saturate(.45) brightness(.88);transition:filter 1.2s}
+.stage.lost::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,0) 20%,rgba(235,232,245,.75) 75%);animation:hsfade 1.2s ease}

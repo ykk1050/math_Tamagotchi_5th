@@ -4195,7 +4195,8 @@
     const h = 54 * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
     r.setAttribute('y', 340 - h); r.setAttribute('height', h + 2);
   }
-  function startWalk(id) { OUT = { type: 'walk', id, step: 0, n: 6, res: [], finds: [] }; beginOut(); }
+  const WALK_LOST = 3; // 산책에서 틀린 문제(한 번 더 기회까지 틀린 것)가 이만큼 되면 길을 잃는다
+  function startWalk(id) { OUT = { type: 'walk', id, step: 0, n: 6, res: [], finds: [] }; $('stage').classList.remove('lost'); beginOut(); setTimeout(() => toast(`틀린 문제가 <b>${WALK_LOST}개</b>가 되면 길을 잃어요! 차근차근 풀어요`, 3200), 600); }
   function beginOut() {
     $('nbw').style.display = 'none'; $('stage').classList.remove('meeting'); if (nbs) clearTimeout(nbs.t); nbs = null;
     if (editing) { editing = false; $('room').classList.remove('editing'); document.querySelector('.home').classList.remove('editing'); $('edit-layer').innerHTML = ''; $('edit-bar').innerHTML = ''; }
@@ -4317,6 +4318,11 @@
     }
     OUT.res[OUT.step] = ok; OUT.step++; if (OUT.type !== 'walk') OUT.anim = true; // 답을 고른 순간부터 애니메이션이 끝날 때까지 단계 이름을 바꾸지 않는다
     save(); renderOut();
+    if (OUT.type === 'walk' && !ok) {
+      const miss = OUT.res.filter(r => r === false).length;
+      if (miss >= WALK_LOST) { OUT.lost = true; setTimeout(walkLost, 2400); return; }
+      if (miss === WALK_LOST - 1) setTimeout(() => { if (OUT && !OUT.lost) speak('out', level() === 'talk' ? '어? 길이 헷갈려… 한 번 더 틀리면 길을 잃을 것 같아!' : '(두리번두리번… 길이 헷갈리나 봐요)'); toast('한 문제만 더 틀리면 <b>길을 잃어요!</b>', 2600); }, 1400);
+    }
     setTimeout(advance, ok ? 1300 : 2400);
   }
   function advance() {
@@ -4406,7 +4412,26 @@
     }
     save();
   }
-  function backHome(then) { if (nbs) { clearTimeout(nbs.t); nbs = null; $('nbw').style.display = 'none'; $('nbw').className = 'nbw'; } $('stage').classList.remove('meeting');
+  // 길을 잃음: 목적지에 가지 못하고, 이웃도 못 만나고, 가 보고 싶다던 바람도 이루지 못한다
+  function walkLost() {
+    if (!$('scr-out').classList.contains('on') || !OUT) return;
+    const o = OUT, P = PLACES[o.id], good = o.res.filter(Boolean).length, talk = level() === 'talk';
+    $('stage').classList.add('lost'); outReact('sad', 'shake'); Snd.no();
+    speak('out', talk ? pick(['어? 여기가 어디지…? 길을 잃었나 봐.', '이 길이 아닌가 봐… 길을 잃었어.']) : '(두리번두리번… 길을 잃었어요)');
+    S.walkBare = null; S.asleep = false; addNeed('energy', -10); S.log.push({ e: 'lost', id: o.id }); save();
+    setTimeout(() => {
+      if (!$('scr-out').classList.contains('on')) return;
+      $('res-art').innerHTML = Art.draw(S.kind, S.stage, 'sad', showAcc());
+      $('res-title').textContent = '길을 잃었어요…';
+      $('res-line').innerHTML = talk ? pick([`${P.name}에는 못 갔어. 다음엔 길을 잘 찾아 보자!`, `${P.name} 가는 길, 다음엔 꼭 찾을 거야!`]) : '(시무룩… 집으로 돌아가요)';
+      const gets = [`맞힌 문제 ${good} / ${o.n}`, `틀린 문제 ${WALK_LOST}개: ${P.name}에 도착하지 못했어요`, '이웃 친구도 만나지 못했어요'].concat(o.finds.length ? [`가는 길에 주운 것: ${o.finds.map(f => ITEMS[f].name).join(', ')}`] : []);
+      $('res-gets').innerHTML = gets.map(g => `<span>${g}</span>`).join('');
+      $('res-btns').innerHTML = '<button class="btn big primary" id="rb-home">집으로 가기</button>';
+      overlay('ov-result', true);
+      $('rb-home').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(); };
+    }, 2400);
+  }
+  function backHome(then) { $('stage').classList.remove('lost'); if (nbs) { clearTimeout(nbs.t); nbs = null; $('nbw').style.display = 'none'; $('nbw').className = 'nbw'; } $('stage').classList.remove('meeting');
     enterHome('out');
     setTimeout(() => {
       if (canGrow()) levelUp(then);
@@ -4567,6 +4592,7 @@
     const cook = log.filter(e => e.e === 'cook'), walk = log.filter(e => e.e === 'walk'), feed = log.filter(e => e.e === 'feed'), finds = walk.flatMap(w => w.finds || []);
     if (!talk) out.push(`(${NM()}의 그림일기를 대신 써 줬어요)`);
     walk.forEach(w => out.push(`${you}${PLACES[w.id].name}에 산책을 갔${talk ? '어.' : '어요.'}`));
+    log.filter(e => e.e === 'lost' && PLACES[e.id]).forEach(e => out.push(talk ? `${PLACES[e.id].name}에 가다가 길을 잃었어… 다음엔 꼭 도착하자!` : `${PLACES[e.id].name}에 가다가 길을 잃었어요.`));
     finds.forEach(f => out.push(`${obj(ITEMS[f].name)} 주웠${talk ? '어! 보물이야.' : '어요.'}`));
     cook.forEach(c => out.push(`${you}${obj(FOODS[c.id].name)} 만들었${talk ? '어.' : '어요.'}`));
     feed.forEach(f => out.push(talk ? (f.ts === 'love' ? `${FOODS[f.id].name}… 정말 정말 맛있었어!` : f.ts === 'hate' ? `${FOODS[f.id].name}${bat(FOODS[f.id].name) ? '은' : '는'} 사실 좀 별로였어. 헤헤.` : `${obj(FOODS[f.id].name)} 먹었어. 맛있었어.`) : `${obj(FOODS[f.id].name)} 먹었어요.`));
