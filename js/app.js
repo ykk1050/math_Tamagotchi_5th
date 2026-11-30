@@ -227,7 +227,9 @@
     if (S.asleep && (S.needs.energy >= 100 || S.stage < 3)) { if (S.stage >= 3) ensureDream(); S.asleep = false; }
     // 다락방에는 침대가 없어서 자지 않는다: 졸리면 내 방 침대로 내려가서 잔다
     if (S.asleep && S.roomId === 'attic') { S.roomId = 'main'; walkerHome(); setTimeout(() => toast('졸려서 <b>내 방 침대</b>로 내려가 잠들었어요'), 300); }
-    const z = !!S.asleep; if (z === sleeping) return false; sleeping = z; return true;
+    const z = !!S.asleep; if (z === sleeping) return false; sleeping = z;
+    if (z) { const v = $('visitor'); if (v && v.style.display !== 'none' && v.dataset.leaving !== '1') setTimeout(() => sleepyVisit(nbById(v.dataset.id)), 900); }
+    return true;
   }
   // 하루 한도: 같은 활동으로 우정이 끝없이 오르지 않게 (날이 바뀌면 다시)
   function dayCap(key, n) {
@@ -2309,20 +2311,76 @@
     }
     $('nb-ok').style.display = ''; hud(); save();
   }
-  $('nb-ok').onclick = () => { Snd.tap(); overlay('ov-neighbor', false); };
+  $('nb-ok').onclick = () => { Snd.tap(); overlay('ov-neighbor', false); if ($('scr-home').classList.contains('on') && $('visitor').style.display !== 'none') setTimeout(() => toast('손님을 다시 누르면 더 놀 수 있어요'), 400); };
 
   // 친해진 이웃(부탁 3번 이상)이 가끔 방에 놀러 온다
+  // 손님을 누르면 함께 할 일을 고른다: 간식 나눠 먹기 · 문제 놀이 · 같이 춤추기 · 잘 가
+  // 친구가 자고 있으면 손님은 "앗, 자고 있구나" 하고 조용히 돌아간다
+  let visitDone = {}, visitLeaveT = 0;
+  const vSay = (N, t) => speak('home', `<b>${N.name}</b>: ${t}`, { silent: true, emo: 'visitor' });
+  function visitorLeave(delay = 0) {
+    clearTimeout(visitLeaveT); closeVisitMenu();
+    $('visitor').dataset.leaving = '1';
+    visitLeaveT = setTimeout(() => { const v = $('visitor'); v.classList.add('leave'); setTimeout(() => { v.style.display = 'none'; v.classList.remove('leave'); v.innerHTML = ''; }, 650); }, delay);
+  }
+  function sleepyVisit(N) {
+    const v = $('visitor'); if (!N || v.dataset.leaving === '1') return; v.dataset.leaving = '1';
+    closeVisitMenu();
+    setTimeout(() => { vSay(N, pick(['(소곤소곤) 앗, 자고 있구나… 깨우면 안 되지. 다음에 또 올게!', '(살금살금) 쉿, 자고 있네. 푹 자! 나중에 또 놀러 올게.', '(소곤소곤) 새근새근 자는구나. 조용히 갈게, 안녕!'])); }, 600);
+    visitorLeave(3800);
+  }
   function neighborVisit() {
-    const v = $('visitor'); v.innerHTML = ''; v.style.display = 'none';
+    const v = $('visitor'); clearTimeout(visitLeaveT); closeVisitMenu(); v.classList.remove('leave'); v.innerHTML = ''; v.style.display = 'none';
     if (!S.nb) return;
     const friends = Object.keys(NEIGH).map(k => NEIGH[k]).filter(N => (S.nb[N.id] || 0) >= 3);
     if (!friends.length || Math.random() > .5) return;
-    const N = pick(friends); v.innerHTML = NB_ART[N.id]; v.style.display = ''; v.dataset.id = N.id;
+    const N = pick(friends); v.innerHTML = NB_ART[N.id]; v.style.display = ''; v.dataset.id = N.id; v.dataset.leaving = ''; visitDone = {};
+    if (sleeping || S.asleep) { sleepyVisit(N); v.onclick = () => {}; return; }
     v.onclick = () => {
-      if (showOff(N)) return;
       Snd.babble(2, 'bunny'); poked();
-      speak('home', `<b>${N.name}</b>: ${pick(['놀러 왔어! 지난번에 도와줘서 고마워.', '너희 방 정말 예쁘다!', `${NM()}${Prob.jo(NM(), '와').slice(NM().length)} 너는 정말 사이좋구나.`, '다음에 우리 동네에도 또 놀러 와!'])}`, { silent: true, emo: 'visitor' });
+      if (sleeping || S.asleep) { sleepyVisit(N); return; }
+      if ($('vmenu')) { closeVisitMenu(); return; }
+      if (!Object.keys(visitDone).length && showOff(N)) { setTimeout(() => openVisitMenu(N), 3600); return; }
+      vSay(N, Object.keys(visitDone).length ? pick(['또 뭐 하고 놀까?', '하나 더 하자!']) : pick(['놀러 왔어! 우리 뭐 하고 놀까?', '안녕! 오늘은 같이 놀자!', `${S.name}, 같이 놀자!`]));
+      openVisitMenu(N);
     };
+  }
+  function closeVisitMenu() { const m = $('vmenu'); if (m) m.remove(); }
+  function openVisitMenu(N) {
+    closeVisitMenu(); if ($('visitor').style.display === 'none') return;
+    const own = Object.keys(S.foods || {}).filter(k => S.foods[k] > 0 && FOODS[k] && !FOODS[k].party);
+    const acts = [
+      ['snack', '🍪 간식 나눠 먹기', own.length && S.stage >= 3],
+      ['quiz', '❓ 문제 놀이', true],
+      ['dance', '🎵 같이 춤추기', S.stage >= 3],
+      ['bye', '👋 잘 가', true]
+    ];
+    const m = document.createElement('div'); m.id = 'vmenu'; m.className = 'vmenu';
+    m.innerHTML = acts.map(([k, t, can]) => `<button data-v="${k}" ${!can || visitDone[k] ? 'disabled' : ''}>${t}${visitDone[k] ? ' ✓' : ''}</button>`).join('');
+    $('room').appendChild(m); ['pointerdown', 'click'].forEach(ev => m.addEventListener(ev, (e) => e.stopPropagation()));
+    m.querySelectorAll('[data-v]').forEach(b => b.onclick = (e) => { e.stopPropagation(); Snd.tap(); closeVisitMenu(); visitAct(N, b.dataset.v, own); });
+  }
+  function visitAct(N, k, own) {
+    const v = $('visitor'), talk = level() === 'talk', hopV = () => { v.classList.remove('hop'); void v.offsetWidth; v.classList.add('hop'); };
+    if (k === 'bye') { vSay(N, pick(['재밌었다! 또 올게, 안녕!', '오늘 정말 즐거웠어. 또 만나!'])); if (S.stage >= 3) setTimeout(() => speak('home', talk ? `잘 가, ${N.name}! 또 놀러 와!` : L3('care')), 1400); visitorLeave(2600); return; }
+    visitDone[k] = true;
+    const reward = () => { addNeed('mood', 8); if (dayCap('visit', 3)) addFriend(2); renderNeeds(); save(); };
+    if (k === 'snack') {
+      const f = pick(own); S.foods[f]--; addNeed('full', 15);
+      react('happy', 'hop'); hopV(); Snd.munch(); setTimeout(() => Snd.munch(), 500);
+      vSay(N, `${FOODS[f].name} 고마워! 같이 먹으니까 더 맛있다!`);
+      setTimeout(() => speak('home', talk ? pick(['냠냠, 나눠 먹으니까 기분 좋아!', `${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 좋아해서 다행이다!`]) : L3('yum')), 1800);
+      reward(); if (Math.random() < .5) { S.candy += 2; hud(); setTimeout(() => toast(`${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 답례로 <b>별사탕 +2</b>를 줬어요`), 2400); }
+    } else if (k === 'dance') {
+      Snd.hum(S.kind); vSay(N, pick(['랄라~ 같이 춤추자!', '하나 둘, 하나 둘! 빙글빙글~']));
+      [0, 700, 1400, 2100].forEach((t, i) => setTimeout(() => { react('happy', 'hop'); hopV(); if (i % 2) heartAtPet(); }, t));
+      setTimeout(() => speak('home', talk ? pick(['헤헤, 춤추니까 신난다!', '우리 둘 다 춤 잘 춘다!']) : L3('care')), 2600);
+      reward();
+    } else if (k === 'quiz') {
+      const place = Object.keys(NEIGH).find(p => NEIGH[p].id === N.id);
+      openNeighbor(place); nsay(pick(['놀러 온 김에 문제 하나 낼게! 맞혀 볼래?', '내가 낸 문제, 맞혀 볼래?']));
+    }
+    if (k !== 'quiz') setTimeout(() => { if ($('visitor').style.display !== 'none' && Object.keys(visitDone).length < 3) toast('손님을 다시 누르면 더 놀 수 있어요'); }, 3200);
   }
 
   // =====================================================================
