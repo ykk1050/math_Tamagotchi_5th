@@ -192,6 +192,7 @@
     if (S.day === t) return;
     if (S.day && S.log.length) { S.diary.unshift({ day: S.day, text: diaryText(S.log, S.day) }); S.diary = S.diary.slice(0, 14); }
     if (S.sick) { S.sick.lv--; if (S.sick.lv <= 0) S.sick = null; }
+    if (S.day) { try { const L = petLetter(S.log || [], S.du || {}, S.day); if (L) addMail(L); } catch (e) {} } S.du = {};
     pcAdd(S.log || []); S.ylog = S.day ? (S.log || []).slice(-30) : []; S.day = t; S.today = 0; S.log = []; S.pokeToday = 0; S.days++; if (S.tempEv) { S.tempEv = null; S.temp = 50; }
     { const mo = new Date().getMonth() + 1, winter = mo === 12 || mo <= 2; S.weather = pick(winter ? ['sun', 'sun', 'snow', 'snow', 'rain'] : ['sun', 'sun', 'sun', 'rain', 'rain', 'rainbow']); }
     const f = pick(FOOD_IDS()), p = pick(Object.keys(PLACES)), c = pick(PET_CARE);
@@ -239,7 +240,7 @@
   }
   // ---------- 성장 조건 ----------
   // 단원별 최근 5문제 정답 기록 (1=맞힘)
-  function rec(u, ok) { if (!u || !Prob.UNITS[u]) return 0; setTimeout(() => badgeCheck(u), 0); S.ur = S.ur || {}; const a = S.ur[u] || (S.ur[u] = []); a.push(ok ? 1 : 0); if (a.length > 5) a.shift(); return 0; }
+  function rec(u, ok) { if (!u || !Prob.UNITS[u]) return 0; if (ok) { S.du = S.du || {}; S.du[u] = (S.du[u] || 0) + 1; } setTimeout(() => badgeCheck(u), 0); S.ur = S.ur || {}; const a = S.ur[u] || (S.ur[u] = []); a.push(ok ? 1 : 0); if (a.length > 5) a.shift(); return 0; }
   const unitGood = (u, n) => ((S.ur || {})[u] || []).reduce((a, b) => a + b, 0) >= n;
   // 약한 단원: 2번 넘게 풀었는데 최근 정답이 3개가 안 되는 단원 → 더 자주 낸다
   const weakUnits = () => Object.keys(Prob.UNITS).filter(u => { const a = (S.ur || {})[u] || []; return a.length >= 2 && a.reduce((x, y) => x + y, 0) < Math.min(3, a.length); });
@@ -462,7 +463,7 @@
     syncSleep(); // 방을 그리기 전에: 다락방에서 잠들면 내 방으로 옮겨 그린다
     $('room-bg').innerHTML = roomSVG();
     renderParty(); renderRoomNav(); drawLight();
-    placeHotspots(); partyBalloonCheck();
+    placeHotspots(); partyBalloonCheck(); nbFrameCheck(); mailHint();
     drawPet(); drawNest(); sleepSpot(); renderNeeds(); renderWishes(); renderCare(); hud(); growHint();
   }
   function drawPet(mood) {
@@ -2426,7 +2427,7 @@
   function visitAct(N, k, own) {
     const v = $('visitor'), talk = level() === 'talk', hopV = () => { v.classList.remove('hop'); void v.offsetWidth; v.classList.add('hop'); };
     if (k === 'bye') { vSay(N, pick(['재밌었다! 또 올게, 안녕!', '오늘 정말 즐거웠어. 또 만나!'])); if (S.stage >= 3) setTimeout(() => speak('home', talk ? `잘 가, ${N.name}! 또 놀러 와!` : L3('care')), 1400); visitorLeave(2600); return; }
-    visitDone[k] = true;
+    visitDone[k] = true; if (k !== 'quiz') S.log.push({ e: 'visit', id: N.id, k });
     const reward = () => { addNeed('mood', 8); if (dayCap('visit', 3)) addFriend(2); gainNb(N); renderNeeds(); save(); };
     if (k === 'snack') {
       const f = pick(own); S.foods[f]--; addNeed('full', 15);
@@ -2461,6 +2462,112 @@
     if (k !== 'quiz') setTimeout(() => { if (!cam && $('visitor').style.display !== 'none' && Object.keys(visitDone).length < 3) toast('손님을 다시 누르면 더 놀 수 있어요'); }, 3200);
   }
 
+
+
+  // =====================================================================
+  // 우편함: 친구가 어제 함께한 일을 기억해서 편지를 쓴다. 단짝 손님은 사진 액자를 편지와 함께 보낸다
+  const MAIL_MAX = 30;
+  const dayLabel = (ds) => { const p = String(ds || '').split('-'); return p.length === 3 ? `${+p[1]}월 ${+p[2]}일` : ''; };
+  const dayGap = (ds) => { const p = String(ds || '').split('-').map(Number); if (p.length !== 3) return 1; const a = new Date(p[0], p[1] - 1, p[2]), b = new Date(); b.setHours(0, 0, 0, 0); return Math.max(1, Math.round((b - a) / 864e5)); };
+  function addMail(m) { S.mail = S.mail || []; S.mail.unshift(Object.assign({ ts: Date.now(), read: false }, m)); if (S.mail.length > MAIL_MAX) S.mail.length = MAIL_MAX; }
+  // 하루가 지나면: 지난번 기록(log)과 맞힌 문제(du)로 친구 편지 한 통
+  function petLetter(log, du, prevDay) {
+    if (S.stage < 3 || !log || !log.length) return null;
+    const talk = level() === 'talk', yw = dayGap(prevDay) <= 1 ? '어제' : '지난번', nm = NM();
+    const has = (e, f) => log.filter(x => x.e === e && (!f || f(x)));
+    const ev = [];
+    const T = (t, f) => ev.push(talk ? t : f);
+    if (has('party').length) T(`${yw} 생일 파티 정말 고마웠어. 케이크도 풍선도 평생 기억할 거야!`, '(생일 케이크와 풍선 그림 옆에 하트가 가득해요)');
+    const cook = has('cook').filter(c => FOODS[c.id]);
+    if (cook.length) { const c = cook[cook.length - 1]; T(`${yw} 같이 만든 ${FOODS[c.id].name}, 정말 맛있었어!${cook.length > 1 ? ` 간식을 ${cook.length}개나 만들었지.` : ''}`, `(${FOODS[c.id].name} 그림 옆에 "냠냠"이라고 써 있어요)`); }
+    const walk = has('walk').filter(w => PLACES[w.id]);
+    if (walk.length) { const w = walk[walk.length - 1], f = (w.finds || []).find(k => ITEMS[k]); T(`${yw} ${PLACES[w.id].name}에 산책 간 거 자꾸 생각나.${f ? ` 같이 주운 ${ITEMS[f].name}, 내 보물이야!` : ''}`, `(${PLACES[w.id].name} 그림에 둘이 손잡고 있어요)`); }
+    const vis = has('visit'); if (vis.length) { const v = vis[vis.length - 1], n = nbName(v.id); if (n) T(`${n}${Prob.jo(n, '와').slice(n.length)} ${v.k === 'dance' ? '같이 춤춘' : v.k === 'photo' ? '같이 사진 찍은' : '같이 논'} 거 정말 신났어!`, `(${n} 그림과 하트가 그려져 있어요)`); }
+    if (has('photo').length) T('같이 찍은 사진, 자기 전에 또 봤어. 나 잘 나왔지?', '(사진기 그림이 그려져 있어요. 찰칵!)');
+    const help = has('help'); if (help.length) { const n = nbName(help[help.length - 1].id); if (n) T(`${n}의 부탁을 들어준 거 진짜 멋있었어.`, `(${n} 그림 옆에 별이 반짝여요)`); }
+    if (has('trick').length) T('네가 가르쳐 준 재주, 밤에 혼자서도 연습했어!', '(재주 부리는 그림이에요. 짜잔!)');
+    if (has('hide').length) T('숨바꼭질 또 하자! 다음엔 더 꼭꼭 숨을 거야.', '(숨어 있는 그림이에요. 어디 있게?)');
+    if (has('read').length) T('같이 읽은 책 이야기가 꿈에 나왔어.', '(책 그림이 그려져 있어요)');
+    const hv = has('harvest').filter(h => ING_NAME[h.id]); if (hv.length) T(`텃밭에서 ${ING_NAME[hv[hv.length - 1].id]} 거둔 거 신났지?`, '(텃밭 그림이 그려져 있어요)');
+    if (has('care', x => x.id === 'bath').length) T('목욕시켜 줘서 고마워. 지금도 몸에서 보송보송 좋은 냄새가 나!', '(거품 그림이 보글보글 그려져 있어요)');
+    // 가장 큰 일 하나 + 다른 일 하나(무작위)
+    const pickEv = ev.length > 2 ? [ev[0], pick(ev.slice(1))] : ev;
+    // 공부: 가장 많이 맞힌 단원
+    let study = '';
+    const top = Object.keys(du || {}).filter(u => Prob.UNITS[u]).sort((a, b) => du[b] - du[a])[0], tot = Object.values(du || {}).reduce((a, b) => a + b, 0);
+    if (top && du[top] >= 2) study = talk ? `그리고 ${yw} ${Prob.UNITS[top].name} 문제를 ${du[top]}개나 맞혔지! 옆에서 보는데 정말 멋있었어.` : `(문제 푸는 네 그림 옆에 "${du[top]}개 맞힘!" 동그라미가 있어요)`;
+    else if (tot >= 3) study = talk ? `${yw} 문제를 ${tot}개나 맞혔어. 너 정말 대단해!` : '(동그라미가 잔뜩 그려져 있어요)';
+    const lines = pickEv.length || study ? pickEv.concat(study ? [study] : []) : [talk ? `${yw}도 같이 있어 줘서 고마워.` : '(둘이 나란히 앉아 있는 그림이에요)'];
+    if (level() === 'word') lines.push(`(삐뚤빼뚤 글씨로 "${S.me || '친구'}, 좋아!"라고 써 있어요)`);
+    const close = talk ? pick(['오늘도 같이 놀자!', '오늘은 뭐 하고 놀까? 벌써 기대돼!', '오늘도 만나서 정말 기뻐!']) : '(맨 아래에 커다란 하트가 있어요)';
+    const ps = talk && Math.random() < .5 ? pick(['우리 내일도 또 만나는 거다?', '편지 쓰는 거 처음엔 어려웠는데, 이제 좀 잘 쓰지?', '이 편지는 비밀이야. 헤헤.']) : '';
+    return { from: 'pet', day: dayLabel(prevDay), title: talk ? `${yw} 고마웠어!` : '그림 편지', to: talk ? `${S.me || '내 친구'}에게` : '', lines: lines.concat([close]), ps, sign: `${nm}${Prob.jo(nm, '이').slice(nm.length)}`, pic: !talk };
+  }
+  // 단짝(♥5) 손님: 자기 사진 액자를 편지와 함께 보낸다 (한 손님에 한 번)
+  function nbFrameGift(N) {
+    if (!N || !ITEMS['frame_' + N.id]) return false;
+    S.nbFrame = S.nbFrame || {}; if (S.nbFrame[N.id]) return false;
+    S.nbFrame[N.id] = 1; const id = 'frame_' + N.id; if (!S.items.includes(id)) S.items.push(id);
+    addMail({ from: N.id, day: dayLabel(todayStr()), title: '단짝 선물', to: `${S.me || NM()}에게`,
+      lines: ['우리 이제 단짝이지? 너무 기뻐서 편지를 써.', '내 사진을 예쁜 액자에 넣었어. 방에 걸어 주면 매일 놀러 가는 기분일 거야!', `${NM()}에게도 안부 전해 줘!`],
+      ps: '액자는 꾸미기에서 자리를 옮길 수 있어.', sign: N.name, item: id });
+    save(); renderMailBtn(); return true;
+  }
+  function nbFrameCheck() { Object.keys(NEIGH).forEach(p => { const N = NEIGH[p]; if (nbLv((S.nb || {})[N.id]) >= 5) nbFrameGift(N); }); }
+  const frameArt = (id) => `<path d="M24 8 L32 3 L40 8" stroke="#B9874E" stroke-width="1.8" fill="none"/><circle cx="32" cy="3" r="2.2" fill="#B9874E"/><rect x="7" y="7" width="50" height="53" rx="6" fill="#FFF1DA" stroke="#C9935A" stroke-width="3"/><rect x="12" y="12" width="40" height="39" rx="3" fill="#DDF0FF"/><path d="M12 42 q10 -6 20 0 t20 0 v9 h-40z" fill="#C6EBCD"/>${(NB_ART[id] || '').replace(/^<svg\b[^>]*>/, '<svg x="13" y="12" width="38" height="38" viewBox="0 0 100 100">')}<rect x="20" y="53" width="24" height="5" rx="2.5" fill="#F7A0C1"/><path d="M48 15 l1.4 2.8 3 .4 -2.2 2 .6 3 -2.8 -1.5 -2.8 1.5 .6 -3 -2.2 -2 3 -.4z" fill="#FFD36E"/>`;
+  Object.keys(NB_ART).forEach(id => { if (ITEMS['frame_' + id]) Scene.addDecor('frame_' + id, frameArt(id), 'wall', 1.45); });
+  const MAIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5" fill="#FFF4E0" stroke="#D9962E" stroke-width="1.8"/><path d="M3.8 7.2 L12 13 L20.2 7.2" fill="none" stroke="#D9962E" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15.6 c-1.6 -1.3 -3 -2.3 -3 -3.4 a1.5 1.5 0 0 1 3 -.4 a1.5 1.5 0 0 1 3 .4 c0 1.1 -1.4 2.1 -3 3.4z" fill="#F2678F"/></svg>';
+  function renderMailBtn() {
+    const b = $('btn-mail'); if (!b) return; const n = (S.mail || []).filter(m => !m.read).length;
+    b.style.display = (S.mail || []).length || S.stage >= 3 ? '' : 'none';
+    b.innerHTML = MAIL_SVG + '<span>편지</span>' + (n ? `<b class="mail-n">${n}</b>` : ''); b.classList.toggle('new', n > 0);
+    b.setAttribute('aria-label', n ? `새 편지 ${n}통` : '편지함');
+  }
+  let mailView = -1, mailTold = false;
+  function openMail(i) { mailView = i == null ? -1 : i; overlay('ov-mail', true); renderMail(); }
+  function mailFrom(m) { if (m.from === 'pet') return { name: NM(), art: Art.draw(S.kind, Math.max(3, S.stage), 'happy', showAcc()) }; const N = nbById(m.from); return { name: N ? N.name : '이웃', art: NB_ART[m.from] || '' }; }
+  function renderMail() {
+    const M = S.mail || [], body = $('mail-body');
+    if (mailView < 0 || !M[mailView]) {
+      mailView = -1; $('mail-title').textContent = `편지함 (${M.length})`;
+      body.innerHTML = M.length ? `<div class="mail-list">${M.map((m, i) => { const f = mailFrom(m); return `<button class="mail-it ${m.read ? '' : 'unread'}" data-i="${i}"><span class="mail-av">${f.art}</span><span class="mail-tx"><b>${m.title}</b><small>${f.name} · ${m.day}${m.item ? ' · 🎁 선물' : ''}</small></span>${m.read ? '' : '<i class="mail-dot">새 편지</i>'}</button>`; }).join('')}</div>`
+        : `<p class="sub">아직 편지가 없어요.<br>오늘 ${NM()}${Prob.jo(NM(), '와').slice(NM().length)} 함께 지내면, 내일 편지가 올 거예요!</p>`;
+      body.querySelectorAll('.mail-it').forEach(b => b.onclick = () => { Snd.tap(); mailView = +b.dataset.i; renderMail(); });
+      return;
+    }
+    const m = M[mailView], f = mailFrom(m), first = !m.read;
+    m.read = true; save(); renderMailBtn();
+    $('mail-title').textContent = m.title;
+    const placed = m.item && Object.keys(S.place || {}).some(r => (S.place[r] || {})[m.item]);
+    body.innerHTML = `<div class="letter ${m.pic ? 'pic' : ''}"><span class="letter-av">${f.art}</span>
+      ${m.to ? `<p class="l-to">${m.to}</p>` : ''}${m.lines.map(t => `<p>${t}</p>`).join('')}
+      ${m.ps ? `<p class="l-ps">추신. ${m.ps}</p>` : ''}<p class="l-sign">${m.day} · ${m.sign}${m.from === 'pet' ? '' : ''}</p>
+      ${m.item ? `<div class="l-gift"><span class="l-frame">${Scene.item(m.item)}</span><span><b>${ITEMS[m.item] ? ITEMS[m.item].name : ''}</b><small>${placed ? '방에 걸려 있어요' : '선물이 왔어요!'}</small></span>${placed ? '' : '<button class="btn primary" id="mail-hang">🖼 방에 걸기</button>'}</div>` : ''}
+    </div><div class="mail-acts"><button class="btn" id="mail-back">← 편지함</button></div>`;
+    $('mail-back').onclick = () => { Snd.tap(); mailView = -1; renderMail(); };
+    if ($('mail-hang')) $('mail-hang').onclick = () => { Snd.tap(); hangFrame(m.item); };
+    if (first) { Snd.heart(); if (m.from === 'pet' && dayCap('mailread', 1)) { addFriend(2); addNeed('mood', 5); renderNeeds(); save(); } }
+  }
+  // 액자 걸기: 벽에서 비어 있는 자리를 찾아 건다
+  function hangFrame(id) {
+    initRooms(); const P = S.place.main, boxes = Object.keys(P).filter(k => Scene.layerOf(k) === 'wall').map(k => Scene.itemBox(k, P[k][0], P[k][1]));
+    // 그림 속 책장(210~445)·창문(550~800)·스위치를 피한 자리부터
+    const fixed = [[210, 136, 445, 222], [540, 60, 810, 300], [470, 230, 530, 300]];
+    // 지금 화면에 보이는 자리(폰은 방 가운데만 보임)를 먼저 고른다
+    const B = camBase(), seen = (p) => { const b = Scene.itemBox(id, p[0], p[1]); return b[0] >= B.x + 8 && b[2] <= B.x + B.uw - 8; };
+    const cand = [[882, 212], [122, 212], [620, 398], [700, 398], [882, 400], [300, 400]].map(([x, y]) => Scene.clampPos(id, x, y));
+    const free = cand.filter(seen).concat(cand.filter(p => !seen(p))).find(([x, y]) => { const b = Scene.itemBox(id, x, y); return !boxes.concat(fixed).some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]); }) || Scene.clampPos(id, 882, 212);
+    S.place.main[id] = free; S.log.push({ e: 'decor', id }); syncDecor(); save();
+    overlay('ov-mail', false); if (S.roomId !== 'main') S.roomId = 'main'; renderHome();
+    setTimeout(() => { toast('액자를 방에 걸었어요! <b>꾸미기</b>에서 자리를 옮길 수 있어요', 3400); if (S.stage >= 3 && !sleeping) { react('happy', 'hop'); speak('home', level() === 'talk' ? pick(['우와, 액자다! 매일 볼 수 있겠다!', '방이 더 따뜻해진 것 같아!']) : L3('care')); } }, 300);
+  }
+  $('mail-close').onclick = () => { Snd.tap(); overlay('ov-mail', false); };
+  $('btn-mail').onclick = (e) => { e.stopPropagation(); Snd.tap(); poked(); const M = S.mail || [], u = M.findIndex(m => !m.read); openMail(u >= 0 ? u : -1); };
+  // 집에 오면: 새 편지가 있으면 친구가 우편함을 알려 준다 (한 번만)
+  function mailHint() {
+    renderMailBtn(); if (mailTold || !(S.mail || []).some(m => !m.read)) return; mailTold = true;
+    setTimeout(() => { if (!$('scr-home').classList.contains('on') || sleeping || S.stage < 3) return; comeSay(() => speak('home', level() === 'talk' ? pick(['우편함에 편지가 왔어! 열어 봐~', '편지 왔다! 누가 보냈을까?']) : '(우편함을 가리키며 폴짝폴짝)')); }, 2500);
+  }
 
   // =====================================================================
   // 리듬 춤: 박자에 맞춰 떨어지는 화살표가 선에 닿을 때 ←↓↑→ 버튼을 누른다
@@ -2812,9 +2919,10 @@
   const NB_LV = [0, 3, 5, 7, 10]; // ♥1~♥5가 되는 점수
   const nbLv = (n) => NB_LV.filter(t => (n || 0) >= t).length;
   const nbHearts = (n) => '♥'.repeat(nbLv(n)) + '♡'.repeat(5 - nbLv(n));
-  const NB_UNLOCK = { 3: '이제 <b>같이 사진</b>을 찍을 수 있어요', 4: '이제 <b>선물</b>을 주고받을 수 있어요', 5: '<b>단짝</b>이 됐어요! 더 자주 놀러 오고, 꼭 안아 줄 수 있어요' };
+  const NB_UNLOCK = { 3: '이제 <b>같이 사진</b>을 찍을 수 있어요', 4: '이제 <b>선물</b>을 주고받을 수 있어요', 5: '<b>단짝</b>이 됐어요! 더 자주 놀러 오고, 꼭 안아 줄 수 있어요. 곧 편지가 와요!' };
   function nbUnlockToast(N, a, delay) {
-    const b = nbLv(S.nb[N.id]); if (b > a && NB_UNLOCK[b]) setTimeout(() => { toast(`<b>${N.name}</b>${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요 ${'♥'.repeat(b)}<br>${NB_UNLOCK[b]}`, 4200); Snd.combo(); }, delay);
+    const b = nbLv(S.nb[N.id]); if (b >= 5 && a < 5 && nbFrameGift(N)) setTimeout(() => toast(`<b>${N.name}</b>${Prob.jo(N.name, '이').slice(N.name.length)} 편지와 <b>사진 액자</b>를 보냈어요! 우편함을 열어 봐요`, 4200), delay + 4600);
+    if (b > a && NB_UNLOCK[b]) setTimeout(() => { toast(`<b>${N.name}</b>${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요 ${'♥'.repeat(b)}<br>${NB_UNLOCK[b]}`, 4200); Snd.combo(); }, delay);
   }
   function gainNb(N) {
     if (!dayCap('nbv-' + N.id, 2)) return; // 놀러 와서 올리는 호감도는 하루 2까지

@@ -1422,3 +1422,34 @@ body.lowfx{--sq:.3}
 @media (max-aspect-ratio:11/10){.dcard{position:fixed;inset:0;z-index:40;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);grid-template-columns:1fr;grid-template-rows:36% minmax(0,1fr)}.dc-play{padding-bottom:max(12px,env(safe-area-inset-bottom))}.dc-play{padding:4px 12px 12px}.dc-stage{padding:56px 4% 2%}.dc-pet{width:auto;height:100%}.dc-pet svg{height:100%;width:auto}.dc-vis{width:auto;height:62%}.dc-vis svg{height:100%;width:auto}.dc-judge{top:12%}.dc-combo{top:calc(12% + 46px)}}
 @media (max-width:560px){.dc-top{display:none}.dc-btn{min-height:56px}.dc-btn svg{width:36px;height:36px}.dc-res .btn{font-size:16px;padding:0 16px}}
 body.lowfx .dc-note{filter:none}
+
+/* 우편함·편지 */
+.mail-btn{left:14px;top:14px}
+.mail-btn .mail-n{position:absolute;right:-4px;top:-6px;min-width:22px;height:22px;line-height:22px;border-radius:999px;background:#F2678F;color:#fff;font-size:13px;font-family:var(--fh);text-align:center;padding:0 6px;box-shadow:0 2px 0 #C9578A}
+.mail-btn.new svg{animation:mailwig 1.6s ease-in-out infinite}
+@keyframes mailwig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-12deg)}84%{transform:rotate(10deg)}92%{transform:rotate(-6deg)}}
+.room.editing .mail-btn,.room.camera .mail-btn{display:none}
+.sheet.mailbox{width:min(720px,100%);padding:22px 24px}
+.mail-list{display:flex;flex-direction:column;gap:10px}
+.mail-it{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 14px;border-radius:18px;background:#fff;border:2px solid #F3E6F0;text-align:left;touch-action:manipulation;position:relative}
+.mail-it.unread{border-color:#F7A0C1;background:#FFF6FA}
+.mail-av{width:52px;height:52px;flex:none;border-radius:50%;background:#F3EEFF;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mail-av svg{width:90%;height:90%}
+.mail-tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.mail-tx b{font-family:var(--fh);font-size:18px;color:var(--ink)}
+.mail-tx small{color:#8E7BA0;font-size:14px}
+.mail-dot{font-style:normal;background:#F2678F;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;flex:none}
+.letter{position:relative;background:repeating-linear-gradient(180deg,#FFFDF6 0 33px,#F1E3D3 33px 35px);border-radius:16px;padding:22px 24px 18px 24px;box-shadow:0 6px 18px rgba(110,80,140,.15);font-family:var(--fh);color:#5B4A63;line-height:35px;font-size:19px}
+.letter p{margin:0}
+.letter .l-to{color:#C9578A}
+.letter .l-ps{font-size:16px;color:#8E7BA0}
+.letter .l-sign{text-align:right;color:#C9578A;margin-top:6px}
+.letter-av{position:absolute;right:14px;top:-26px;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:var(--shadow-s);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.letter-av svg{width:88%;height:88%}
+.letter.pic{background:repeating-linear-gradient(180deg,#FFFDF6 0 33px,#F6EAF4 33px 35px)}
+.l-gift{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:14px;background:#FFF4E0;line-height:1.3}
+.l-frame{width:70px;height:70px;flex:none}.l-frame svg{width:100%;height:100%}
+.l-gift span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:120px}.l-gift small{font-size:14px;color:#8E7BA0}
+.l-gift .btn{min-height:50px;padding:0 20px;font-size:17px}
+.mail-acts{display:flex;justify-content:center;margin-top:14px}.mail-acts .btn{min-height:50px;padding:0 22px;font-size:17px}
+@media (max-width:560px){.mail-btn span{display:none}.mail-btn{padding:0;width:48px;justify-content:center;left:10px;top:10px}.letter{font-size:16px;line-height:30px;padding:20px 16px 14px;background:repeating-linear-gradient(180deg,#FFFDF6 0 28px,#F1E3D3 28px 30px)}.letter-av{width:52px;height:52px;top:-20px}}

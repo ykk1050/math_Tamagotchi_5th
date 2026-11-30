@@ -337,5 +337,7 @@ const Scene = (() => {
     if (id === 'rug') return svg('-250 -70 500 70', `<ellipse cx="0" cy="-32" rx="250" ry="58" fill="#FFC7D9" stroke="#E5679A" stroke-width="5"/><ellipse cx="0" cy="-32" rx="190" ry="40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="14 12"/>`, 'none');
     return svg('0 0 64 64', DECOR[id] || '', 'none');
   }
-  return { kcol, food, item, need, room, kitchen, path, pathNodes, ball, itemBox, itemAlone, clampPos, walkScene, WALK_F, sewroom, layerOf, DEF_POS, WALLS, FLOORS, swatch };
+  // 게임에서 그림을 더하는 장식 (손님이 주는 사진 액자 등)
+  function addDecor(id, inner, layer, scale) { DECOR[id] = inner; if (layer) LAYER[id] = layer; if (scale) SCALE[id] = scale; }
+  return { addDecor, kcol, food, item, need, room, kitchen, path, pathNodes, ball, itemBox, itemAlone, clampPos, walkScene, WALK_F, sewroom, layerOf, DEF_POS, WALLS, FLOORS, swatch };
 })();

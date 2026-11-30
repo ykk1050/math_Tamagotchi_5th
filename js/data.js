@@ -66,7 +66,12 @@ const DATA = (() => {
     blocks:   { name: '블록 상자',     kind: 'decor', toy: true, price: 30 },
     plane:    { name: '종이비행기',    kind: 'decor', toy: true, price: 15 },
     yarn:     { name: '털실 공',       kind: 'decor', toy: true, price: 20 },
-    partyballoon: { name: '생일 풍선',   kind: 'decor', price: 10 }
+    partyballoon: { name: '생일 풍선',   kind: 'decor', price: 10 },
+    // 손님 호감도 ♥5가 되면 편지와 함께 받는 사진 액자 (상점에서 팔지 않음)
+    frame_squirrel: { name: '토리의 사진 액자', kind: 'decor', price: 0, gift: true },
+    frame_penguin:  { name: '펭이의 사진 액자', kind: 'decor', price: 0, gift: true },
+    frame_hedgehog: { name: '도치의 사진 액자', kind: 'decor', price: 0, gift: true },
+    frame_owl:      { name: '부엉이 박사의 사진 액자', kind: 'decor', price: 0, gift: true }
   };
   const CARE = {
     pet:    { name: '쓰다듬기',   wish: '쓰다듬어 줬으면 좋겠어…' },

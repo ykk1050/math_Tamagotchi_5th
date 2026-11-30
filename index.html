@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Quicksand:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1.078">
-<link rel="stylesheet" href="css/home.css?v=1.078">
+<link rel="stylesheet" href="css/style.css?v=1.079">
+<link rel="stylesheet" href="css/home.css?v=1.079">
 </head>
 <body>
 <div id="sky" aria-hidden="true">
@@ -106,6 +106,7 @@
       <div class="needs" id="needs"></div>
       <button class="room-btn attic-btn" id="btn-attic" style="display:none"></button>
       <button class="room-btn deco-btn" id="btn-deco" aria-label="방 꾸미기 모드"><svg viewBox="0 0 24 24"><path d="M4 20 l1.2 -4.6 L15.6 5 a2.2 2.2 0 0 1 3.2 3.2 L8.4 18.6 Z" fill="#FFE29A" stroke="#D9962E" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6.6 l3.4 3.4" stroke="#D9962E" stroke-width="1.8"/></svg><span>꾸미기</span></button>
+      <button class="room-btn mail-btn" id="btn-mail" aria-label="편지함"></button>
       <button class="room-btn cam-btn" id="btn-cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="#BFE6FF" stroke="#4E86C4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="#fff" stroke="#4E86C4" stroke-width="1.8"/></svg><span>사진</span></button>
       <div class="edit-layer" id="edit-layer"></div>
 
@@ -375,6 +376,14 @@
   <button class="cam-album" id="cam-album" aria-label="사진 앨범 보기"></button>
 </div>
 
+<!-- 편지함 -->
+<div class="overlay" id="ov-mail">
+  <div class="sheet mailbox">
+    <div class="alb-head"><h3 id="mail-title">편지함</h3><button class="btn" id="mail-close">닫기</button></div>
+    <div id="mail-body"></div>
+  </div>
+</div>
+
 <!-- 사진 앨범 -->
 <div class="overlay" id="ov-album">
   <div class="sheet album">
@@ -385,15 +394,15 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="js/version.js?v=1.078"></script>
-<script src="js/sound.js?v=1.078"></script>
-<script src="js/art.js?v=1.078"></script>
-<script src="js/data.js?v=1.078"></script>
-<script src="js/scene.js?v=1.078"></script>
-<script src="js/cookfx.js?v=1.078"></script>
-<script src="js/lines.js?v=1.078"></script>
-<script src="js/problems.js?v=1.078"></script>
-<script src="js/app.js?v=1.078"></script>
+<script src="js/version.js?v=1.079"></script>
+<script src="js/sound.js?v=1.079"></script>
+<script src="js/art.js?v=1.079"></script>
+<script src="js/data.js?v=1.079"></script>
+<script src="js/scene.js?v=1.079"></script>
+<script src="js/cookfx.js?v=1.079"></script>
+<script src="js/lines.js?v=1.079"></script>
+<script src="js/problems.js?v=1.079"></script>
+<script src="js/app.js?v=1.079"></script>
 <script>
 // 이 화면이 예전 것이면(배포 후 패드에 남은 저장본) 새 주소로 한 번 다시 연다
 (function () { try {
