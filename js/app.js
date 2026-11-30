@@ -2301,7 +2301,7 @@
     const all = [...$('nq-choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
-      S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift;
+      const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
       Snd.combo(); nsay(N.thx + `<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`} · ${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요</small>`);
       S.log.push({ e: 'help', id: N.id });
@@ -2660,10 +2660,12 @@
   const nbLv = (n) => NB_LV.filter(t => (n || 0) >= t).length;
   const nbHearts = (n) => '♥'.repeat(nbLv(n)) + '♡'.repeat(5 - nbLv(n));
   const NB_UNLOCK = { 3: '이제 <b>같이 사진</b>을 찍을 수 있어요', 4: '이제 <b>선물</b>을 주고받을 수 있어요', 5: '<b>단짝</b>이 됐어요! 더 자주 놀러 오고, 꼭 안아 줄 수 있어요' };
+  function nbUnlockToast(N, a, delay) {
+    const b = nbLv(S.nb[N.id]); if (b > a && NB_UNLOCK[b]) setTimeout(() => { toast(`<b>${N.name}</b>${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요 ${'♥'.repeat(b)}<br>${NB_UNLOCK[b]}`, 4200); Snd.combo(); }, delay);
+  }
   function gainNb(N) {
     if (!dayCap('nbv-' + N.id, 2)) return; // 놀러 와서 올리는 호감도는 하루 2까지
-    const a = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const b = nbLv(S.nb[N.id]); save();
-    if (b > a && NB_UNLOCK[b]) setTimeout(() => { toast(`<b>${N.name}</b>${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요 ${'♥'.repeat(b)}<br>${NB_UNLOCK[b]}`, 4200); Snd.combo(); }, 1800);
+    const a = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; save(); nbUnlockToast(N, a, 1800);
   }
 
   // =====================================================================
@@ -2993,7 +2995,7 @@
     let msg;
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
-      S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift;
+      const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
       const book = giveBook(N.id);
       msg = `${N.thx}${book ? ` 그리고 이 그림책 <b>「${BOOKS[book].title}」</b>도 선물이야!` : ''}<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`}${book ? ' · 그림책 +1' : ''}</small>`;
