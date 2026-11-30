@@ -179,6 +179,37 @@
   const EGG_CARE = ['pet', 'warm', 'cool', 'sing'];
   const PET_CARE = ['pet', 'bath', 'play', 'nap']; // 알에서 나온 뒤의 돌보기 바람
   const FOOD_IDS = () => Object.keys(FOODS).filter(k => !FOODS[k].party); // 늘 만드는 간식 (생일 케이크 빼고)
+  // 냉장고 간식마다 맛(별)과 만든 시각을 기억한다: S.fq[id] = [{ s: 만들 때 별, t: 만든 시각 }, …]
+  // 신선도: 시간이 지나면 별이 하나씩 줄고, 0이 되면 음식물 쓰레기(먹을 수 없음)
+  //   ★3 → ★2 하루 · ★2 → ★1 하루 · ★1 → 상함 12시간  (별 하나짜리는 금방 상한다)
+  // 별 효과: ★3 특별히 맛있음(더 배부르고 더 기쁨) · ★2 보통 · ★1 배부름·기분이 아주 조금만 오름
+  const FQ_STEP = { 3: 864e5, 2: 864e5, 1: 432e5 };
+  function fqStar(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s; }
+  function fqLeft(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s > 0 ? FQ_STEP[s] - (now - t) : 0; }
+  function fq(id) {
+    S.fq = S.fq || {}; const n = Math.max(0, (S.foods || {})[id] || 0); let a = S.fq[id] || [];
+    a = a.map(u => typeof u === 'number' ? { s: u, t: Date.now() } : u); // 예전 저장(별 숫자만)
+    while (a.length < n) a.push({ s: 2, t: Date.now() }); if (a.length > n) a.length = n; S.fq[id] = a; return a;
+  }
+  // 상한 간식은 냉장고에서 빼서 음식물 쓰레기로
+  function fqSweep() {
+    const now = Date.now(), gone = {};
+    Object.keys(S.foods || {}).forEach(id => { const a = fq(id); for (let i = a.length - 1; i >= 0; i--) if (fqStar(a[i], now) <= 0) { a.splice(i, 1); S.foods[id]--; S.trash = (S.trash || 0) + 1; gone[id] = (gone[id] || 0) + 1; } });
+    const ks = Object.keys(gone); if (ks.length) { save(); setTimeout(() => toast(`냉장고의 ${ks.map(k => `<b>${FOODS[k] ? FOODS[k].name : k}</b> ${gone[k]}개`).join(', ')}가 상해서 <b>음식물 쓰레기</b>가 됐어요`, 3600), 600);
+      setTimeout(() => { if (homeOn() && S.stage >= 3 && !sleeping) speak('home', level() === 'talk' ? pick(['으, 냉장고에서 이상한 냄새가 나! 간식이 상했나 봐.', '킁킁… 냉장고 간식이 상했어. 버려야겠다!']) : '(냉장고 쪽을 보며 코를 찡그려요)'); }, 3200); }
+    return ks.length;
+  }
+  // 고른 별의 간식 하나 꺼내기 (같은 별이면 오래된 것부터). 꺼낸 간식의 지금 별을 돌려준다
+  function takeFood(id, star) {
+    const a = fq(id), now = Date.now(); if (!a.length) { S.foods[id] = Math.max(0, (S.foods[id] || 0) - 1); return 2; }
+    const order = a.map((u, i) => [i, fqStar(u, now), u.t]).sort((x, y) => x[1] - y[1] || x[2] - y[2]);
+    const hit = (star == null ? order[0] : order.find(o => o[1] === star)) || order[0];
+    a.splice(hit[0], 1); S.foods[id]--; return Math.max(1, hit[1]);
+  }
+  const STARS = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const FQ_SPARK = '<i class="fq-spark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1 L12.2 7.8 L19 10 L12.2 12.2 L10 19 L7.8 12.2 L1 10 L7.8 7.8Z" fill="#FFD36E" stroke="#fff" stroke-width="1.2"/></svg></i>';
+  const TRASH_ART = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="4" fill="#000" opacity=".08"/><path d="M14 22 h36 l-4 34 h-28z" fill="#B7C9A8" stroke="#6F8A5E" stroke-width="2.6" stroke-linejoin="round"/><rect x="11" y="16" width="42" height="7" rx="3" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.6"/><rect x="27" y="11" width="10" height="6" rx="2" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.2"/><path d="M24 30 v20 M32 30 v20 M40 30 v20" stroke="#6F8A5E" stroke-width="2.2" stroke-linecap="round"/><path d="M18 8 q-3 -4 0 -7 M46 9 q3 -4 0 -7" stroke="#A3B88F" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>';
+  let feedStar = 2;
   // 알 단계에는 쓰다듬기 바람만, 알을 깨고 나오면 그날 바람을 새로 만든다
   function fixWishes() {
     if (!S.wishes) return;
@@ -459,7 +490,7 @@
   function renderHome() {
     if (toyAbort) { const f = toyAbort; toyAbort = null; f(); }
     if (hiding) hideEnd('abort');
-    initRooms(); fixWishes();
+    initRooms(); fixWishes(); fqSweep();
     syncSleep(); // 방을 그리기 전에: 다락방에서 잠들면 내 방으로 옮겨 그린다
     $('room-bg').innerHTML = roomSVG();
     renderParty(); renderRoomNav(); drawLight();
@@ -2430,7 +2461,7 @@
     visitDone[k] = true; if (k !== 'quiz') S.log.push({ e: 'visit', id: N.id, k });
     const reward = () => { addNeed('mood', 8); if (dayCap('visit', 3)) addFriend(2); gainNb(N); renderNeeds(); save(); };
     if (k === 'snack') {
-      const f = pick(own); S.foods[f]--; addNeed('full', 15);
+      const f = pick(own); takeFood(f); addNeed('full', 15);
       react('happy', 'hop'); hopV(); Snd.munch(); setTimeout(() => Snd.munch(), 500);
       vSay(N, `${FOODS[f].name} 고마워! 같이 먹으니까 더 맛있다!`);
       setTimeout(() => speak('home', talk ? pick(['냠냠, 나눠 먹으니까 기분 좋아!', `${N.name}${Prob.jo(N.name, '이').slice(N.name.length)} 좋아해서 다행이다!`]) : L3('yum')), 1800);
@@ -3760,20 +3791,34 @@
     if (id === 'nap' && sleeping) { speak('home', '(벌써 새근새근 자고 있어요)', { silent: true }); return; }
     if (id !== 'feed') { const no = careNo(id); if (no) { refuse('care-' + id, no[1], no[0]); if (id === 'nap') setTimeout(() => toast(`기운(달 막대)이 <b>${Math.round(S.needs.energy)}</b>이에요. <b>70보다 적을 때</b> 재울 수 있어요`), 700); return; } }
     if (id === 'feed') {
-      let own = Object.keys(S.foods).filter(k => S.foods[k] > 0);
+      fqSweep(); let own = Object.keys(S.foods).filter(k => S.foods[k] > 0);
       if (own.length && S.stage >= 3 && S.needs.full >= 85) {
         own = own.filter(k => wished('food', k));
         if (!own.length) { refuse('feed', level() === 'talk' ? pick(['배불러… 이따 먹을래.', '배가 빵빵해! 조금 있다가 먹을게.']) : '(배를 통통)', 'full'); return; }
         toast('배부르지만 <b>먹고 싶다던 간식</b>은 먹을 수 있어요');
       }
+      if (!own.length && S.trash) { openFridge([]); return; }
       if (!own.length) { speak('home', level() === 'talk' ? line('noFood') : level() === 'word' ? pick(['간식 없어… 만들자!', '냉장고 텅텅! 만들러 가자!']) : babbleSay('간식이 없어. 만들러 가자!', true)); toast('냉장고가 비었어요. <b>간식 만들기</b>로 만들어요!'); return; }
       if (sleeping) wakeFuss('care');
-      openPick('무엇을 먹여 줄까요?', '냉장고에 있는 간식이에요', own.map(k => ({ id: k, art: Scene.food(k), name: FOODS[k].name, small: `${S.foods[k]}개`, badge: wishBadge('food', k) || tasteBadge('food', k) })), (k) => runAct('feed', k));
+      openFridge(own);
       return;
     }
     if (id === 'nap') return napInBed();
     if (sleeping && id !== 'nap') { if (id !== 'sick') wakeFuss('care'); sleeping = false; S.asleep = false; S.needs.energy = Math.max(S.needs.energy, 30); }
     runAct(id);
+  }
+  function openFridge(own) {
+    const now = Date.now(), opts = [];
+    own.forEach(k => { const a = fq(k); [3, 2, 1].forEach(st => {
+      const us = a.filter(u => fqStar(u, now) === st); if (!us.length) return; const h = Math.min(...us.map(u => fqLeft(u, now))) / 36e5;
+      const warn = st === 1 ? (h < 4 ? '곧 상해요!' : `${Math.ceil(h)}시간 뒤 상해요`) : h < 4 ? '곧 맛이 떨어져요' : '';
+      opts.push({ id: k + '|' + st, art: Scene.food(k) + (st === 3 ? FQ_SPARK : ''), name: FOODS[k].name, small: `<span class="fq-st s${st}">${STARS(st)}</span> ${us.length}개${warn ? `<span class="fq-warn">${warn}</span>` : ''}`, badge: wishBadge('food', k) || tasteBadge('food', k) });
+    }); });
+    if (S.trash) opts.push({ id: 'trash', art: TRASH_ART, name: '음식물 쓰레기', small: `${S.trash}개 · 눌러서 버리기`, badge: '<span class="badge hate">못 먹어요</span>' });
+    openPick('무엇을 먹여 줄까요?', own.length ? '별이 많을수록 맛있어요. 시간이 지나면 별이 줄고, 다 줄면 상해요' : '먹을 수 있는 간식이 없어요. 상한 것은 버려요', opts, (v) => {
+      if (v === 'trash') { const n = S.trash; S.trash = 0; save(); Snd.pop(); toast(`음식물 쓰레기 <b>${n}개</b>를 버렸어요`); if (S.stage >= 3) speak('home', level() === 'talk' ? pick(['으, 냄새! 깨끗하게 버렸다.', '상한 건 먹으면 배 아파. 버려서 다행이야!']) : '(코를 꼭 막아요)'); return; }
+      const [k, st] = v.split('|'); feedStar = +st || 2; runAct('feed', k);
+    });
   }
   function napInBed() {
     const night = isNight(), talk = level() === 'talk', now = Date.now(), up = S.roomId === 'attic';
@@ -3807,12 +3852,15 @@
       let ln = '', mood = 'happy';
       if (id === 'feed') {
         const ts = TASTE[S.kind].food[foodId]; S.known.food[foodId] = ts;
-        addNeed('full', ts === 'love' ? 45 : 35); addNeed('mood', ts === 'love' ? 25 : ts === 'hate' ? 0 : 12);
-        addFriend(ts === 'love' ? 8 : ts === 'hate' ? 1 : 4); if (ts === 'hate') mood = 'sad';
+        const fs = takeFood(foodId, feedStar), mul = fs === 3 ? 1.3 : fs === 1 ? .3 : 1; feedStar = 2;
+        addNeed('full', Math.round((ts === 'love' ? 45 : 35) * mul)); addNeed('mood', Math.round((ts === 'love' ? 25 : ts === 'hate' ? 0 : 12) * mul) + (fs === 3 && ts !== 'hate' ? 8 : 0));
+        addFriend((ts === 'love' ? 8 : ts === 'hate' ? 1 : 4) + (fs === 3 ? 2 : 0)); if (ts === 'hate') mood = 'sad';
         ln = level() === 'talk' ? fillJo(lineFrom(TASTE_LINE[S.kind].food[ts], 'tf' + ts), '{x}', FOODS[foodId].name) : L3(ts === 'hate' ? 'yuck' : 'yum');
+        if (fs === 3 && ts !== 'hate') { if (level() === 'talk') ln = pick([`이건 최고로 맛있다! 별 세 개짜리 ${FOODS[foodId].name}이야!`, '우와, 이건 최고로 맛있어! 입에서 살살 녹아!', '최고로 맛있다! 어떻게 이렇게 잘 만들었어?']); ln += '<br><small style="font-size:.8em;color:#C9578A">✦ 특별히 맛있는 간식! 배부름·기분이 더 많이 올라요</small>'; }
+        if (fs === 1) { if (level() === 'talk' && ts !== 'hate') ln = pick(['냠… 조금 싱거운가? 그래도 고마워!', '음… 살짝 덜 익은 맛이야. 다음엔 더 맛있게 만들어 줘!']); else if (level() !== 'talk') ln += '<br><small style="font-size:.8em;color:#7A6283">(쩝쩝… 아직 배고픈 얼굴이에요)</small>'; ln += '<br><small style="font-size:.8em;color:#7A6283">별 하나짜리 간식이라 배가 조금만 불러요. 문제를 더 맞히면 맛있어져요!</small>'; }
         if (level() !== 'talk' && ts === 'love') ln += '<br><small style="font-size:.8em;color:#7A6283">엄청 좋아하는 것 같아요!</small>';
         if (level() !== 'talk' && ts === 'hate') ln += '<br><small style="font-size:.8em;color:#7A6283">별로 안 좋아하는 것 같아요</small>';
-        S.foods[foodId]--; S.brushDue = Date.now(); S.log.push({ e: 'feed', id: foodId, ts }); fulfill('food', foodId, 'act'); if (foodId === 'bdcake') partyProgress('fed');
+        S.brushDue = Date.now(); S.log.push({ e: 'feed', id: foodId, ts, st: fs }); fulfill('food', foodId, 'act'); if (foodId === 'bdcake') partyProgress('fed');
       } else if (id === 'balloon') {
         partyProgress('balloons'); addFriend(3);
         ln = level() === 'talk' ? kx('balloon') : L3('care');
@@ -3862,7 +3910,7 @@
   }
   function actFeed(field, bottom, finish, id, foodId) {
     $('act-hint').textContent = '간식을 끌어서 입에 쏙 넣어 줘요';
-    const s = document.createElement('div'); s.className = 'snack'; s.innerHTML = Scene.food(foodId);
+    const s = document.createElement('div'); s.className = 'snack' + (feedStar === 3 ? ' fq3' : ''); s.innerHTML = Scene.food(foodId) + (feedStar === 3 ? FQ_SPARK : '');
     let sx = 0, sy = 0, on = false;
     s.addEventListener('pointerdown', (e) => { on = true; sx = e.clientX; sy = e.clientY; s.classList.add('drag'); try { s.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     s.addEventListener('pointermove', (e) => { if (on) s.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; });
@@ -4327,12 +4375,12 @@
     }
     if (o.type === 'cook') {
       const stars = good >= 5 ? 3 : good >= 3 ? 2 : 1;
-      S.foods[o.id] = (S.foods[o.id] || 0) + 1; S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
+      { const a = fq(o.id); S.foods[o.id] = (S.foods[o.id] || 0) + 1; a.push({ s: stars, t: Date.now() }); } S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
       S.log.push({ e: 'cook', id: o.id, stars, good }); if (o.id === 'bdcake') partyProgress('cake');
       $('res-art').innerHTML = Scene.food(o.id);
       $('res-title').innerHTML = `${FOODS[o.id].name} 완성! <span class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></span>`;
       $('res-line').innerHTML = line('cookDone');
-      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
+      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`, stars === 3 ? '✦ 특별히 맛있는 간식! 하루가 지나면 별이 하나 줄어요' : stars === 1 ? '별 하나: 배가 조금만 불러요 · 12시간 뒤 상해요' : '보통 맛 · 하루가 지나면 별이 하나 줄어요'].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
       $('res-btns').innerHTML = S.stage <= 2 ? `<button class="btn big primary" id="rb-home">냉장고에 넣기</button><span id="rb-feed" hidden></span>` : `<button class="btn big primary" id="rb-feed">지금 먹여 주기</button><button class="btn" id="rb-home">냉장고에 넣기</button>`;
       if (S.stage <= 2) $('res-line').innerHTML = '간식은 냉장고에 넣어 두었어요. 알을 깨고 나오면 같이 먹어요!';
       $('res-gets').innerHTML = gets.map(g => `<span>${g}</span>`).join('');
