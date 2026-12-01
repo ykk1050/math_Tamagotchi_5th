@@ -32,7 +32,7 @@ const Scene = (() => {
   function item(id) {
     if (pixK(CUR_KIND) && PXI.indexOf(id) >= 0) return svg('0 0 64 64', pimg('items/' + id, 0, 0, 64, 64));
     if (DECOR[id]) return svg('0 0 64 64', DECOR[id]);
-    if (Art.WEAR && Art.WEAR[id]) return Art.wearIcon(id);
+    if (Art.WEAR && Art.WEAR[id]) return Art.wearIcon(id, pixK(CUR_KIND) ? 'dragon' : undefined);
     if (Art.ACC[id]) { Art.installDefs(); return svg('-22 -22 44 44', `<g transform="scale(1.3)">${Art.ACC[id]()}</g>`); }
     return '';
   }

@@ -35,6 +35,51 @@ const Art = (() => {
     const shadow = `<g shape-rendering="crispEdges"><ellipse cx="0" cy="${gy}" rx="${gw}" ry="${gw * .2}" fill="#7A4A3A" opacity=".13"/><ellipse cx="0" cy="${gy}" rx="${gw * .66}" ry="${gw * .13}" fill="#7A4A3A" opacity=".16"/></g>`;
     return shadow + `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
   }
+  // ---------- 도트 옷 (옷 그림은 캐릭터와 무관하게 한 장씩, 캐릭터마다 몸의 기준점(rig)만 다름) ----------
+  // 새 캐릭터를 도트로 만들면 아래 PIX 표에 stages(몸 그림 위치)와 rig(기준점)만 적으면 같은 옷 그림을 그대로 쓴다.
+  // 기준점 이름: head(머리 꼭대기) eye(두 눈 가운데) cheek(볼) neck(목) belly(배) back(등) hip(옆구리) hand(손). 좌표는 몸 그림 한 장(128칸) 안.
+  // 옷 하나: layer(그리는 층) at(기준점) a(그림 안 기준, 0~1) dx·dy(기준점에서 떨어진 칸) s(크기 배율) rot(기울기) w·h(그림 칸 수) c(색 바꾸기 가능)
+  const PIXWEAR = {
+    flower: { layer: 'head', at: 'head', a: [0.5, 0.5], dx: 17, dy: 4, s: 0.7, rot: 0, w: 28, h: 25, c: 1 },
+    crown: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 3, s: 1.0, rot: 0, w: 36, h: 28 },
+    berryhat: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 6, s: 0.95, rot: 0, w: 46, h: 45 },
+    phat: { layer: 'head', at: 'head', a: [0.5, 1], dx: -3, dy: 2, s: 0.85, rot: 0, w: 42, h: 59, c: 1 },
+    bow: { layer: 'head', at: 'head', a: [0.5, 0.5], dx: 18, dy: 4, s: 0.7, rot: 0, w: 44, h: 36, c: 1 },
+    earmuff: { layer: 'head', at: 'eye', a: [0.5, 0.55], dx: 5, dy: -8, s: 1.35, rot: 0, w: 57, h: 41, c: 1 },
+    beret: { layer: 'head', at: 'head', a: [0.5, 1], dx: -3, dy: 4, s: 1.0, rot: -8, w: 42, h: 27, c: 1 },
+    strawhat: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 8, s: 1.2, rot: 0, w: 62, h: 38 },
+    glasses: { layer: 'face', at: 'eye', a: [0.5, 0.5], dx: 0, dy: 0, s: 0.85, rot: 0, w: 64, h: 26 },
+    sticker: { layer: 'face', at: 'cheek', a: [0.5, 0.5], dx: 0, dy: 1, s: 0.85, rot: 0, w: 55, h: 22 },
+    freckle: { layer: 'face', at: 'cheek', a: [0.5, 0.5], dx: 0, dy: -4, s: 0.6, rot: 0, w: 58, h: 24 },
+    scarf: { layer: 'neck', at: 'neck', a: [0.5, 0.25], dx: 0, dy: 6, s: 1.0, rot: 0, w: 41, h: 44, c: 1 },
+    pearl: { layer: 'neck', at: 'neck', a: [0.5, 0.4], dx: 0, dy: 3, s: 1.1, rot: 0, w: 51, h: 26 },
+    tie: { layer: 'neck', at: 'neck', a: [0.5, 0.5], dx: 0, dy: 3, s: 0.8, rot: 0, w: 34, h: 23, c: 1 },
+    apron: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.85, rot: 0, w: 43, h: 58, c: 1 },
+    dress: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.9, rot: 0, w: 52, h: 53, c: 1 },
+    pajama: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.85, rot: 0, w: 66, h: 50, c: 1 },
+    cape: { layer: 'back', at: 'back', a: [0.5, 0], dx: 0, dy: -14, s: 1.05, rot: 0, w: 74, h: 57, c: 1 },
+    wings: { layer: 'back', at: 'back', a: [0.5, 0.5], dx: 0, dy: -2, s: 1.0, rot: 0, w: 105, h: 67, c: 1 },
+    bag: { layer: 'body', at: 'hip', a: [0.5, 0.5], dx: 0, dy: -6, s: 1.1, rot: 0, w: 38, h: 42, c: 1 },
+    balloon: { layer: 'hand', at: 'hand', a: [0.5, 1], dx: 0, dy: 0, s: 0.8, rot: 8, w: 34, h: 68, c: 1 },
+    umbrella: { layer: 'hand', at: 'hand', a: [0.45, 0.95], dx: 0, dy: 0, s: 0.8, rot: 8, w: 62, h: 70, c: 1 },
+    wand: { layer: 'hand', at: 'hand', a: [0.45, 1], dx: 0, dy: 0, s: 0.8, rot: 18, w: 36, h: 64 },
+    bouquet: { layer: 'hand', at: 'hand', a: [0.5, 0.9], dx: -3, dy: 0, s: 0.55, rot: 0, w: 48, h: 60 }
+  };
+  const PIX_EYE = { 3: 55, 4: 51.5, 5: 50.5, 6: 51, 7: 49.5, 8: 50.5, 9: 50, 10: 52 }; // 용: 단계마다 두 눈 가운데 x(눈 높이는 55 공통)
+  PIX.dragon.rig = (stage) => { const e = PIX_EYE[stage] || 51; return { head: [e + 5, 30], eye: [e, 55], cheek: [e, 65], neck: [e + 5, 75], belly: [e + 6, 86], back: [e + 6, 72], hip: [e - 16, 90], hand: [82, 90] }; };
+  function pixWear(kind, stage, wear, layer, col) {
+    const P = PIX[kind], S = P.stages[stage], R = P.rig(stage), u = S[2] / 128, V = VERSION.slice(1);
+    return Object.values(wear || {}).map(id => {
+      const w = PIXWEAR[id]; if (!w || w.layer !== layer) return '';
+      const [bx, by] = R[w.at], px = bx + w.dx, py = by + w.dy, W = w.w * w.s, H = w.h * w.s, c = col && col[id], f = c && w.c ? id + '@' + c : id;
+      const cx = S[0] + px * u, cy = S[1] + py * u;
+      return `<image href="img/wear/${f}.webp?v=${V}" x="${S[0] + (px - W * w.a[0]) * u}" y="${S[1] + (py - H * w.a[1]) * u}" width="${W * u}" height="${H * u}"${w.rot ? ` transform="rotate(${w.rot} ${cx} ${cy})"` : ''}/>`;
+    }).join('');
+  }
+  function pixIcon(id, col) {
+    const w = PIXWEAR[id], c = col && col[id], f = c && w.c ? id + '@' + c : id, m = Math.max(w.w, w.h);
+    return `<svg viewBox="0 0 ${m} ${m}" aria-hidden="true"><image href="img/wear/${f}.webp?v=${VERSION.slice(1)}" x="${(m - w.w) / 2}" y="${(m - w.h) / 2}" width="${w.w}" height="${w.h}"/></svg>`;
+  }
   // 그라데이션은 문서에 한 번만 넣고 모든 그림이 같이 쓴다
   function installDefs() {
     if (document.getElementById('cn-defs')) return;
@@ -398,7 +443,7 @@ const Art = (() => {
     if (stage >= 7) extra += hTop ? moonMark(21, -2, .5) : moonMark(0, -16, .55);
     if (stage >= 10 && !L.wear.head) extra += crown(0, -26, .8);
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
-    const ws = (ly) => wearSVG(kind, L.wear, ly, L.col);
+    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col) : wearSVG(kind, L.wear, ly, L.col));
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
@@ -558,6 +603,7 @@ const Art = (() => {
   }
   // 옷 하나만 따로 (옷장 칸 그림)
   function wearIcon(id, kind = 'bunny', col) {
+    if (PIXEL_ON && PIX[kind] && PIXWEAR[id]) return pixIcon(id, col);
     return recolor(wearIcon0(id, kind), id, col);
   }
   function wearIcon0(id, kind) {

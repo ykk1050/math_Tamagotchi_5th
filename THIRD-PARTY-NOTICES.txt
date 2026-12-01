@@ -11,6 +11,7 @@
 - img/room/items/*.webp, img/room/bed.webp, img/room/kit/{window_day,window_night,shelf,rug_default,rug_item,sw_on,sw_off}.webp
   (미르 방의 도트 소품 23가지, 침대, 창문, 선반, 러그, 전등 스위치)
   (img/room/kit/ 의 벽지·바닥 무늬는 프로그램으로 직접 그린 그림)
+- img/wear/*.webp (미르가 입는 옷·장신구 24가지, 색 변형은 프로그램으로 만든 같은 그림의 색 바꾼 버전)
   도구: PixelLab (https://www.pixellab.ai), AI 도트 그림 생성 서비스
   이용: PixelLab 이용약관(https://www.pixellab.ai/termsofservice)에 따라 만든 그림의 권리는
   이용자에게 있으며 게임 등 프로젝트에 쓸 수 있습니다(생성물로 AI 모델을 학습시키는 것은 제외).
