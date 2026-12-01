@@ -4208,7 +4208,7 @@
   function startCook2(id) { OUT = { type: 'cook', id, step: 0, n: 5, res: [], finds: [], fill: 0, anim: false, adds: FOODS[id].steps.filter(st => ADDS.includes(st[1])).length }; beginOut(); }
   function setFill() {
     const r = document.getElementById('bowlfill'); if (!r || !OUT || OUT.type !== 'cook') return;
-    const h = 54 * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
+    const h = ((S.kind === 'dragon' && Art.pixelOn) ? 78 : 54) * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
     r.setAttribute('y', 340 - h); r.setAttribute('height', h + 2);
   }
   const WALK_LOST = 2; // 산책에서 틀린 문제(한 번 더 기회까지 틀린 것)가 이만큼 되면 길을 잃는다

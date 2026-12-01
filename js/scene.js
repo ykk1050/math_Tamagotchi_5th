@@ -263,6 +263,24 @@ const Scene = (() => {
   function kitchen(fill, color, done) {
     const lvl = Math.min(1, fill);
     const h = 54 * lvl;
+    if (pixK(CUR_KIND)) {
+      // 도트 부엌: 벽 타일, 레시피 메모, 시계, 조리대, 그릇. 그릇 내용물(bowlfill)은 재료가 들어간 만큼 차오른다(그릇 모양 안에서 색을 곱해 입힘)
+      const hp = 78 * lvl, V = VERSION.slice(1);
+      return svg('0 0 600 420', `
+      <defs><pattern id="kpt" width="30" height="30" patternUnits="userSpaceOnUse"><image href="img/room/kitchen/tile.webp?v=${V}" width="30" height="30"/></pattern>
+      <mask id="kbm" maskUnits="userSpaceOnUse" x="200" y="200" width="200" height="160"><image href="img/room/kitchen/bowl_mask.webp?v=${V}" x="225" y="228" width="150" height="114"/></mask></defs>
+      <rect width="600" height="300" fill="url(#kpt)"/>
+      <g shape-rendering="crispEdges"><rect y="230" width="600" height="20" fill="#B07A68" opacity=".04"/><rect y="250" width="600" height="20" fill="#B07A68" opacity=".06"/><rect y="270" width="600" height="20" fill="#B07A68" opacity=".09"/>
+      <rect width="14" height="290" fill="#B07A68" opacity=".07"/><rect x="586" width="14" height="290" fill="#B07A68" opacity=".07"/></g>
+      ${pimg('kitchen/recipe', 150, 22, 94, 101)}${pimg('kitchen/clock', 345, 18, 103, 101)}
+      ${pimg('kitchen/counter', 0, 288, 600, 132)}
+      <g class="bowlg"><g transform="translate(360 300) scale(.66) translate(-300 -300)">
+        <g shape-rendering="crispEdges"><ellipse cx="300" cy="346" rx="96" ry="12" fill="#7A4A3A" opacity=".16"/><ellipse cx="300" cy="346" rx="70" ry="8" fill="#7A4A3A" opacity=".14"/></g>
+        ${pimg('kitchen/bowl', 225, 228, 150, 114)}
+        <g mask="url(#kbm)"><rect id="bowlfill" x="215" y="${340 - hp}" width="170" height="${hp + 4}" fill="${color}" style="mix-blend-mode:multiply" opacity=".85"/></g>
+        ${done ? '<g fill="#FFD36E"><circle cx="250" cy="215" r="5"/><circle cx="350" cy="210" r="6"/><circle cx="300" cy="196" r="4"/></g>' : ''}</g></g>
+      `, 'xMidYMax slice');
+    }
     return svg('0 0 600 420', `
       <defs><linearGradient id="kw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E8"/><stop offset="1" stop-color="#FFEBD9"/></linearGradient>
       <pattern id="kt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="none" stroke="#F8DCC3" stroke-width="2"/></pattern>
@@ -294,8 +312,38 @@ const Scene = (() => {
     `, 'xMidYMax slice');
   }
 
+
+  // ---------- 도트 산책길 (PixelLab AI 소품 + 코드로 그린 이어 붙는 언덕·바다·길 띠, 실험) ----------
+  // 소품 그림 크기(그림 칸 수): 놓는 점은 아래 가운데. 용일 때만 쓴다.
+  const WP = { sun: [34, 34], moon: [31, 38], cloud1: [42, 32], cloud2: [38, 28], tree1: [48, 55], tree2: [48, 55], pine: [39, 61], pinwheel: [32, 56], berryhouse: [43, 38], nighthouse: [48, 50], sailboat: [41, 52], palm: [44, 51], lighthouse: [25, 60], flower: [30, 32], bush: [18, 22], butterfly: [20, 15], shell: [21, 20], starfish: [19, 18], crab: [40, 28], parasol: [36, 43], berrybush: [36, 25], bee: [15, 15], crate: [36, 31], grass: [18, 17], glowflower: [26, 26], flag: [25, 54], flower_y: [30, 32], flower_l: [30, 32], flower_p: [30, 32] };
+  const wimg = (n, x, y, k) => { const [w, h] = WP[n]; return `<image href="img/walk/${n}.webp?v=${VERSION.slice(1)}" x="${(x - w * k / 2).toFixed(0)}" y="${(y - h * k).toFixed(0)}" width="${(w * k).toFixed(0)}" height="${(h * k).toFixed(0)}"/>`; };
+  // 이어 붙는 띠: 그림 한 장(tw×th 방 좌표)을 가로로 반복해 너비 W를 채운다. y는 띠의 위쪽
+  const wstrip = (id, file, tw, th, W, y) => `<defs><pattern id="${id}" width="${tw}" height="${th}" patternUnits="userSpaceOnUse" y="${y}"><image href="img/walk/${file}.webp?v=${VERSION.slice(1)}" width="${tw}" height="${th}"/></pattern></defs><rect y="${y}" width="${W}" height="${th}" fill="url(#${id})"/>`;
+  const mixHex = (a, b, t) => { const A = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), B = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return '#' + A.map((v, i) => Math.round(v * (1 - t) + B[i] * t).toString(16).padStart(2, '0')).join(''); };
+  // 하늘: 도트 느낌으로 계단처럼 끊어지는 색 띠
+  const bandSky = (c0, c1, n = 6) => `linear-gradient(180deg,${Array.from({ length: n }, (_, i) => `${mixHex(c0, c1, i / (n - 1))} ${(i * 100 / n).toFixed(1)}% ${((i + 1) * 100 / n).toFixed(1)}%`).join(',')})`;
+
+  // 도트 산책길 지도(장소 고르는 카드 그림)
+  function pathPix(placeId, steps, night, aspect) {
+    const W = Math.max(200, Math.round(420 * aspect)), P = DATA.PLACES[placeId], tag = 'p' + placeId;
+    const sky = night && placeId !== 'hill' ? ['#4E4A8C', '#8E7DC2'] : P.sky, nodes = pathNodes(W, steps);
+    const bands = Array.from({ length: 6 }, (_, i) => `<rect y="${i * 70}" width="${W}" height="71" fill="${mixHex(sky[0], sky[1], i / 5)}"/>`).join('');
+    const deco = { garden: ['flower', 'flower_y', 'flower_l', 'bush'], beach: ['shell', 'starfish', 'parasol', 'crab'], berry: ['berrybush', 'crate', 'berrybush', 'berrybush'], hill: ['glowflower', 'grass', 'glowflower', 'grass'] }[placeId];
+    const far = placeId === 'beach' ? wstrip('ps' + tag, 'sea', 180, 90, W, 190) : wstrip('pf' + tag, placeId === 'hill' ? 'hills_far_night' : placeId === 'berry' ? 'hills_far_berry' : 'hills_far_day', 240, 285, W, 130);
+    return svg(`0 0 ${W} 420`, `
+      <g shape-rendering="crispEdges">${bands}</g>
+      ${placeId === 'hill' ? wimg('moon', W * .82, 100, 1.7) : wimg('sun', W * .82, 100, 1.7) + wimg('cloud1', W * .22, 110, 1.3)}
+      ${far}${wstrip('pm' + tag, placeId === 'beach' ? 'ground_beach' : placeId === 'hill' ? 'hills_mid_night' : placeId === 'berry' ? 'hills_mid_berry' : 'hills_mid_day', placeId === 'beach' ? 240 : 300, placeId === 'beach' ? 108 : 210, W, placeId === 'beach' ? 232 : 215)}
+      ${wstrip('pg' + tag, 'ground_' + placeId, 240, 108, W, 312)}
+      ${deco.map((n, i) => wimg(n, W * (.14 + i * .24), 336 + (i % 2) * 40, 1.3)).join('')}
+      ${nodes.map((x, i) => `<g class="pnode" data-i="${i}"><rect x="${(x - 9).toFixed(0)}" y="${(372 + Math.sin(i) * 6 - 9).toFixed(0)}" width="18" height="18" rx="4" fill="#fff" stroke="#B07A68" stroke-width="3"/></g>`).join('')}
+      ${wimg('flag', nodes[steps - 1], 376, 1.1)}
+    `, 'xMidYMid meet');
+  }
+
   // ---------- 산책길 ----------
   function path(placeId, steps, night, aspect = 600 / 420) {
+    if (pixK(CUR_KIND)) return pathPix(placeId, steps, night, aspect);
     const W = Math.max(200, Math.round(420 * aspect)), k = W / 600;
     const P = DATA.PLACES[placeId];
     const sky = P.sky;
@@ -324,7 +372,59 @@ const Scene = (() => {
   // ---------- 산책 풍경: 세 겹(먼 하늘 · 중간 언덕·바다 · 가까운 길가)이 서로 다른 속도로 지나간다 ----------
   const WALK_F = { far: 1.25, mid: 1.9, near: 2.8 };
   function seeded(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  function walkScenePix(placeId, aspect, nightNow) {
+    const P = DATA.PLACES[placeId], night = placeId === 'hill' || !!nightNow, SKY = night && placeId !== 'hill' ? ['#4E4A8C', '#8E7DC2'] : P.sky;
+    const H = 420, V = Math.max(220, Math.round(H * aspect));
+    const layer = (f, inner) => svg(`0 0 ${Math.round(V * f)} ${H}`, inner, 'none');
+    const rnd = seeded(placeId), R2 = (a, b) => a + rnd() * (b - a), tag = placeId + (night ? 'n' : 'd');
+    const wave = (cls, inner) => `<g class="${cls}">${inner}</g>`;
+    // 먼 곳: 해·달·구름·별, 멀리 언덕
+    const Wf = V * WALK_F.far; let far = '';
+    if (night) {
+      far += Array.from({ length: Math.round(Wf / 22) }, () => { const x = R2(0, Wf).toFixed(0), y = R2(10, 200).toFixed(0); return `<path d="M${x} ${y - 3} v6 M${x - 3} ${y} h6" stroke="#FFF3B0" stroke-width="2" class="twk" style="animation-delay:${R2(0, 3).toFixed(1)}s"/>`; }).join('');
+      far += wimg('moon', V * .8, 108, 1.9);
+      if (placeId !== 'beach') far += wstrip('fh' + tag, 'hills_far_night', 240, 285, Math.round(Wf), 160);
+    } else {
+      far += wimg('sun', V * .78, 108, 1.9);
+      far += Array.from({ length: Math.round(Wf / 160) + 2 }, () => { const x = R2(0, Wf), y = R2(60, 170); return wimg(rnd() < .5 ? 'cloud1' : 'cloud2', x, y, 1.3); }).join('');
+      if (placeId !== 'beach') far += wstrip('fh' + tag, placeId === 'berry' ? 'hills_far_berry' : 'hills_far_day', 240, 285, Math.round(Wf), 160);
+    }
+    // 중간: 언덕(또는 바다)과 나무·집·바람개비 / 배·야자수·등대
+    const Wm = V * WALK_F.mid; let mid = '';
+    if (placeId === 'beach') {
+      mid += wstrip('sea' + tag, 'sea', 180, 90, Math.round(Wm), 220);
+      for (let x = R2(100, 250); x < Wm - 80; x += R2(260, 420)) {
+        const t = rnd();
+        mid += t < .4 ? wave('bob', wimg('sailboat', x, 230, 1.4)) : t < .7 ? wimg('palm', x, 232, 1.4) : wimg('lighthouse', x, 232, 1.5);
+      }
+    } else {
+      mid += wstrip('mh' + tag, night ? 'hills_mid_night' : placeId === 'berry' ? 'hills_mid_berry' : 'hills_mid_day', 300, 210, Math.round(Wm), 225);
+      for (let x = R2(80, 200); x < Wm - 60; x += R2(170, 320)) {
+        const t = rnd();
+        if (night) mid += t < .6 ? wimg('pine', x, 290, 1.4) : wimg('nighthouse', x, 290, 1.3);
+        else if (placeId === 'berry' && t < .3) mid += wimg('berryhouse', x, 292, 1.4);
+        else if (t < .75) mid += wimg(rnd() < .5 ? 'tree1' : 'tree2', x, 294, 1.5);
+        else mid += wimg('pinwheel', x, 294, 1.7);
+      }
+    }
+    // 가까운 길가: 땅과 하얀 길 띠, 장소별 소품, 도착 깃발
+    const Wn = V * WALK_F.near;
+    let near = wstrip('gr' + tag, 'ground_' + placeId + (night && placeId !== 'hill' ? '_n' : ''), 240, 108, Math.round(Wn), 315);
+    for (let x = R2(40, 120); x < Wn - 40; x += R2(70, 150)) {
+      const y = rnd() < .5 ? R2(335, 356) : R2(402, 414), t = rnd();
+      if (placeId === 'garden') near += t < .6 ? wimg(pick2(rnd, ['flower', 'flower_y', 'flower_l', 'flower_p']), x, y, 1.1) : t < .8 ? wimg('bush', x, y, 1.4) : wave('flutter', wimg('butterfly', x, y - 22, 1.4));
+      else if (placeId === 'beach') near += t < .35 ? wimg('shell', x, y, 1.0) : t < .6 ? wimg('starfish', x, y, 1.1) : t < .8 ? wave('crab', wimg('crab', x, y, 1.1)) : wimg('parasol', x, y, 1.3);
+      else if (placeId === 'berry') near += t < .65 ? wimg('berrybush', x, y, 1.3) : t < .85 ? wave('flutter', wimg('bee', x, y - 30, 1.2)) : wimg('crate', x, y, 1.2);
+      else near += t < .5 ? wimg('grass', x, y, 1.3) : t < .8 ? `<rect x="${x.toFixed(0)}" y="${(y - R2(20, 60)).toFixed(0)}" width="5" height="5" fill="#FFF3B0" class="firefly" style="animation-delay:${R2(0, 2).toFixed(1)}s"/>` : wave('glow2', wimg('glowflower', x, y, 1.1));
+    }
+    const fx = Wn - V * .45;
+    near += `<g shape-rendering="crispEdges"><ellipse cx="${fx.toFixed(0)}" cy="374" rx="26" ry="6" fill="#7A4A3A" opacity=".16"/></g>` + wimg('flag', fx, 376, 1.6);
+    return { sky: bandSky(SKY[0], SKY[1]), far: layer(WALK_F.far, far), mid: layer(WALK_F.mid, mid), near: layer(WALK_F.near, near) };
+  }
+
   function walkScene(placeId, aspect, nightNow) {
+    if (pixK(CUR_KIND)) return walkScenePix(placeId, aspect, nightNow);
     const P = DATA.PLACES[placeId], night = placeId === 'hill' || !!nightNow, SKY = night && placeId !== 'hill' ? ['#4E4A8C', '#8E7DC2'] : P.sky;
     const H = 420, V = Math.max(220, Math.round(H * aspect)); // 화면에 보이는 너비
     const layer = (f, inner) => svg(`0 0 ${Math.round(V * f)} ${H}`, inner, 'none');
