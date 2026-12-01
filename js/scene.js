@@ -140,7 +140,7 @@ const Scene = (() => {
   // o = { kind, place:{id:[x,y]}, night, weather, wall, floor, roomId, balloons, hide }
   function room(o) {
     const kind = o.kind, night = o.night, weather = o.weather || 'sun', attic = o.roomId === 'attic';
-    CUR_KIND = kind; const pix = pixK(kind) && !attic;
+    CUR_KIND = kind; const pix = pixK(kind);
     const sky = night ? ['#4E4A8C', '#8E7CC4'] : ['#BFE3FF', '#EAF6FF'];
     const [bedC, bedS, bedW] = kcol(kind).bed;
     const place = o.place || {};
@@ -155,6 +155,21 @@ const Scene = (() => {
     // 도트 방: 벽·바닥 무늬(조각 그림을 이어 붙임), 창문, 선반, 러그, 침대
     const pxBase = () => {
       const fl = o.floor || 'wood', wl = o.wall || 'dots', V = VERSION.slice(1);
+      if (attic) return `
+      <defs><pattern id="pw-${wl}" width="24" height="24" patternUnits="userSpaceOnUse"><image href="img/room/kit/wall_${wl}.webp?v=${V}" width="24" height="24"/></pattern>
+      <pattern id="pf-${fl}" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/kit/floor_${fl}.webp?v=${V}" width="48" height="36"/></pattern>
+      <clipPath id="wclip"><circle cx="500" cy="170" r="64"/></clipPath></defs>
+      <rect width="1000" height="430" fill="url(#pw-${wl})"/>
+      <g shape-rendering="crispEdges"><rect y="360" width="1000" height="16" fill="#B07A68" opacity=".05"/><rect y="376" width="1000" height="16" fill="#B07A68" opacity=".07"/><rect y="392" width="1000" height="16" fill="#B07A68" opacity=".10"/></g>
+      <rect y="406" width="1000" height="4" fill="#FFFFFF"/><rect y="410" width="1000" height="14" fill="#FFF4EA"/><rect y="424" width="1000" height="5" fill="#EBCDB8"/><rect y="429" width="1000" height="3" fill="#B07A68" opacity=".55"/>
+      <rect y="432" width="1000" height="208" fill="url(#pf-${fl})"/>
+      <g shape-rendering="crispEdges"><rect y="432" width="1000" height="22" fill="#7A4A3A" opacity=".16"/><rect y="454" width="1000" height="26" fill="#7A4A3A" opacity=".10"/><rect y="480" width="1000" height="30" fill="#7A4A3A" opacity=".05"/></g>
+      <image href="img/room/attic/window_${night ? 'night' : 'day'}.webp?v=${V}" x="407" y="76" width="186" height="188"/>
+      <g clip-path="url(#wclip)">${weatherIn(430, 100, 140, 140)}</g>
+      ${rugs.length ? '' : pimg('kit/rug_default', 290, 505, 460, 111)}
+      ${rugs.map(draw).join('')}
+      <image href="img/room/attic/roof_l.webp?v=${V}" x="0" y="0" width="300" height="330"/><image href="img/room/attic/roof_r.webp?v=${V}" x="700" y="0" width="300" height="330"/>
+      <image href="img/room/attic/post.webp?v=${V}" x="40" y="250" width="16" height="190"/><image href="img/room/attic/post.webp?v=${V}" x="944" y="250" width="16" height="190"/>`;
       return `
       <defs><pattern id="pw-${wl}" width="24" height="24" patternUnits="userSpaceOnUse"><image href="img/room/kit/wall_${wl}.webp?v=${V}" width="24" height="24"/></pattern>
       <pattern id="pf-${fl}" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/kit/floor_${fl}.webp?v=${V}" width="48" height="36"/></pattern>
@@ -299,8 +314,32 @@ const Scene = (() => {
     `, 'xMidYMax slice');
   }
 
+  // 도트 바느질방(부엌과 같은 600×420 배치): 벽 무늬, 실패 선반, 안내 카드, 바닥, 재단 매트, 핀쿠션
+  function sewroomPix() {
+    const V = VERSION.slice(1), im = (n, x, y, w, h) => `<image href="img/room/sew/${n}.webp?v=${V}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+    return svg('0 0 600 420', `
+      <defs><pattern id="swp" width="30" height="30" patternUnits="userSpaceOnUse"><image href="img/room/sew/wall.webp?v=${V}" width="30" height="30"/></pattern>
+      <pattern id="swf" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/sew/floor.webp?v=${V}" width="48" height="36"/></pattern></defs>
+      <rect width="600" height="300" fill="url(#swp)"/>
+      <g shape-rendering="crispEdges"><rect y="230" width="600" height="20" fill="#8F7BE0" opacity=".03"/><rect y="250" width="600" height="20" fill="#8F7BE0" opacity=".05"/><rect y="270" width="600" height="20" fill="#8F7BE0" opacity=".08"/>
+      <rect width="14" height="290" fill="#8F7BE0" opacity=".05"/><rect x="586" width="14" height="290" fill="#8F7BE0" opacity=".05"/>
+      <rect x="44" y="74" width="196" height="6" fill="#7A4A3A" opacity=".10"/></g>
+      ${im('rail', 40, 60, 201, 14)}
+      ${[0, 1, 2, 3, 4].map(i => im('spool' + i, 60 + i * 35 - 18, 24, 37, 40)).join('')}
+      ${im('card', 470, 78, 90, 122)}
+      <rect y="300" width="600" height="120" fill="url(#swf)"/>
+      <g shape-rendering="crispEdges"><rect y="292" width="600" height="5" fill="#FFF6EA"/><rect y="297" width="600" height="9" fill="#F2DCC2"/><rect y="306" width="600" height="3" fill="#B07A68" opacity=".55"/>
+      <rect y="309" width="600" height="14" fill="#7A4A3A" opacity=".12"/><rect y="323" width="600" height="20" fill="#7A4A3A" opacity=".06"/></g>
+      <g shape-rendering="crispEdges"><ellipse cx="362" cy="372" rx="118" ry="10" fill="#7A4A3A" opacity=".14"/></g>
+      ${im('mat', 250, 300, 225, 75)}
+      <g shape-rendering="crispEdges"><ellipse cx="140" cy="312" rx="30" ry="6" fill="#7A4A3A" opacity=".16"/></g>
+      ${im('cushion', 111, 258, 58, 59)}
+    `, 'xMidYMax slice');
+  }
+
   // ---------- 재봉 공방 (부엌과 같은 600×420 배치: 작업대 가운데 x=360) ----------
   function sewroom() {
+    if (pixK(CUR_KIND)) return sewroomPix();
     return svg('0 0 600 420', `
       <defs><pattern id="sw-dot" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="2.4" fill="#E3D8FF"/><path d="M22 20 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5z" fill="#FFE4EE" transform="scale(.6) translate(14 10)"/></pattern></defs>
       <rect width="600" height="300" fill="#FBF6FF"/><rect width="600" height="300" fill="url(#sw-dot)"/>

@@ -630,6 +630,7 @@ body.lowfx .wl{transition-duration:.4s}
 /* 재봉 공방 */
 #sew-piece{position:absolute;z-index:2;display:grid;place-items:center;pointer-events:none}
 #sew-piece .cloth{position:absolute;inset:18% 8%;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.06);transition:opacity .5s,transform .5s}
+#sew-piece[data-px] .cloth{border-radius:3px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.65),inset -4px -4px 0 rgba(122,74,58,.10),0 4px 0 rgba(122,74,58,.20),0 8px 0 rgba(122,74,58,.07)}
 #sew-piece .garm{width:86%;height:86%;opacity:0;transition:all .6s}
 #sew-piece .garm svg{width:100%;height:100%;overflow:visible}
 #sew-piece.s1 .cloth{opacity:.35;transform:scale(.92)}

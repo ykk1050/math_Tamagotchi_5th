@@ -25,6 +25,7 @@ const CookFX = (() => {
   const PX = () => typeof Scene !== 'undefined' && !!Scene.pixOn && Scene.pixOn();
   const PXN = { berry: 'berry', carrot: 'carrot', egg: 'egg', butter: 'butter', stick: 'stick', cream: 'cream', milk: 'milkc', honey: 'honey', flour: 'flour', sugar: 'sugar', whisk: 'whisk', masher: 'masher', shaker: 'shaker', pan: 'pan', pancake: 'pancake1', oven: 'oven' };
   const pimg = (n, x = 2, y = 2, w = 60, h = 60, par = 'xMidYMid meet') => `<image href="img/food/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"/>`;
+  const sewImg = (n, x, y, w, h) => `<image href="img/room/sew/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
   const ingIn = (id) => (PX() && PXN[id]) ? pimg(PXN[id]) : (ING[id] || '');
   const ing = (id) => S('0 0 64 64', ingIn(id));
   const COLORS = { berry: '#F2678F', carrot: '#FFA05A', egg: '#FFE38A', butter: '#FFD866', milk: '#FFFFFF', honey: '#FFC54D', flour: '#FFF1DE', sugar: '#FFFFFF', cream: '#FFFFFF' };
@@ -145,11 +146,11 @@ const CookFX = (() => {
     const T = { cut: 1600, stitch: 1700, pattern: 1800, ribbon: 1400 }[action] || 1400;
     if (action === 'cut') {
       host.appendChild(el('cutline', ''));
-      host.appendChild(el('ing scissors', S('0 0 54 52', SCISSORS)));
+      host.appendChild(el('ing scissors', S('0 0 54 52', PX() ? sewImg('scissors', 0, 0, 54, 52) : SCISSORS)));
       [300, 700, 1100].forEach(t => setTimeout(() => host.appendChild(el('tok', '싹둑', `left:${20 + t / 30}%;top:12%`)), t));
     } else if (action === 'stitch') {
       host.appendChild(el('stitchline', ''));
-      host.appendChild(el('ing needle', S('0 0 60 60', NEEDLE)));
+      host.appendChild(el('ing needle', S('0 0 60 60', PX() ? sewImg('needle', 0, 0, 60, 60) : NEEDLE)));
     } else if (action === 'pattern') {
       host.appendChild(el('axis', ''));
       [[30, 40], [22, 60], [34, 74]].forEach(([x, y], i) => {
@@ -158,7 +159,7 @@ const CookFX = (() => {
       });
       setTimeout(() => host.appendChild(el('tok', '똑같이 겹쳐요!', 'left:20%;top:0')), 1100);
     } else if (action === 'ribbon') {
-      host.appendChild(el('ing ribbonfx', S('-16 -12 32 24', '<path d="M0 0 C-6 -9 -13 -7 -12 0 C-13 7 -6 9 0 0 Z M0 0 C6 -9 13 -7 12 0 C13 7 6 9 0 0 Z" fill="#FF9CC0" stroke="#C9578A" stroke-width="1.3"/><circle r="3.2" fill="#D9628E"/>')));
+      host.appendChild(el('ing ribbonfx', S('-16 -12 32 24', PX() ? `<image href="img/wear/bow.webp?v=${VERSION.slice(1)}" x="-16" y="-12" width="32" height="24" preserveAspectRatio="xMidYMid meet"/>` : '<path d="M0 0 C-6 -9 -13 -7 -12 0 C-13 7 -6 9 0 0 Z M0 0 C6 -9 13 -7 12 0 C13 7 6 9 0 0 Z" fill="#FF9CC0" stroke="#C9578A" stroke-width="1.3"/><circle r="3.2" fill="#D9628E"/>')));
       [0, 1, 2].forEach(i => host.appendChild(el('button-pop', '', `left:${40 + i * 10}%;top:${58 + (i % 2) * 6}%;animation-delay:${.6 + i * .2}s`)));
     }
     if (!ok) setTimeout(() => host.appendChild(el('oops', '앗, 삐뚤빼뚤해졌다!')), T * .6);

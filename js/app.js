@@ -2092,6 +2092,12 @@
     S.garden.forEach(p => { if (p && p.stage < RIPE && p.watered != null && p.watered < S.days) { p.stage++; p.watered = null; } });
   }
   function plantSVG(seed, stage) {
+    if (S.kind === 'dragon' && Art.pixelOn) {
+      // 도트 식물: 흙 위에 씨앗·새싹·잎, 다 자라면 씨앗 종류별 열매
+      const GM = { soil: [28, 22], seed: [26, 24], sprout: [26, 26], leaf: [26, 26], berry: [31, 33], carrot: [30, 40], flower: [28, 41] };
+      const n = !seed ? 'soil' : stage <= 0 ? 'seed' : stage === 1 ? 'sprout' : stage === 2 ? 'leaf' : seed, [w, h] = GM[n], k = 1.8;
+      return `<svg viewBox="0 0 80 80"><image href="img/garden/${n}.webp?v=${VERSION.slice(1)}" x="${(40 - w * k / 2).toFixed(1)}" y="${(76 - h * k).toFixed(1)}" width="${(w * k).toFixed(1)}" height="${(h * k).toFixed(1)}"/></svg>`;
+    }
     const soil = `<ellipse cx="40" cy="66" rx="34" ry="10" fill="#B98A6A"/><ellipse cx="40" cy="63" rx="30" ry="7" fill="#C99A78"/>`;
     if (!seed) return `<svg viewBox="0 0 80 80">${soil}<g fill="#A37656"><circle cx="30" cy="63" r="1.6"/><circle cx="48" cy="62" r="1.6"/></g></svg>`;
     const leaf = (x, y, r, s = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0 C-6 -10 -2 -20 0 -22 C2 -20 6 -10 0 0Z" fill="#7FCF95" stroke="#4FAA6C" stroke-width="1.6"/>`;
@@ -4231,7 +4237,7 @@
   function renderOut() {
     if (OUT.type === 'sew') {
       if ($('stage-bg').dataset.place !== 'sew-' + OUT.id) {
-        $('stage-bg').innerHTML = Scene.sewroom() + `<div id="sew-piece"><div class="cloth" style="background:${SEW_COLOR[OUT.id]}"></div><div class="garm">${Art.wearIcon(OUT.id, S.kind)}</div></div>`;
+        $('stage-bg').innerHTML = Scene.sewroom() + `<div id="sew-piece"${(S.kind === 'dragon' && Art.pixelOn) ? ' data-px="1"' : ''}><div class="cloth" style="background:${SEW_COLOR[OUT.id]}"></div><div class="garm">${Art.wearIcon(OUT.id, S.kind)}</div></div>`;
         $('stage-bg').dataset.place = 'sew-' + OUT.id;
       }
       placeCookFx(); const fx = $('cook-fx'), pc = $('sew-piece');
