@@ -202,7 +202,8 @@ const Art = (() => {
     return `<g class="ink">${P.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${i * 47})"><path d="M0 -6 q3 -3 5 0 q4 -1 3 3 q4 2 0 4 q1 4 -3 3 q-2 4 -5 1 q-4 1 -3 -3 q-4 -2 0 -4 q-1 -4 3 -4z" fill="#2C2638" opacity=".86"/><circle cx="8" cy="-6" r="1.4" fill="#2C2638" opacity=".8"/><circle cx="-7" cy="6" r="1" fill="#2C2638" opacity=".8"/><ellipse cx="-1.5" cy="-2.5" rx="1.6" ry="1" fill="#fff" opacity=".35"/></g>`).join('')}</g>`;
   }
   // 6단계부터 생기는 특성 무늬: 많이 맞힌 영역에 따라 (수와 연산=별, 도형=세모·네모·동그라미, 규칙과 자료=막대)
-  const TRAIT_AT = { cloud: [[-24, 14, -12], [26, 16, 14], [-6, 25, 0], [10, 23, 8], [-28, -2, -18], [29, 2, 18]], bunny: [[-8, 32, -10], [8, 27, 12], [1, 37, 0], [-19, 9, -15], [19, 9, 15], [-6, 22, 8]] };
+  const TRAIT_AT = { cloud: [[-24, 14, -12], [26, 16, 14], [-6, 25, 0], [10, 23, 8], [-28, -2, -18], [29, 2, 18]], bunny: [[-8, 32, -10], [8, 27, 12], [1, 37, 0], [-19, 9, -15], [19, 9, 15], [-6, 22, 8]],
+    dragonpix: [[-16, 36, -10], [14, 38, 10], [27, 32, 16], [-21, 26, -18], [20, 24, 18], [0, 33, 0]] }; // 도트 용: 얼굴을 피해 몸·꼬리 쪽에
   function traitDeco(kind, trait) {
     if (!trait) return '';
     const P = TRAIT_AT[kind] || TRAIT_AT.bunny, C = ['#FFC24E', '#F28DB2', '#8FD3C0', '#9CC8FF', '#C9B8FF', '#FFB27A'];
@@ -388,7 +389,7 @@ const Art = (() => {
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
     const bodyHead = pix ? `${ws('back')}${pixelBody(kind, stage, mood, L.tint)}${ws('body')}` : `${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}`;
-    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 
