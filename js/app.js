@@ -1375,7 +1375,7 @@
     const room = $('room'), main = (S.roomId || 'main') === 'main';
     let sw = $('lightsw'); if (!sw) { sw = document.createElement('button'); sw.id = 'lightsw'; sw.className = 'lightsw'; room.appendChild(sw); sw.onclick = (e) => { e.stopPropagation(); toggleLight(); }; }
     let dk = $('darkness'); if (!dk) { dk = document.createElement('div'); dk.id = 'darkness'; dk.className = 'darkness'; room.insertBefore(dk, $('walker')); }
-    const on = S.light !== false; sw.innerHTML = SWITCH(on); sw.setAttribute('aria-label', on ? '불 끄기' : '불 켜기'); sw.style.display = main ? '' : 'none';
+    const on = S.light !== false; sw.innerHTML = (S.kind === 'dragon' && Art.pixelOn) ? `<svg viewBox="0 0 36 54" aria-hidden="true"><image href="img/room/kit/sw_${on ? 'on' : 'off'}.webp?v=${VERSION.slice(1)}" width="36" height="54"/></svg>` : SWITCH(on); sw.setAttribute('aria-label', on ? '불 끄기' : '불 켜기'); sw.style.display = main ? '' : 'none';
     const b = roomBox(482, 236, 516, 290); Object.assign(sw.style, { left: (b.left + b.width / 2) + 'px', top: (b.top + b.height / 2) + 'px' });
     room.classList.toggle('lights-off', !on && main);
     if (!on && main) {

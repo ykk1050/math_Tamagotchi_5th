@@ -121,7 +121,7 @@ const Scene = (() => {
   }
   function itemSVG(id, x, y) {
     if (pixK(CUR_KIND)) {
-      if (id === 'rug') return `<g data-it="rug">${pimg('kit/rug_item', x - 250, y - 90, 500, 117)}</g>`;
+      if (id === 'rug') return `<g data-it="rug">${pimg('kit/rug_item', x - 250, y - 94.5, 500, 120.5)}</g>`;
       if (PXI.indexOf(id) >= 0) {
         const s = scaleOf(id), W = 64 * s;
         // 바닥 소품은 발밑에 그림자, 벽 소품은 오른쪽 아래로 옅은 그림자
@@ -156,9 +156,9 @@ const Scene = (() => {
       return `
       <defs><pattern id="pw-${wl}" width="24" height="24" patternUnits="userSpaceOnUse"><image href="img/room/kit/wall_${wl}.webp?v=${V}" width="24" height="24"/></pattern>
       <pattern id="pf-${fl}" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/kit/floor_${fl}.webp?v=${V}" width="48" height="36"/></pattern>
-      <clipPath id="wclip"><rect x="570" y="85" width="213" height="168"/></clipPath></defs>
+      <clipPath id="wclip"><rect x="609" y="131" width="134" height="111"/></clipPath></defs>
       <rect width="1000" height="430" fill="url(#pw-${wl})"/>
-      <rect y="408" width="1000" height="21" fill="#FFFFFF"/><rect y="429" width="1000" height="3" fill="#E9CDB8"/>
+      <rect y="406" width="1000" height="4" fill="#FFFFFF"/><rect y="410" width="1000" height="14" fill="#FFF4EA"/><rect y="424" width="1000" height="5" fill="#EBCDB8"/><rect y="429" width="1000" height="3" fill="#B07A68" opacity=".55"/>
       <rect y="432" width="1000" height="208" fill="url(#pf-${fl})"/>
       <g shape-rendering="crispEdges">
         <rect y="360" width="1000" height="16" fill="#B07A68" opacity=".05"/><rect y="376" width="1000" height="16" fill="#B07A68" opacity=".07"/><rect y="392" width="1000" height="16" fill="#B07A68" opacity=".10"/>
@@ -170,13 +170,11 @@ const Scene = (() => {
         <polygon points="612,452 770,452 882,586 724,586" fill="${night ? '#B4C4FF' : '#FFF6D0'}" opacity="${night ? .12 : .24}"/>
         <polygon points="676,440 688,440 822,600 810,600" fill="#B07A68" opacity=".16"/>
       </g>
-      ${pimg('kit/window_' + (night ? 'night' : 'day'), 541, 64, 270, 210)}
-      <g shape-rendering="crispEdges"><rect x="545" y="276" width="262" height="6" fill="#7A4A3A" opacity=".10"/><rect x="549" y="282" width="254" height="6" fill="#7A4A3A" opacity=".05"/></g>
-      <g clip-path="url(#wclip)">${weatherIn(565, 80, 223, 178)}</g>
-      <g shape-rendering="crispEdges"><rect x="214" y="226" width="232" height="7" fill="#7A4A3A" opacity=".10"/><rect x="218" y="233" width="224" height="6" fill="#7A4A3A" opacity=".05"/></g>
-      ${pimg('kit/shelf', 210, 151, 240, 75)}
-      ${place.lamp ? '' : `<circle cx="380" cy="190" r="14" fill="#FFE59A" opacity=".8"/>`}
-      ${rugs.length ? '' : pimg('kit/rug_default', 270, 502, 500, 117)}
+      ${pimg('kit/window_' + (night ? 'night' : 'day'), 550, 78.9, 252, 209.1)}
+      <g shape-rendering="crispEdges"><rect x="548" y="289" width="256" height="6" fill="#7A4A3A" opacity=".10"/><rect x="552" y="295" width="248" height="6" fill="#7A4A3A" opacity=".05"/></g>
+      <g clip-path="url(#wclip)">${weatherIn(605, 127, 142, 119)}</g>
+      ${pimg('kit/shelf', 245.8, 176.1, 178.5, 98.6)}
+      ${rugs.length ? '' : pimg('kit/rug_default', 270, 497.5, 500, 120.5)}
       ${rugs.map(draw).join('')}
       <g shape-rendering="crispEdges"><ellipse cx="282" cy="497" rx="124" ry="14" fill="#7A4A3A" opacity=".14"/><ellipse cx="282" cy="497" rx="94" ry="9" fill="#7A4A3A" opacity=".14"/></g>
       ${pimg('bed', 177, 340, 210, 157)}`;
@@ -390,7 +388,7 @@ const Scene = (() => {
   // 꾸미기 모드에서 끌 때 손가락을 따라다니는 가구 그림
   function itemAlone(id) {
     if (pixK(CUR_KIND)) {
-      if (id === 'rug') return svg('-250 -70 500 70', pimg('kit/rug_item', -250, -90, 500, 117), 'none');
+      if (id === 'rug') return svg('0 0 500 120.5', pimg('kit/rug_item', 0, 0, 500, 120.5), 'none');
       if (PXI.indexOf(id) >= 0) return svg('0 0 64 64', pimg('items/' + id, 0, 0, 64, 64), 'none');
     }
     if (id === 'rug') return svg('-250 -70 500 70', `<ellipse cx="0" cy="-32" rx="250" ry="58" fill="#FFC7D9" stroke="#E5679A" stroke-width="5"/><ellipse cx="0" cy="-32" rx="190" ry="40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="14 12"/>`, 'none');
