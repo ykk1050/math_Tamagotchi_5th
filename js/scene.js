@@ -409,7 +409,7 @@ const Scene = (() => {
   const pathNodes = (W, steps) => Array.from({ length: steps }, (_, i) => W * .17 + i * (W * .66 / (steps - 1)));
 
   // 공
-  const ball = () => svg('0 0 64 64', `<circle cx="32" cy="32" r="26" fill="#FFF4F8" stroke="#E5679A" stroke-width="3"/><path d="M8 30 q24 -14 48 0 M10 42 q22 12 44 0" fill="none" stroke="#8FE0C9" stroke-width="5"/><path d="M26 7 q-10 25 2 50" fill="none" stroke="#FFD36E" stroke-width="5"/><circle cx="22" cy="20" r="5" fill="#fff"/>`);
+  const ball = () => pixK(CUR_KIND) ? `<svg viewBox="0 0 64 64" aria-hidden="true"><image href="img/room/nest/ball.webp?v=${VERSION.slice(1)}" width="64" height="64"/></svg>` : svg('0 0 64 64', `<circle cx="32" cy="32" r="26" fill="#FFF4F8" stroke="#E5679A" stroke-width="3"/><path d="M8 30 q24 -14 48 0 M10 42 q22 12 44 0" fill="none" stroke="#8FE0C9" stroke-width="5"/><path d="M26 7 q-10 25 2 50" fill="none" stroke="#FFD36E" stroke-width="5"/><circle cx="22" cy="20" r="5" fill="#fff"/>`);
   // ---------- 산책 풍경: 세 겹(먼 하늘 · 중간 언덕·바다 · 가까운 길가)이 서로 다른 속도로 지나간다 ----------
   const WALK_F = { far: 1.25, mid: 1.9, near: 2.8 };
   function seeded(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

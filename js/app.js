@@ -795,7 +795,7 @@
     if ((S.roomId || 'main') !== 'main') { wk.style.left = '34%'; wk.style.bottom = ''; return; }
     const bb = roomBox(200, 380, 364, 505), rh = $('room').getBoundingClientRect().height; // 쿠션 침대 가운데, 매트리스 위
     wk.classList.add('fast', 'inbed'); wk.style.left = bb.cx + '%'; wk.style.bottom = (rh - bb.top - bb.height * .62) + 'px'; setTimeout(() => wk.classList.remove('fast'), 700);
-    const q = document.createElement('div'); q.className = 'bedquilt' + (S.covered ? ' on' : ''); q.innerHTML = QUILT.replace('<svg ', '<svg preserveAspectRatio="none" '); wk.appendChild(q);
+    const q = document.createElement('div'); q.className = 'bedquilt' + (S.covered ? ' on' : ''); q.innerHTML = quiltH().replace('<svg ', '<svg preserveAspectRatio="none" '); wk.appendChild(q);
     if (S.covered) { fitQuilt(q); setTimeout(() => fitQuilt(q), 760); return; }
     let drag = null;
     q.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; q.classList.add('held'); try { q.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); });
@@ -2845,7 +2845,7 @@
     }
     const lay = ph.L.map(l => {
       const s = l.k === 'pet' ? Art.draw(ph.pk, ph.st, l.m, ph.look) : l.k === 'v' ? (NB_ART[l.id] || '') : l.k === 'ball' ? Scene.ball()
-        : l.k === 'nb' ? NEST_BACK[ph.nest] || '' : l.k === 'nc' ? NEST_CANOPY : l.k === 'nf' ? NEST_FRONT[ph.nest] || '' : l.k === 'q' ? QUILT.replace('<svg ', '<svg preserveAspectRatio="none" ') : '';
+        : l.k === 'nb' ? nestB(ph.nest) : l.k === 'nc' ? canopyH() : l.k === 'nf' ? nestF(ph.nest) : l.k === 'q' ? quiltH().replace('<svg ', '<svg preserveAspectRatio="none" ') : '';
       if (!s) return '';
       const n = inBox(s, l.b);
       return l.f ? `<g transform="translate(${(2 * l.b[0] + l.b[2]).toFixed(1)} 0) scale(-1 1)">${n}</g>` : n;
@@ -3679,11 +3679,11 @@
   // 담요 덮기: 방 한쪽의 담요를 손가락으로 끌어다 알 위에 놓는다
   function blanketPlay() {
     eggBusy = true; poked(); const room = $('room'), E = eggBox();
-    const bl = document.createElement('div'); bl.className = 'dragprop blanket'; bl.innerHTML = EGG_BLANKET;
+    const bl = document.createElement('div'); bl.className = 'dragprop blanket'; bl.innerHTML = blanketH();
     const w = E.w * .9; Object.assign(bl.style, { width: w + 'px', height: w + 'px', left: Math.max(8, E.x - E.w * 1.7) + 'px', top: (E.y - w * .55) + 'px' });
     room.appendChild(bl); const hint = eggHint('담요를 끌어다 알 위에 덮어 주세요');
     let drag = null;
-    const end = (ok) => { hint.remove(); bl.remove(); eggBusy = false; if (ok) { const wk = $('walker'), prop = document.createElement('div'); prop.className = 'eggprop warm'; prop.innerHTML = EGG_BLANKET; wk.querySelectorAll('.eggprop').forEach(e => e.remove()); wk.appendChild(prop); setTimeout(() => prop.remove(), 4200); eggDone('warm'); } };
+    const end = (ok) => { hint.remove(); bl.remove(); eggBusy = false; if (ok) { const wk = $('walker'), prop = document.createElement('div'); prop.className = 'eggprop warm'; prop.innerHTML = blanketH(); wk.querySelectorAll('.eggprop').forEach(e => e.remove()); wk.appendChild(prop); setTimeout(() => prop.remove(), 4200); eggDone('warm'); } };
     bl.addEventListener('pointerdown', (e) => { const [x, y] = roomPt(e); drag = { dx: x - bl.offsetLeft, dy: y - bl.offsetTop }; bl.classList.add('held'); try { bl.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     bl.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = roomPt(e); bl.style.left = (x - drag.dx) + 'px'; bl.style.top = (y - drag.dy) + 'px'; });
     const up = () => { if (!drag) return; drag = null; bl.classList.remove('held'); const E2 = eggBox(), cx = bl.offsetLeft + bl.offsetWidth / 2, cy = bl.offsetTop + bl.offsetHeight / 2;
@@ -3772,8 +3772,8 @@
     const wk = $('walker'); wk.querySelectorAll('.nest').forEach(e => e.remove());
     if (S.stage > 2) return;
     const lv = S.nest || 0;
-    wk.insertAdjacentHTML('afterbegin', `<div class="nest nest-b n${lv}">${NEST_BACK[lv]}</div>` + (lv === 2 ? `<div class="nest nest-c">${NEST_CANOPY}</div>` : ''));
-    wk.insertAdjacentHTML('beforeend', `<div class="nest nest-f n${lv}">${NEST_FRONT[lv]}</div>`);
+    wk.insertAdjacentHTML('afterbegin', `<div class="nest nest-b n${lv}${pxp() ? ' px' : ''}">${nestB(lv)}</div>` + (lv === 2 ? `<div class="nest nest-c${pxp() ? ' px' : ''}">${canopyH()}</div>` : ''));
+    wk.insertAdjacentHTML('beforeend', `<div class="nest nest-f n${lv}${pxp() ? ' px' : ''}">${nestF(lv)}</div>`);
   }
   const NEST_BACK = [
     `<svg viewBox="0 0 200 90"><ellipse cx="100" cy="52" rx="84" ry="24" fill="#B98A57"/><ellipse cx="100" cy="50" rx="72" ry="17" fill="#8C6440"/>${[...Array(9)].map((_, i) => `<path d="M${30 + i * 17} ${40 + (i % 2) * 4} q8 -6 16 0" stroke="#D9AE7A" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join('')}</svg>`,
@@ -4022,7 +4022,7 @@
     $('act-hint').textContent = isNight() ? '이불을 끌어다 덮어 주세요. 이제 잘 시간이에요' : '이불을 끌어다 덮어 주세요';
     if (isNight()) $('act-room').classList.add('dark');
     actPet(level() === 'egg' ? 'idle' : 'sad');
-    const q = document.createElement('div'); q.className = 'quilt'; q.innerHTML = QUILT;
+    const q = document.createElement('div'); q.className = 'quilt'; q.innerHTML = quiltH();
     let sx = 0, sy = 0, on = false;
     q.addEventListener('pointerdown', (e) => { on = true; sx = e.clientX; sy = e.clientY; q.classList.add('drag'); try { q.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     q.addEventListener('pointermove', (e) => { if (on) q.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.15)`; });
@@ -4037,7 +4037,7 @@
     function cover() {
       q.remove(); Snd.heart();
       const p = $('act-pet').getBoundingClientRect(), fr = field.getBoundingClientRect();
-      const on2 = document.createElement('div'); on2.className = 'quilt-on'; on2.innerHTML = QUILT;
+      const on2 = document.createElement('div'); on2.className = 'quilt-on'; on2.innerHTML = quiltH();
       Object.assign(on2.style, { left: (p.left - fr.left + p.width * .08) + 'px', top: (p.top - fr.top + p.height * .7) + 'px', width: (p.width * .84) + 'px' });
       field.appendChild(on2); actClean.push(() => on2.remove());
       $('act-room').classList.add('dark'); actPet('sleep'); Snd.lullaby(); $('act-hint').textContent = '쉿, 새근새근…';
@@ -4275,13 +4275,23 @@
   }
   function drawOutPet(mood) {
     if (mood && mood !== 'idle') emoLock.out = Date.now(); const p = $('opet'); const pram = S.stage <= 2 && OUT && OUT.type === 'walk';
-    p.innerHTML = pram ? `<div class="pram-b">${PRAM_BACK}</div><div class="pram-egg">${Art.draw(S.kind, S.stage, mood, showAcc())}</div><div class="pram-f">${PRAM_FRONT}</div>` : Art.draw(S.kind, S.stage, mood, showAcc());
+    p.innerHTML = pram ? `<div class="pram-b">${pramB()}</div><div class="pram-egg">${Art.draw(S.kind, S.stage, mood, showAcc())}</div><div class="pram-f">${pramF()}</div>` : Art.draw(S.kind, S.stage, mood, showAcc());
     p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram);
   }
   // 알 산책용 유모차 (바퀴는 걸을 때 굴러간다)
   const PRAM_BACK = '<svg viewBox="0 0 160 156"><path d="M24 86 Q22 28 84 22 L100 26 Q66 44 58 86Z" fill="#9C86D8"/><path d="M128 84 L146 44 L156 44" stroke="#8C99AB" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // 앞 겹: 덮개(알 위쪽을 감싼다) + 바구니
   const PRAM_FRONT = '<svg viewBox="0 0 160 156"><path d="M18 88 Q14 20 82 16 Q94 16 102 22 Q66 40 58 88Z" fill="#C9B8FF" stroke="#8F7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M28 84 Q26 36 76 22 M42 86 Q42 46 90 20" stroke="#B39AF0" stroke-width="2.2" fill="none"/><path d="M102 22 Q66 40 58 88" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7"/><path d="M22 84 H138 Q136 120 100 124 H60 Q24 120 22 84Z" fill="#FFC7D9" stroke="#E5679A" stroke-width="3"/><path d="M28 94 H132" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><path d="M80 104 c-5 -5 -9 -1 -5 3 l5 5 5 -5 c4 -4 0 -8 -5 -3z" fill="#fff"/><path d="M48 124 L44 132 M112 124 L116 132" stroke="#8C99AB" stroke-width="4" stroke-linecap="round"/>' + [44, 116].map(x => `<g class="wheel" style="transform-origin:${x}px 140px"><circle cx="${x}" cy="140" r="13" fill="#fff" stroke="#6E7A8C" stroke-width="4"/><path d="M${x - 9} 140 H${x + 9} M${x} 131 V149" stroke="#AEB9C8" stroke-width="2.4"/><circle cx="${x}" cy="140" r="3" fill="#6E7A8C"/></g>`).join('') + '</svg>';
+  // 도트 소품(알 둥지·유모차·담요·이불): 용 + 도트가 켜져 있을 때만 그림 파일로 바꾼다
+  const pxp = () => S.kind === 'dragon' && !!Art.pixelOn;
+  const pxImg = (n, vb, x, y, w, h, clip) => `<svg viewBox="${vb}" aria-hidden="true">${clip ? `<clipPath id="pc-${n}"><path d="${clip}"/></clipPath>` : ''}<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"${clip ? ` clip-path="url(#pc-${n})"` : ''}/></svg>`;
+  const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90) : (NEST_BACK[lv] || '');
+  const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90, 'M0 46H200V90H0Z') : (NEST_FRONT[lv] || '');
+  const canopyH = () => pxp() ? pxImg('canopy', '0 0 200 150', 0, 0, 200, 150) : NEST_CANOPY;
+  const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 28, 80, 104, 68) : EGG_BLANKET;
+  const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
+  const pramB = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138) : PRAM_BACK;
+  const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 0H70V92H160V156H0Z') : PRAM_FRONT;
   function placeOutPet(i, instant) {
     // 친구는 제자리에서 걷고, 풍경 세 겹이 서로 다른 속도로 뒤로 지나간다
     const p = Math.max(0, Math.min(1, i / (OUT.n - 1)));

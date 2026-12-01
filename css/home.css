@@ -1565,3 +1565,7 @@ body.lowfx .fq-spark{animation:none}
   .needs{gap:5px;left:10px;bottom:12px}.needs .nb{width:28px}
 }
 @media (max-width:380px){.needs .nb{width:22px}.need{padding:4px 6px 4px 4px}}
+
+/* 도트 소품 */
+.walker .nest.px{bottom:-3%}.walker .nest-f.px.n2{animation:none}.walker .nest-c.px{bottom:3%}
+.opet.pram .pram-b svg,.opet.pram .pram-f svg{image-rendering:auto}

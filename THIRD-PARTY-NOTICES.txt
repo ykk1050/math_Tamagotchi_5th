@@ -19,6 +19,7 @@
 - img/room/sew/{cushion,scissors,needle,spool0~4}.webp, img/room/attic/window_{day,night}.webp, img/garden/{soil,seed,sprout,leaf,berry,carrot,flower}.webp
   (img/room/sew/{wall,floor,mat,rail,card}.webp, img/room/attic/{roof_l,roof_r,post}.webp 는 프로그램으로 직접 그린 그림)
 - img/ui/*.webp (화면 아이콘 30가지: 상태, 행동·메뉴, 버튼, 작은 그림)
+- img/room/nest/*.webp (알 둥지 3단계, 지붕, 유모차, 담요, 이불, 공)
   도구: PixelLab (https://www.pixellab.ai), AI 도트 그림 생성 서비스
   이용: PixelLab 이용약관(https://www.pixellab.ai/termsofservice)에 따라 만든 그림의 권리는
   이용자에게 있으며 게임 등 프로젝트에 쓸 수 있습니다(생성물로 AI 모델을 학습시키는 것은 제외).
