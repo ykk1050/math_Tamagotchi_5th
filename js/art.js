@@ -1,5 +1,26 @@
 // 캐릭터 그림: 모두 SVG 코드로 직접 그림 (코드로 직접 만듦)
 const Art = (() => {
+  // ---------- 도트 용 (PixelLab AI로 만든 그림, 실험) ----------
+  // 끄기: 주소 끝에 ?nopix=1 을 붙이거나 PIXEL_ON을 false로 바꾸면 예전 SVG 용이 나온다.
+  // 도트 그림이 있는 단계만 그림으로 나오고, 없는 단계는 예전 SVG 용을 쓴다.
+  const PIXEL_ON = !/[?&]nopix\b/.test(typeof location !== 'undefined' ? location.search : '');
+  const PIX = {
+    dragon: {
+      stages: [6],
+      moods: ['idle', 'happy', 'sad', 'cry', 'pout', 'chomp', 'chew', 'sip', 'dizzy', 'sleepy', 'full', 'smug', 'wide', 'tickle', 'sleep'],
+      k: .7, cx: 64, cy: 50, // 그림 한 칸의 크기, 머리 중심(그림 안 좌표)
+      hue: { base: 0, mint: 110, lav: 235, berry: -45 } // 물감 색은 색상만 돌려서 흉내낸다
+    }
+  };
+  const PIX_SEEN = {};
+  const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && PIX[kind].stages.indexOf(stage) >= 0;
+  function pixelBody(kind, stage, mood, tint) {
+    const P = PIX[kind], m = P.moods.indexOf(mood) >= 0 ? mood : 'idle', w = 128 * P.k;
+    const key = kind + stage;
+    if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; P.moods.forEach(n => { const i = new Image(); i.src = `img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`; }); } // 표정 그림을 미리 받아 둔다
+    const h = P.hue[tint] || 0;
+    return `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${-P.cx * P.k}" y="${-P.cy * P.k}" width="${w}" height="${w}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
+  }
   // 그라데이션은 문서에 한 번만 넣고 모든 그림이 같이 쓴다
   function installDefs() {
     if (document.getElementById('cn-defs')) return;
@@ -364,7 +385,10 @@ const Art = (() => {
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
     const ws = (ly) => wearSVG(kind, L.wear, ly, L.col);
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
-    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}${stage >= 6 ? traitDeco(kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const pix = pixOn(kind, stage);
+    if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
+    const bodyHead = pix ? `${ws('back')}${pixelBody(kind, stage, mood, L.tint)}${ws('body')}` : `${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}`;
+    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 
