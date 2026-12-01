@@ -18,7 +18,9 @@ const Scene = (() => {
     pancake: `<ellipse cx="32" cy="48" rx="24" ry="7" fill="#F2C27B" stroke="#C98A3D" stroke-width="2"/><ellipse cx="32" cy="40" rx="23" ry="7" fill="#F7CF8C" stroke="#C98A3D" stroke-width="2"/><ellipse cx="32" cy="32" rx="22" ry="7" fill="#F9D99B" stroke="#C98A3D" stroke-width="2"/><path d="M18 30 q14 -8 28 0 q-2 6 -6 4 q-2 8 -4 0 q-8 4 -12 0 q-4 4 -6 -4z" fill="#FFB938" opacity=".9"/><rect x="28" y="22" width="8" height="5" rx="1.5" fill="#FFF6D6"/>`
   };
   FOOD.bdcake = `<ellipse cx="32" cy="56" rx="26" ry="5" fill="#000" opacity=".08"/><path d="M10 38 h44 v14 q-22 7 -44 0z" fill="#FFF4E8" stroke="#E8A6BF" stroke-width="2.2"/><ellipse cx="32" cy="38" rx="22" ry="6" fill="#FFC7D9" stroke="#E8A6BF" stroke-width="2.2"/><path d="M15 28 h34 v10 q-17 6 -34 0z" fill="#FFF4E8" stroke="#E8A6BF" stroke-width="2.2"/><ellipse cx="32" cy="28" rx="17" ry="5" fill="#FFD9E6" stroke="#E8A6BF" stroke-width="2"/><path d="M10 44 q5 4 11 0 q5 4 11 0 q5 4 11 0 q5 4 11 0" fill="none" stroke="#FFC7D9" stroke-width="3" stroke-linecap="round"/>${[[22, 27], [32, 25], [42, 27]].map(([x, y]) => `<rect x="${x - 1.6}" y="${y - 12}" width="3.2" height="12" rx="1.4" fill="${x === 32 ? '#9EC2F2' : '#FFD36E'}"/><path d="M${x} ${y - 19} q3 4 0 6 q-3 -2 0 -6z" fill="#FF9F43"/>`).join('')}<circle cx="18" cy="37" r="2.6" fill="#E5486F"/><circle cx="46" cy="37" r="2.6" fill="#E5486F"/><circle cx="32" cy="40" r="2.6" fill="#E5486F"/>`;
-  const food = (id) => svg('0 0 64 64', FOOD[id] || '');
+  // 도트 음식(그림 7가지): 용일 때만
+  const PXF = ['milk', 'cake', 'cotton', 'cookie', 'pudding', 'pancake', 'bdcake'];
+  const food = (id) => (pixK(CUR_KIND) && PXF.indexOf(id) >= 0) ? svg('0 0 64 64', `<image href="img/food/${id}.webp?v=${VERSION.slice(1)}" x="2" y="2" width="60" height="60" preserveAspectRatio="xMidYMid meet"/>`) : svg('0 0 64 64', FOOD[id] || '');
 
   // ---------- 아이템 ----------
   const DECOR = {
@@ -496,5 +498,5 @@ const Scene = (() => {
   }
   // 게임에서 그림을 더하는 장식 (손님이 주는 사진 액자 등)
   function addDecor(id, inner, layer, scale) { DECOR[id] = inner; if (layer) LAYER[id] = layer; if (scale) SCALE[id] = scale; }
-  return { addDecor, kcol, food, item, need, room, kitchen, path, pathNodes, ball, itemBox, itemAlone, clampPos, walkScene, WALK_F, sewroom, layerOf, DEF_POS, WALLS, FLOORS, swatch };
+  return { pixOn: () => pixK(CUR_KIND), addDecor, kcol, food, item, need, room, kitchen, path, pathNodes, ball, itemBox, itemAlone, clampPos, walkScene, WALK_F, sewroom, layerOf, DEF_POS, WALLS, FLOORS, swatch };
 })();

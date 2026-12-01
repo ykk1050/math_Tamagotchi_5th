@@ -21,7 +21,12 @@ const CookFX = (() => {
     pancake: `<ellipse cx="32" cy="34" rx="20" ry="7" fill="#F9D99B" stroke="#C98A3D" stroke-width="2.4"/><ellipse cx="28" cy="32" rx="6" ry="2" fill="#FFF0C9"/>`,
     oven: `<rect x="6" y="8" width="52" height="50" rx="8" fill="#FFF4F7" stroke="#E5679A" stroke-width="2.6"/><rect x="12" y="20" width="40" height="30" rx="5" fill="#5A4A70"/><rect class="glow" x="14" y="22" width="36" height="26" rx="4" fill="#FFB25A"/><circle cx="16" cy="14" r="2.4" fill="#E5679A"/><circle cx="24" cy="14" r="2.4" fill="#F7A0C1"/><path d="M36 14 h16" stroke="#F3D3E2" stroke-width="3" stroke-linecap="round"/>`
   };
-  const ing = (id) => S('0 0 64 64', ING[id] || '');
+  // 도트 재료·도구(용일 때만): 이름이 겹치는 우유·팬케이크는 그림 이름을 바꿔 둠
+  const PX = () => typeof Scene !== 'undefined' && !!Scene.pixOn && Scene.pixOn();
+  const PXN = { berry: 'berry', carrot: 'carrot', egg: 'egg', butter: 'butter', stick: 'stick', cream: 'cream', milk: 'milkc', honey: 'honey', flour: 'flour', sugar: 'sugar', whisk: 'whisk', masher: 'masher', shaker: 'shaker', pan: 'pan', pancake: 'pancake1', oven: 'oven' };
+  const pimg = (n, x = 2, y = 2, w = 60, h = 60, par = 'xMidYMid meet') => `<image href="img/food/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"/>`;
+  const ingIn = (id) => (PX() && PXN[id]) ? pimg(PXN[id]) : (ING[id] || '');
+  const ing = (id) => S('0 0 64 64', ingIn(id));
   const COLORS = { berry: '#F2678F', carrot: '#FFA05A', egg: '#FFE38A', butter: '#FFD866', milk: '#FFFFFF', honey: '#FFC54D', flour: '#FFF1DE', sugar: '#FFFFFF', cream: '#FFFFFF' };
 
   // 반으로 갈라진 달걀 껍데기 (가운데 지그재그)
@@ -69,9 +74,9 @@ const CookFX = (() => {
       setTimeout(() => host.appendChild(el('tok t2', '톡!')), 640);
       setTimeout(() => {
         egg.remove();
-        host.appendChild(el('ing shell sl', S('0 0 64 64', SHELL_L)));
-        host.appendChild(el('ing shell sr', S('0 0 64 64', SHELL_R)));
-        host.appendChild(el('yolk', S('0 0 64 64', '<ellipse cx="32" cy="34" rx="22" ry="16" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="11" fill="#FFC23D" stroke="#F0A51E" stroke-width="2"/><circle cx="28" cy="28" r="3" fill="#FFE59A"/>')));
+        host.appendChild(el('ing shell sl', S('0 0 64 64', PX() ? pimg('shell_l', 0, 0, 64, 64) : SHELL_L)));
+        host.appendChild(el('ing shell sr', S('0 0 64 64', PX() ? pimg('shell_r', 0, 0, 64, 64) : SHELL_R)));
+        host.appendChild(el('yolk', S('0 0 64 64', PX() ? pimg('yolk', 0, 0, 64, 64) : '<ellipse cx="32" cy="34" rx="22" ry="16" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="11" fill="#FFC23D" stroke="#F0A51E" stroke-width="2"/><circle cx="28" cy="28" r="3" fill="#FFE59A"/>')));
       }, 820);
       setTimeout(() => splash(host, '#FFD866', 5), 1300);
     } else if (action === 'pour') {
@@ -86,22 +91,22 @@ const CookFX = (() => {
       [350, 750, 1150].forEach(t => setTimeout(() => splash(host, color, 4), t));
     } else if (action === 'steam') {
       // 대나무 찜기가 그릇 위로 내려앉고 → 뚜껑이 들썩이며 김이 모락모락 → 뚜껑이 열린다
-      host.appendChild(el('steamer', S('0 0 120 110', STEAMER)));
-      const lid = el('steamlid', S('0 0 120 50', LID)); host.appendChild(lid);
+      host.appendChild(el('steamer', S('0 0 120 110', PX() ? pimg('steamer', 0, 0, 120, 110, 'xMidYMax meet') : STEAMER)));
+      const lid = el('steamlid', S('0 0 120 50', PX() ? pimg('lid', 4, 0, 112, 50, 'xMidYMax meet') : LID)); host.appendChild(lid);
       for (let i = 0; i < 7; i++) host.appendChild(el('steamwisp', S('0 0 20 60', '<path d="M10 58 c-8 -10 8 -18 0 -28 c-8 -10 8 -18 0 -28" fill="none" stroke="#C9C2E6" stroke-width="9" stroke-linecap="round" opacity=".55"/><path d="M10 58 c-8 -10 8 -18 0 -28 c-8 -10 8 -18 0 -28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'), `left:${18 + i * 10}%;animation-delay:${.7 + (i % 4) * .28}s`));
       setTimeout(() => host.appendChild(el('tok', '보글보글~', 'left:68%;top:4%')), 900);
       setTimeout(() => host.appendChild(el('tok t2', '모락모락', 'left:-6%;top:10%')), 1500);
     } else if (action === 'bake') {
       // 오븐이 내려오고 → 그릇째 오븐 안으로 → 문이 닫히고 노릇노릇 → 띵! → 문이 열리고 그릇이 나온다
       const g = bg.querySelector('.bowlg');
-      host.appendChild(el('oven2', S('0 0 120 100', OVEN)));
+      host.appendChild(el('oven2', S('0 0 120 100', PX() ? pimg('oven', 0, 0, 120, 100, 'xMidYMid meet') : OVEN)));
       if (g) {
         // 진짜 그릇과 똑같은 자리에 겹치는 복사본(cook-fx 상자 = 부엌 그림의 270~450, 115~316 영역)
         const fb = el('fakebowl', `<svg viewBox="270.24 115.48 179.52 200.64" preserveAspectRatio="none" aria-hidden="true">${g.outerHTML.replace(/ id="[^"]*"/g, '')}</svg>`);
         host.appendChild(fb); bg.classList.add('bowl-away');
         setTimeout(() => bg.classList.remove('bowl-away'), T - 40);
       }
-      host.appendChild(el('ovendoor', S('0 0 84 56', OVEN_DOOR)));
+      host.appendChild(el('ovendoor', S('0 0 84 56', PX() ? pimg('oven_door', 0, 0, 84, 56, 'none') + '<rect class="glow" x="10.5" y="12.5" width="63" height="34" rx="3" fill="#FFB25A" opacity=".85"/>' : OVEN_DOOR)));
       setTimeout(() => host.appendChild(el('tok', '지글지글~', 'left:62%;top:-4%')), 1700);
       host.appendChild(el('ding', '띵!'));
     } else if (action === 'shake') {
@@ -111,7 +116,7 @@ const CookFX = (() => {
     } else if (action === 'sprinkle') {
       // 병을 그릇 바로 위에 거꾸로 들고 흔든다. 흔들어 내려올 때마다 뚜껑 구멍에서 가루가 그릇으로 떨어진다
       const H = host.clientHeight || 200, W = host.clientWidth || 180, sw = W * .3;
-      const tool = el('shaking-tool', `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(180 32 32)">${ING.shaker}</g></svg>`, `width:${sw}px;height:${sw}px;left:${W / 2 - sw / 2}px;top:${H * .04}px`);
+      const tool = el('shaking-tool', `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(180 32 32)">${ingIn('shaker')}</g></svg>`, `width:${sw}px;height:${sw}px;left:${W / 2 - sw / 2}px;top:${H * .04}px`);
       host.appendChild(tool);
       const hy = H * .04 + sw * .76 + 7, fall = H * .8 - hy; // 구멍 높이 → 그릇 테두리까지
       const cols = ['#F7A0C1', '#8FE0C9', '#FFD36E', '#B9A7F5'];
