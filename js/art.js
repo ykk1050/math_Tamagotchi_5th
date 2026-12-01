@@ -4,22 +4,33 @@ const Art = (() => {
   // 끄기: 주소 끝에 ?nopix=1 을 붙이거나 PIXEL_ON을 false로 바꾸면 예전 SVG 용이 나온다.
   // 도트 그림이 있는 단계만 그림으로 나오고, 없는 단계는 예전 SVG 용을 쓴다.
   const PIXEL_ON = !/[?&]nopix\b/.test(typeof location !== 'undefined' ? location.search : '');
+  const MOODS15 = ['idle', 'happy', 'sad', 'cry', 'pout', 'chomp', 'chew', 'sip', 'dizzy', 'sleepy', 'full', 'smug', 'wide', 'tickle', 'sleep'];
   const PIX = {
     dragon: {
-      stages: [6],
-      moods: ['idle', 'happy', 'sad', 'cry', 'pout', 'chomp', 'chew', 'sip', 'dizzy', 'sleepy', 'full', 'smug', 'wide', 'tickle', 'sleep'],
-      k: .7, cx: 64, cy: 50, // 그림 한 칸의 크기, 머리 중심(그림 안 좌표)
+      // 단계: [그림 왼쪽 x, 위쪽 y, 가로 길이(그림 칸 안 좌표), 있는 표정들]. 단계가 자라면 게임이 frame()으로 키운다.
+      stages: {
+        1: [-74.2, -69.7, 147.3, ['idle']],
+        2: [-69.9, -68.0, 138.8, ['idle', 'happy', 'sad', 'cry', 'pout', 'sleepy', 'sleep', 'smug', 'wide', 'tickle']],
+        3: [-46.5, -35, 89.6, MOODS15],
+        4: [-44.4, -35, 89.6, MOODS15],
+        5: [-45.1, -35, 89.6, MOODS15],
+        6: [-44.8, -35, 89.6, MOODS15],
+        7: [-45.2, -35, 89.6, MOODS15],
+        8: [-46.4, -35, 89.6, MOODS15],
+        9: [-49, -35, 89.6, MOODS15],
+        10: [-49.4, -35, 89.6, MOODS15]
+      },
       hue: { base: 0, mint: 110, lav: 235, berry: -45 } // 물감 색은 색상만 돌려서 흉내낸다
     }
   };
   const PIX_SEEN = {};
-  const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && PIX[kind].stages.indexOf(stage) >= 0;
+  const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && !!PIX[kind].stages[stage];
   function pixelBody(kind, stage, mood, tint) {
-    const P = PIX[kind], m = P.moods.indexOf(mood) >= 0 ? mood : 'idle', w = 128 * P.k;
+    const P = PIX[kind], S = P.stages[stage], m = S[3].indexOf(mood) >= 0 ? mood : 'idle';
     const key = kind + stage;
-    if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; P.moods.forEach(n => { const i = new Image(); i.src = `img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`; }); } // 표정 그림을 미리 받아 둔다
+    if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; S[3].forEach(n => { const i = new Image(); i.src = `img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`; }); } // 표정 그림을 미리 받아 둔다
     const h = P.hue[tint] || 0;
-    return `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${-P.cx * P.k}" y="${-P.cy * P.k}" width="${w}" height="${w}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
+    return `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
   }
   // 그라데이션은 문서에 한 번만 넣고 모든 그림이 같이 쓴다
   function installDefs() {
@@ -369,7 +380,7 @@ const Art = (() => {
 
   function bunny(stage, mood = 'idle', look = null, kind = 'bunny') {
     const K = PARTS[kind];
-    if (stage <= 2) return wrap(K ? eggP(kind, stage, mood) : eggB(stage, mood));
+    if (stage <= 2) return wrap(pixOn(kind, stage) ? `<g class="anim-egg">${pixelBody(kind, stage, mood, 'base')}</g>` : K ? eggP(kind, stage, mood) : eggB(stage, mood));
     const L = normLook(look); setTint(kind, L.tint);
     const s = [0, 0, 0, 1.05, 1.16, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44][stage] || 1.2;
     const ty = 60 - 44 * s;

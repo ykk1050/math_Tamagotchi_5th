@@ -321,7 +321,7 @@ body.night .sheet .btn.ghost{color:var(--ink-2)}
 .title-eggs > div:nth-child(4){animation:bob 3.2s ease-in-out infinite;animation-delay:-2.4s}
 .title-eggs > div:nth-child(5){animation:bob 3.2s ease-in-out infinite;animation-delay:-1.2s}
 .title-eggs svg{width:124px;height:140px}
-.egg-card[data-kind=puppy].sel{border-color:#D9984F}.egg-card[data-kind=dragon].sel{border-color:#4F86C9}.egg-card[data-kind=kitty].sel{border-color:#4FAE88}
+.egg-card[data-kind=puppy].sel{border-color:#D9984F}.egg-card[data-kind=dragon].sel{border-color:#E5875D}.egg-card[data-kind=kitty].sel{border-color:#4FAE88}
 @media (max-width:900px){.egg-cards{display:flex;flex-wrap:wrap;justify-content:center;width:min(100%,640px)}.egg-card{width:calc(50% - 8px)}}
 @media (max-height:760px) and (min-width:901px){.egg-art{height:130px}.egg-card{padding:10px 10px 14px}.choose-wrap .h2{margin-bottom:2px}}
 @media (max-width:560px){.egg-cards{gap:10px;margin:4px 0 14px}.egg-art{height:104px}.egg-desc{font-size:12px}.egg-name{font-size:17px}.title-eggs svg{width:72px;height:84px}.title-eggs{gap:6px;height:90px}}
