@@ -591,5 +591,5 @@ const Art = (() => {
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return { s, ty: 50 - 30 * s };
   }
   const KINDS = ['cloud', 'bunny', 'puppy', 'kitty', 'dragon'];
-  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS };
+  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON };
 })();

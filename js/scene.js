@@ -1,6 +1,12 @@
 // 배경과 물건 그림: 친구의 방, 부엌, 산책길, 음식, 아이템 (모두 SVG 코드로 직접 그림)
 const Scene = (() => {
   const svg = (vb, inner, par = 'xMidYMid meet') => `<svg viewBox="${vb}" preserveAspectRatio="${par}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+  // ---------- 도트 용 방 (PixelLab AI로 만든 소품·침대 + 코드로 그린 벽·바닥·창문, 실험) ----------
+  // 용일 때만 그림 파일을 쓴다. 끄기: 주소에 ?nopix=1 (Art.pixelOn 이 꺼짐). 다락방은 아직 예전 SVG.
+  let CUR_KIND = null;
+  const PXI = ['shell', 'plant', 'lamp', 'cushion', 'frame', 'chair', 'table', 'teddy', 'books', 'cactus', 'heart', 'mobile', 'partyballoon', 'lights', 'piano', 'vase', 'toybox', 'mirror', 'feather', 'bubbles', 'blocks', 'plane', 'yarn'];
+  const pixK = (kind) => kind === 'dragon' && !!Art.pixelOn;
+  const pimg = (path, x, y, w, h) => `<image href="img/room/${path}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
   // ---------- 음식 ----------
   const FOOD = {
@@ -24,6 +30,7 @@ const Scene = (() => {
     frame: `<rect x="10" y="10" width="44" height="40" rx="5" fill="#FFF4E0" stroke="#D9AE52" stroke-width="3"/><rect x="16" y="16" width="32" height="28" rx="3" fill="#DDEBFF"/><circle cx="26" cy="32" r="6" fill="#fff" stroke="#C9BDF3" stroke-width="1.6"/><circle cx="38" cy="32" r="6" fill="#fff" stroke="#EFA2C0" stroke-width="1.6"/><path d="M32 22 l1.6 3.4 3.6 .4 -2.7 2.4 .8 3.6 -3.3 -1.9 -3.3 1.9 .8 -3.6 -2.7 -2.4 3.6 -.4z" fill="#FFD36E"/>`
   };
   function item(id) {
+    if (pixK(CUR_KIND) && PXI.indexOf(id) >= 0) return svg('0 0 64 64', pimg('items/' + id, 0, 0, 64, 64));
     if (DECOR[id]) return svg('0 0 64 64', DECOR[id]);
     if (Art.WEAR && Art.WEAR[id]) return Art.wearIcon(id);
     if (Art.ACC[id]) { Art.installDefs(); return svg('-22 -22 44 44', `<g transform="scale(1.3)">${Art.ACC[id]()}</g>`); }
@@ -113,6 +120,10 @@ const Scene = (() => {
     const s = scaleOf(id) * 64; return [x - s / 2, y - s, x + s / 2, y];
   }
   function itemSVG(id, x, y) {
+    if (pixK(CUR_KIND)) {
+      if (id === 'rug') return `<g data-it="rug">${pimg('kit/rug_item', x - 250, y - 90, 500, 117)}</g>`;
+      if (PXI.indexOf(id) >= 0) { const s = scaleOf(id); return `<g data-it="${id}">${pimg('items/' + id, x - 32 * s, y - 64 * s, 64 * s, 64 * s)}</g>`; }
+    }
     if (id === 'rug') return `<g data-it="rug"><g transform="translate(${x} ${y - 32})"><ellipse rx="250" ry="58" fill="#FFC7D9" stroke="#E5679A" stroke-width="5"/><ellipse rx="190" ry="40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="14 12"/></g></g>`;
     const s = scaleOf(id); return `<g data-it="${id}"><g transform="translate(${x - 32 * s} ${y - 64 * s}) scale(${s})">${DECOR[id]}</g></g>`;
   }
@@ -121,6 +132,7 @@ const Scene = (() => {
   // o = { kind, place:{id:[x,y]}, night, weather, wall, floor, roomId, balloons, hide }
   function room(o) {
     const kind = o.kind, night = o.night, weather = o.weather || 'sun', attic = o.roomId === 'attic';
+    CUR_KIND = kind; const pix = pixK(kind) && !attic;
     const sky = night ? ['#4E4A8C', '#8E7CC4'] : ['#BFE3FF', '#EAF6FF'];
     const [bedC, bedS, bedW] = kcol(kind).bed;
     const place = o.place || {};
@@ -132,8 +144,28 @@ const Scene = (() => {
         ${weather === 'snow' ? `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#C9D6F0" opacity=".45"/><g class="wsnow" fill="#fff">${Array.from({ length: 10 }, (_, i) => `<circle cx="${x0 + 12 + (i * 37) % (w - 20)}" cy="${y0 + 20 + (i * 53) % (h - 30)}" r="4"/>`).join('')}</g>` : ''}
         ${weather === 'rainbow' ? `<g fill="none" stroke-width="9" opacity=".9" transform="translate(${x0 + w / 2} ${y0 + h})">${['#F7A0C1', '#FFD36E', '#8FE0C9', '#9EC2F2'].map((c, i) => `<path d="M${-w * .42 + i * 12} 0 a${w * .42 - i * 12} ${w * .42 - i * 12} 0 0 1 ${2 * (w * .42 - i * 12)} 0" stroke="${c}"/>`).join('')}</g>` : ''}`;
     const sun = (cx, cy) => night ? `<circle cx="${cx}" cy="${cy}" r="18" fill="#FFF3B0"/><circle cx="${cx - 8}" cy="${cy - 6}" r="16" fill="url(#rs)"/>` : `<circle cx="${cx}" cy="${cy}" r="20" fill="#FFE59A"/>`;
+    // 도트 방: 벽·바닥 무늬(조각 그림을 이어 붙임), 창문, 선반, 러그, 침대
+    const pxBase = () => {
+      const fl = o.floor || 'wood', wl = o.wall || 'dots', V = VERSION.slice(1);
+      return `
+      <defs><pattern id="pw-${wl}" width="24" height="24" patternUnits="userSpaceOnUse"><image href="img/room/kit/wall_${wl}.webp?v=${V}" width="24" height="24"/></pattern>
+      <pattern id="pf-${fl}" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/kit/floor_${fl}.webp?v=${V}" width="48" height="36"/></pattern>
+      <clipPath id="wclip"><rect x="570" y="85" width="213" height="168"/></clipPath></defs>
+      <rect width="1000" height="430" fill="url(#pw-${wl})"/>
+      <rect y="408" width="1000" height="21" fill="#FFFFFF"/><rect y="429" width="1000" height="3" fill="#E9CDB8"/>
+      <rect y="432" width="1000" height="208" fill="url(#pf-${fl})"/>
+      ${pimg('kit/window_' + (night ? 'night' : 'day'), 541, 64, 270, 210)}
+      <g clip-path="url(#wclip)">${weatherIn(565, 80, 223, 178)}</g>
+      ${pimg('kit/shelf', 210, 151, 240, 75)}
+      ${place.lamp ? '' : `<circle cx="380" cy="190" r="14" fill="#FFE59A" opacity=".8"/>`}
+      ${rugs.length ? '' : pimg('kit/rug_default', 270, 502, 500, 117)}
+      ${rugs.map(draw).join('')}
+      ${pimg('bed', 177, 340, 210, 157)}`;
+    };
     let base;
-    if (!attic) {
+    if (pix) {
+      base = pxBase();
+    } else if (!attic) {
       base = `
       <rect width="1000" height="430" fill="url(#rw)"/><rect width="1000" height="430" fill="url(#rp)"/>
       <rect y="410" width="1000" height="24" fill="#fff" opacity=".9"/>
@@ -202,6 +234,10 @@ const Scene = (() => {
   }
   // 벽지·바닥 견본 그림
   function swatch(type, style, kind) {
+    if (pixK(kind)) {
+      if (type === 'wall') return svg('0 0 92 92', `<defs><pattern id="swp${style}" width="24" height="24" patternUnits="userSpaceOnUse"><image href="img/room/kit/wall_${style}.webp?v=${VERSION.slice(1)}" width="24" height="24"/></pattern></defs><rect width="92" height="92" fill="url(#swp${style})"/>`);
+      return svg('0 380 1000 260', `<defs><pattern id="sfp${style}" width="48" height="36" patternUnits="userSpaceOnUse"><image href="img/room/kit/floor_${style}.webp?v=${VERSION.slice(1)}" width="48" height="36"/></pattern></defs><rect y="430" width="1000" height="210" fill="url(#sfp${style})"/>`, 'xMidYMid slice');
+    }
     if (type === 'wall') return svg('0 0 92 92', `<defs>${wallDefs(style, kind)}</defs><rect width="92" height="92" fill="url(#rw)"/><rect width="92" height="92" fill="url(#rp)"/>`).replace(/id="r([wp])"/g, `id="sw$1${style}"`).replace(/url\(#r([wp])\)/g, `url(#sw$1${style})`);
     return svg('0 380 1000 260', `<defs><linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8E6D6"/><stop offset="1" stop-color="#F1D6C2"/></linearGradient></defs>${floorSVG(style, 430)}`, 'xMidYMid slice');
   }
@@ -334,6 +370,10 @@ const Scene = (() => {
 
   // 꾸미기 모드에서 끌 때 손가락을 따라다니는 가구 그림
   function itemAlone(id) {
+    if (pixK(CUR_KIND)) {
+      if (id === 'rug') return svg('-250 -70 500 70', pimg('kit/rug_item', -250, -90, 500, 117), 'none');
+      if (PXI.indexOf(id) >= 0) return svg('0 0 64 64', pimg('items/' + id, 0, 0, 64, 64), 'none');
+    }
     if (id === 'rug') return svg('-250 -70 500 70', `<ellipse cx="0" cy="-32" rx="250" ry="58" fill="#FFC7D9" stroke="#E5679A" stroke-width="5"/><ellipse cx="0" cy="-32" rx="190" ry="40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="14 12"/>`, 'none');
     return svg('0 0 64 64', DECOR[id] || '', 'none');
   }
