@@ -30,7 +30,10 @@ const Art = (() => {
     const key = kind + stage;
     if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; S[3].forEach(n => { const i = new Image(); i.src = `img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`; }); } // 표정 그림을 미리 받아 둔다
     const h = P.hue[tint] || 0;
-    return `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
+    // 발밑 그림자: 단계가 자라도 땅에 닿아 보이게 (알은 조금 아래, 큰 용은 날개 폭만큼 넓게)
+    const gy = stage === 1 ? 57 : stage === 2 ? 59 : 43, gw = stage <= 2 ? 30 : stage >= 8 ? 36 : 28;
+    const shadow = `<g shape-rendering="crispEdges"><ellipse cx="0" cy="${gy}" rx="${gw}" ry="${gw * .2}" fill="#7A4A3A" opacity=".13"/><ellipse cx="0" cy="${gy}" rx="${gw * .66}" ry="${gw * .13}" fill="#7A4A3A" opacity=".16"/></g>`;
+    return shadow + `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
   }
   // 그라데이션은 문서에 한 번만 넣고 모든 그림이 같이 쓴다
   function installDefs() {

@@ -122,7 +122,13 @@ const Scene = (() => {
   function itemSVG(id, x, y) {
     if (pixK(CUR_KIND)) {
       if (id === 'rug') return `<g data-it="rug">${pimg('kit/rug_item', x - 250, y - 90, 500, 117)}</g>`;
-      if (PXI.indexOf(id) >= 0) { const s = scaleOf(id); return `<g data-it="${id}">${pimg('items/' + id, x - 32 * s, y - 64 * s, 64 * s, 64 * s)}</g>`; }
+      if (PXI.indexOf(id) >= 0) {
+        const s = scaleOf(id), W = 64 * s;
+        // 바닥 소품은 발밑에 그림자, 벽 소품은 오른쪽 아래로 옅은 그림자
+        const sh = layerOf(id) === 'wall' ? pimg('items/' + id + '_sh', x - W / 2 + 4, y - W + 5, W, W)
+          : `<g shape-rendering="crispEdges"><ellipse cx="${x}" cy="${y - 2}" rx="${W * .34}" ry="${W * .09}" fill="#7A4A3A" opacity=".13"/><ellipse cx="${x}" cy="${y - 2}" rx="${W * .22}" ry="${W * .06}" fill="#7A4A3A" opacity=".16"/></g>`;
+        return `<g data-it="${id}">${sh}${pimg('items/' + id, x - W / 2, y - W, W, W)}</g>`;
+      }
     }
     if (id === 'rug') return `<g data-it="rug"><g transform="translate(${x} ${y - 32})"><ellipse rx="250" ry="58" fill="#FFC7D9" stroke="#E5679A" stroke-width="5"/><ellipse rx="190" ry="40" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="14 12"/></g></g>`;
     const s = scaleOf(id); return `<g data-it="${id}"><g transform="translate(${x - 32 * s} ${y - 64 * s}) scale(${s})">${DECOR[id]}</g></g>`;
@@ -154,12 +160,25 @@ const Scene = (() => {
       <rect width="1000" height="430" fill="url(#pw-${wl})"/>
       <rect y="408" width="1000" height="21" fill="#FFFFFF"/><rect y="429" width="1000" height="3" fill="#E9CDB8"/>
       <rect y="432" width="1000" height="208" fill="url(#pf-${fl})"/>
+      <g shape-rendering="crispEdges">
+        <rect y="360" width="1000" height="16" fill="#B07A68" opacity=".05"/><rect y="376" width="1000" height="16" fill="#B07A68" opacity=".07"/><rect y="392" width="1000" height="16" fill="#B07A68" opacity=".10"/>
+        <rect width="18" height="408" fill="#B07A68" opacity=".08"/><rect x="18" width="18" height="408" fill="#B07A68" opacity=".04"/>
+        <rect x="982" width="18" height="408" fill="#B07A68" opacity=".08"/><rect x="964" width="18" height="408" fill="#B07A68" opacity=".04"/>
+        <rect y="432" width="1000" height="22" fill="#7A4A3A" opacity=".16"/><rect y="454" width="1000" height="26" fill="#7A4A3A" opacity=".10"/><rect y="480" width="1000" height="30" fill="#7A4A3A" opacity=".05"/>
+        <rect y="592" width="1000" height="48" fill="#FFFFFF" opacity=".06"/>
+        <polygon points="575,440 790,440 935,600 690,600" fill="${night ? '#B4C4FF' : '#FFF6D0'}" opacity="${night ? .14 : .30}"/>
+        <polygon points="612,452 770,452 882,586 724,586" fill="${night ? '#B4C4FF' : '#FFF6D0'}" opacity="${night ? .12 : .24}"/>
+        <polygon points="676,440 688,440 822,600 810,600" fill="#B07A68" opacity=".16"/>
+      </g>
       ${pimg('kit/window_' + (night ? 'night' : 'day'), 541, 64, 270, 210)}
+      <g shape-rendering="crispEdges"><rect x="545" y="276" width="262" height="6" fill="#7A4A3A" opacity=".10"/><rect x="549" y="282" width="254" height="6" fill="#7A4A3A" opacity=".05"/></g>
       <g clip-path="url(#wclip)">${weatherIn(565, 80, 223, 178)}</g>
+      <g shape-rendering="crispEdges"><rect x="214" y="226" width="232" height="7" fill="#7A4A3A" opacity=".10"/><rect x="218" y="233" width="224" height="6" fill="#7A4A3A" opacity=".05"/></g>
       ${pimg('kit/shelf', 210, 151, 240, 75)}
       ${place.lamp ? '' : `<circle cx="380" cy="190" r="14" fill="#FFE59A" opacity=".8"/>`}
       ${rugs.length ? '' : pimg('kit/rug_default', 270, 502, 500, 117)}
       ${rugs.map(draw).join('')}
+      <g shape-rendering="crispEdges"><ellipse cx="282" cy="497" rx="124" ry="14" fill="#7A4A3A" opacity=".14"/><ellipse cx="282" cy="497" rx="94" ry="9" fill="#7A4A3A" opacity=".14"/></g>
       ${pimg('bed', 177, 340, 210, 157)}`;
     };
     let base;
