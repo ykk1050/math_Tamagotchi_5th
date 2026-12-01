@@ -67,14 +67,50 @@ const Art = (() => {
   };
   const PIX_EYE = { 3: 55, 4: 51.5, 5: 50.5, 6: 51, 7: 49.5, 8: 50.5, 9: 50, 10: 52 }; // 용: 단계마다 두 눈 가운데 x(눈 높이는 55 공통)
   PIX.dragon.rig = (stage) => { const e = PIX_EYE[stage] || 51; return { head: [e + 5, 30], eye: [e, 55], cheek: [e, 65], neck: [e + 5, 75], belly: [e + 6, 86], back: [e + 6, 72], hip: [e - 16, 90], hand: [82, 90] }; };
+  // 몸에 맞춘 옷(몸 그림에 AI로 옷을 입혀 달라고 한 뒤, 바뀐 부분만 옷 층으로 뽑음): 단계 → 옷 → [왼쪽 x, 위쪽 y, 가로, 세로(몸 그림 128칸 기준), 색 바꾸기, 층]
+  // 여기에 없는 단계·옷은 아래 PIXWEAR(그림을 얹는 방식)를 쓴다.
+  PIX.dragon.fit = { 6: {
+      flower: [60, 23, 18, 18, 1, 'head'],
+      crown: [42, 14, 26, 16, 0, 'head'],
+      berryhat: [24, 11, 68, 36, 0, 'head'],
+      phat: [41, 3, 25, 32, 1, 'head'],
+      bow: [31, 14, 50, 32, 1, 'head'],
+      earmuff: [20, 20, 74, 48, 1, 'head'],
+      beret: [27, 11, 59, 32, 1, 'head'],
+      strawhat: [17, 17, 78, 37, 0, 'head'],
+      glasses: [24, 43, 58, 24, 0, 'face'],
+      sticker: [30, 60, 43, 16, 0, 'face'],
+      freckle: [30, 59, 45, 17, 0, 'face'],
+      scarf: [32, 67, 50, 27, 1, 'neck'],
+      pearl: [37, 62, 35, 21, 0, 'neck'],
+      tie: [38, 71, 33, 18, 1, 'neck'],
+      apron: [34, 73, 48, 30, 1, 'body'],
+      cape: [15, 58, 105, 52, 1, 'back'],
+      pajama: [34, 72, 48, 28, 1, 'body'],
+      dress: [26, 71, 63, 36, 1, 'body'],
+      balloon: [7, 6, 62, 88, 1, 'hand'],
+      umbrella: [39, 13, 75, 81, 1, 'hand'],
+      wand: [6, 48, 65, 44, 0, 'hand'],
+      bouquet: [35, 27, 41, 71, 0, 'hand'],
+      bag: [40, 73, 45, 28, 1, 'body'],
+      wings: [10, 18, 110, 91, 1, 'back']
+  } };
   function pixWear(kind, stage, wear, layer, col) {
-    const P = PIX[kind], S = P.stages[stage], R = P.rig(stage), u = S[2] / 128, V = VERSION.slice(1);
-    return Object.values(wear || {}).map(id => {
-      const w = PIXWEAR[id]; if (!w || w.layer !== layer) return '';
+    const P = PIX[kind], S = P.stages[stage], R = P.rig(stage), u = S[2] / 128, V = VERSION.slice(1), F = P.fit && P.fit[stage], ids = Object.values(wear || {});
+    const ord = ['back', 'body', 'neck', 'face', 'head', 'hand'], fl = (id) => (F[id][5] === 'back' ? 'body' : F[id][5]);
+    // 몸에 맞춘 옷: 몸 그림 위에 얹되(바뀐 부분만이라 몸을 가리지 않음) 층 순서대로
+    const fit = F ? ids.filter(id => F[id] && fl(id) === layer).sort((x, y) => ord.indexOf(F[x][5]) - ord.indexOf(F[y][5])).map(id => {
+      const [fx, fy, fw, fh, fc] = F[id], c = col && col[id], f = c && fc ? id + '@' + c : id;
+      return `<image href="img/wear/fit/${stage}/${f}.webp?v=${V}" x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"/>`;
+    }).join('') : '';
+    // 몸에 맞춘 옷이 없는 단계·옷은 그림을 기준점에 얹는 예전 방식
+    const rest = ids.map(id => {
+      const w = PIXWEAR[id]; if (!w || w.layer !== layer || (F && F[id])) return '';
       const [bx, by] = R[w.at], px = bx + w.dx, py = by + w.dy, W = w.w * w.s, H = w.h * w.s, c = col && col[id], f = c && w.c ? id + '@' + c : id;
       const cx = S[0] + px * u, cy = S[1] + py * u;
       return `<image href="img/wear/${f}.webp?v=${V}" x="${S[0] + (px - W * w.a[0]) * u}" y="${S[1] + (py - H * w.a[1]) * u}" width="${W * u}" height="${H * u}"${w.rot ? ` transform="rotate(${w.rot} ${cx} ${cy})"` : ''}/>`;
     }).join('');
+    return fit + rest;
   }
   function pixIcon(id, col) {
     const w = PIXWEAR[id], c = col && col[id], f = c && w.c ? id + '@' + c : id, m = Math.max(w.w, w.h);
