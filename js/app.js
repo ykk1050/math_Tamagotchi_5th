@@ -441,9 +441,15 @@
     nap: `<svg viewBox="0 0 32 32"><path d="M20 4 A12 12 0 1 0 28 22 A9.6 9.6 0 1 1 20 4Z" fill="#FFE08A" stroke="#E8A93C" stroke-width="2" stroke-linejoin="round"/><path d="M6 6 h5 l-5 5 h5" stroke="#8F7BE0" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>`,
     pet: Art.icon('hand')
   };
+  // 도트 UI 아이콘: 도트가 켜져 있으면 그림 파일로 바꾼다(끄기: 주소에 ?nopix=1)
+  if (Art.pixelOn) {
+    Object.keys(ICON).forEach(k => { const p = Art.uiIcon(k); if (p) ICON[k] = p; });
+    [['btn-set', 'gear'], ['btn-deco', 'deco'], ['btn-cam', 'cam']].forEach(([id, n]) => { const b = $(id), sv = b && b.querySelector('svg'); if (sv) sv.outerHTML = Art.uiIcon(n); });
+    document.documentElement.classList.add('pxui');
+  }
   $('gi-cook').innerHTML = ICON.cook; $('gi-walk').innerHTML = ICON.walk;
-  $('mi-garden').innerHTML = `<svg viewBox="0 0 32 32"><path d="M16 26 v-10" stroke="#4FAA6C" stroke-width="2.6"/><path d="M16 17 c-8 0 -10 -6 -10 -9 c6 0 10 3 10 9 c0 -6 4 -9 10 -9 c0 3 -2 9 -10 9" fill="#9FDDB4" stroke="#4FAA6C" stroke-width="1.8"/><path d="M5 27 h22" stroke="#B98A6A" stroke-width="4" stroke-linecap="round"/></svg>`;
-  $('mi-book').innerHTML = ICON.book; $('mi-closet').innerHTML = ICON.closet; $('mi-shop').innerHTML = ICON_SHOP; $('mi-diary').innerHTML = ICON.diary;
+  $('mi-garden').innerHTML = Art.uiIcon('garden') || `<svg viewBox="0 0 32 32"><path d="M16 26 v-10" stroke="#4FAA6C" stroke-width="2.6"/><path d="M16 17 c-8 0 -10 -6 -10 -9 c6 0 10 3 10 9 c0 -6 4 -9 10 -9 c0 3 -2 9 -10 9" fill="#9FDDB4" stroke="#4FAA6C" stroke-width="1.8"/><path d="M5 27 h22" stroke="#B98A6A" stroke-width="4" stroke-linecap="round"/></svg>`;
+  $('mi-book').innerHTML = ICON.book; $('mi-closet').innerHTML = ICON.closet; $('mi-shop').innerHTML = Art.uiIcon('shop') || ICON_SHOP; $('mi-diary').innerHTML = ICON.diary;
   const wishIcon = (w) => w.t === 'food' ? Scene.food(w.id) : w.t === 'place' ? ICON.walk.replace(/#fff/g, '#55C3A3') : ICON[w.id];
   const wishText = (w) => w.t === 'food' ? `${obj(FOODS[w.id].name)} 먹고 싶어 해요` : w.t === 'place' ? `${PLACES[w.id].name}에 가 보고 싶어 해요` : { pet: '살살 쓰다듬어 주길 바라요', bath: '씻고 싶어 해요', play: '같이 놀고 싶어 해요', sing: '노래를 듣고 싶어 해요', warm: '따뜻한 담요를 바라요', cool: '시원한 바람을 바라요', nap: isNight() ? '이제 자고 싶어 해요' : '낮잠을 자고 싶어 해요' }[w.id];
   const napName = () => (isNight() ? '밤잠 재우기' : '낮잠 재우기');
@@ -2557,7 +2563,7 @@
   function renderMailBtn() {
     const b = $('btn-mail'); if (!b) return; const n = (S.mail || []).filter(m => !m.read).length;
     b.style.display = (S.mail || []).length || S.stage >= 3 ? '' : 'none';
-    b.innerHTML = MAIL_SVG + '<span>편지</span>' + (n ? `<b class="mail-n">${n}</b>` : ''); b.classList.toggle('new', n > 0);
+    b.innerHTML = (Art.uiIcon('mail') || MAIL_SVG) + '<span>편지</span>' + (n ? `<b class="mail-n">${n}</b>` : ''); b.classList.toggle('new', n > 0);
     b.setAttribute('aria-label', n ? `새 편지 ${n}통` : '편지함');
   }
   let mailView = -1, mailTold = false;

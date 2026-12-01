@@ -23,6 +23,10 @@ const Art = (() => {
       hue: { base: 0, mint: 110, lav: 235, berry: -45 } // 물감 색은 색상만 돌려서 흉내낸다
     }
   };
+  // 도트 UI 아이콘(상태·행동·메뉴·버튼): 캐릭터와 무관한 화면 요소라 도트가 켜져 있으면 모두 바꾼다
+  const UI_NAMES = ['full', 'mood', 'clean', 'energy', 'brush', 'sick', 'warm', 'cool', 'sing', 'cook', 'walk', 'book', 'closet', 'diary', 'feed', 'bath', 'play', 'nap', 'shop', 'garden', 'mail', 'gear', 'deco', 'cam', 'candy', 'heart', 'berry', 'hand', 'bubble', 'moon'];
+  const uiHas = (n) => PIXEL_ON && UI_NAMES.indexOf(n) >= 0;
+  const uiIcon = (n) => uiHas(n) ? `<svg viewBox="0 0 32 32" aria-hidden="true"><image href="img/ui/${n}.webp?v=${VERSION.slice(1)}" width="32" height="32"/></svg>` : '';
   const PIX_SEEN = {};
   const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && !!PIX[kind].stages[stage];
   function pixelBody(kind, stage, mood, tint) {
@@ -852,7 +856,7 @@ const Art = (() => {
     bubble: `<svg viewBox="0 0 64 64"><circle cx="26" cy="36" r="18" fill="#EEF4FF" stroke="#A996F0" stroke-width="2.5"/><circle cx="46" cy="18" r="10" fill="#FFEFF5" stroke="#F28DB2" stroke-width="2.5"/><circle cx="20" cy="29" r="4" fill="#fff"/><circle cx="43" cy="15" r="2.4" fill="#fff"/></svg>`,
     moon: `<svg viewBox="0 0 64 64"><path d="M40 8 A24 24 0 1 0 56 44 A19 19 0 1 1 40 8Z" fill="url(#cn-star)" stroke="#E8A93C" stroke-width="2.5" stroke-linejoin="round"/><path d="M48 14 l1.6 3.4 3.4 1.6 -3.4 1.6 -1.6 3.4 -1.6 -3.4 -3.4 -1.6 3.4 -1.6z" fill="#fff"/></svg>`
   };
-  function icon(n) { installDefs(); return icons[n] || ''; }
+  function icon(n) { if (uiHas(n)) return uiIcon(n); installDefs(); return icons[n] || ''; }
 
   function frame(kind, stage) {
     if (stage <= 2) return { s: 1, ty: 0 };
@@ -860,5 +864,5 @@ const Art = (() => {
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return { s, ty: 50 - 30 * s };
   }
   const KINDS = ['cloud', 'bunny', 'puppy', 'kitty', 'dragon'];
-  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON };
+  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON, uiIcon, uiHas };
 })();

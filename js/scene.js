@@ -46,7 +46,7 @@ const Scene = (() => {
     clean: `<circle cx="13" cy="17" r="8" fill="#DCEBFF" stroke="#7FB0EA" stroke-width="2"/><circle cx="22" cy="10" r="5" fill="#DCEBFF" stroke="#7FB0EA" stroke-width="2"/><circle cx="10" cy="14" r="2" fill="#fff"/>`,
     energy: `<path d="M20 4 A12 12 0 1 0 28 22 A9.6 9.6 0 1 1 20 4Z" fill="#FFE08A" stroke="#E8A93C" stroke-width="2" stroke-linejoin="round"/>`
   };
-  const need = (k) => svg('0 0 32 32', NEED[k]);
+  const need = (k) => (Art.uiHas && Art.uiHas(k)) ? Art.uiIcon(k) : svg('0 0 32 32', NEED[k]);
 
   // ---------- 새 가구 그림 (64×64, 아래 가운데가 바닥에 닿는 점) ----------
   const PLANE_ART = `<path d="M98 30 L4 6 L30 30 Z" fill="#fff" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M98 30 L30 30 L18 54 Z" fill="#E3EEFF" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 22 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5z" fill="#FFD36E"/>`;
