@@ -2153,6 +2153,13 @@
   const CAN_BODY = 'M30 30 h50 a6 6 0 0 1 6 6 v40 a8 8 0 0 1 -8 8 h-46 a8 8 0 0 1 -8 -8 v-40 a6 6 0 0 1 6 -6z';
   function canSVG(tap) {
     const id = 'cnb' + (++canN);
+    if (S.kind === 'dragon' && Art.pixelOn) { // 도트 물뿌리개: 몸통 위에 물색을 곱해서(multiply) 물 높이를 보여 준다
+      const im = (n, x, y, w, h) => `<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+      return `<svg data-px="1" viewBox="0 ${tap ? -46 : 0} 120 ${tap ? 136 : 90}" aria-hidden="true"><defs><clipPath id="${id}"><rect x="51" y="37" width="34" height="36" rx="3"/></clipPath></defs>
+      ${tap ? im('tap', 22.8, -48.5, 51.2, 38.4) + '<rect class="cstream" x="53" y="-16" width="10" height="0" rx="4" fill="#7FB0EA"/>' : ''}
+      ${im('can', 0, 0, 120, 90)}
+      <g clip-path="url(#${id})" style="mix-blend-mode:multiply"><rect class="cw" x="51" y="73" width="34" height="0" fill="#5E9BEA"/></g><g clip-path="url(#${id})"><rect class="cws" x="51" y="73" width="34" height="2" fill="#fff" opacity="0"/></g></svg>`;
+    }
     return `<svg viewBox="0 ${tap ? -46 : 0} 120 ${tap ? 136 : 90}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${CAN_BODY}"/></clipPath></defs>
     ${tap ? `<path d="M4 -36 H50 a8 8 0 0 1 8 8 v4" fill="none" stroke="#AEB9C8" stroke-width="10" stroke-linecap="round"/><rect x="48" y="-24" width="20" height="8" rx="3" fill="#8F9CAE"/><path d="M30 -36 v-6" stroke="#8F9CAE" stroke-width="4"/><rect x="22" y="-46" width="16" height="6" rx="3" fill="#F28F8F"/>
       <rect class="cstream" x="53" y="-16" width="10" height="0" rx="4" fill="#7FB0EA"/>` : ''}
@@ -2164,10 +2171,10 @@
     <path d="${CAN_BODY}" fill="none" stroke="#5D8FD0" stroke-width="3"/></svg>`;
   }
   function setCan(el, lv, stream) {
-    if (!el) return; const y = 84 - 54 * Math.max(0, Math.min(1, lv));
+    if (!el) return; const px = !!el.querySelector('[data-px]'), y = px ? 73 - 34 * Math.max(0, Math.min(1, lv)) : 84 - 54 * Math.max(0, Math.min(1, lv));
     const w = el.querySelector('.cw'), ws = el.querySelector('.cws'), sm = el.querySelector('.cstream');
-    if (w) { w.setAttribute('y', y); w.setAttribute('height', 84 - y); }
-    if (ws) { ws.setAttribute('y', y - 1); ws.setAttribute('opacity', lv > .02 ? 1 : 0); }
+    if (w) { w.setAttribute('y', y); w.setAttribute('height', (px ? 73 : 84) - y); }
+    if (ws) { ws.setAttribute('y', px ? y : y - 1); ws.setAttribute('opacity', lv > .02 ? 1 : 0); }
     if (sm) sm.setAttribute('height', stream ? Math.max(0, y + 16) : 0);
   }
   let wcan = null;
