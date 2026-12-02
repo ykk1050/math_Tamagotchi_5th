@@ -4296,7 +4296,7 @@
   const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125) : (NEST_BACK[lv] || '');
   const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125, 'M0 27H200V90H0Z') : (NEST_FRONT[lv] || '');
   const canopyH = () => pxp() ? pxImg('canopy', '0 0 200 150', 0, 0, 200, 150) : NEST_CANOPY;
-  const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 28, 80, 104, 68) : EGG_BLANKET;
+  const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 24, 100.6, 112, 47.4) : EGG_BLANKET;
   const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
   const pramB = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138) : PRAM_BACK;
   const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 66H160V156H0Z') : PRAM_FRONT;
