@@ -5,7 +5,7 @@ const Scene = (() => {
   // 용일 때만 그림 파일을 쓴다. 끄기: 주소에 ?nopix=1 (Art.pixelOn 이 꺼짐). 다락방은 아직 예전 SVG.
   let CUR_KIND = null;
   const PXI = ['shell', 'plant', 'lamp', 'cushion', 'frame', 'chair', 'table', 'teddy', 'books', 'cactus', 'heart', 'mobile', 'partyballoon', 'lights', 'piano', 'vase', 'toybox', 'mirror', 'feather', 'bubbles', 'blocks', 'plane', 'yarn'];
-  const pixK = (kind) => kind === 'dragon' && !!Art.pixelOn;
+  const pixK = (kind) => !!(Art.pixHas && Art.pixHas(kind));
   const pimg = (path, x, y, w, h) => `<image href="img/room/${path}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
   // ---------- 음식 ----------
@@ -34,7 +34,7 @@ const Scene = (() => {
   function item(id) {
     if (pixK(CUR_KIND) && PXI.indexOf(id) >= 0) return svg('0 0 64 64', pimg('items/' + id, 0, 0, 64, 64));
     if (DECOR[id]) return svg('0 0 64 64', DECOR[id]);
-    if (Art.WEAR && Art.WEAR[id]) return Art.wearIcon(id, pixK(CUR_KIND) ? 'dragon' : undefined);
+    if (Art.WEAR && Art.WEAR[id]) return Art.wearIcon(id, pixK(CUR_KIND) ? CUR_KIND : undefined);
     if (Art.ACC[id]) { Art.installDefs(); return svg('-22 -22 44 44', `<g transform="scale(1.3)">${Art.ACC[id]()}</g>`); }
     return '';
   }

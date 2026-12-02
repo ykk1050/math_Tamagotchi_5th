@@ -21,6 +21,21 @@ const Art = (() => {
         10: [-49.4, -35, 89.6, MOODS15]
       },
       hue: { base: 0, mint: 110, lav: 235, berry: -45 } // 물감 색은 색상만 돌려서 흉내낸다
+    },
+    bunny: {
+      stages: {
+        1: [-67.5, -71.7, 136.1, ['idle']],
+        2: [-66.4, -71.8, 137.1, ['idle', 'happy', 'sad', 'cry', 'pout', 'sleepy', 'smug', 'wide', 'tickle', 'sleep']],
+        3: [-46.3, -35.0, 89.6, MOODS15],
+        4: [-44.8, -35.0, 89.6, MOODS15],
+        5: [-44.9, -35.0, 89.6, MOODS15],
+        6: [-44.8, -35.0, 89.6, MOODS15],
+        7: [-45.0, -35.0, 89.6, MOODS15],
+        8: [-45.4, -35.0, 89.6, MOODS15],
+        9: [-44.8, -35.0, 89.6, MOODS15],
+        10: [-45.7, -36.4, 89.6, MOODS15]
+      },
+      hue: { base: 0, mint: 110, lav: 235, berry: -45 }
     }
   };
   // 도트 UI 아이콘(상태·행동·메뉴·버튼): 캐릭터와 무관한 화면 요소라 도트가 켜져 있으면 모두 바꾼다
@@ -70,6 +85,9 @@ const Art = (() => {
     bouquet: { layer: 'hand', at: 'hand', a: [0.5, 0.9], dx: -3, dy: 0, s: 0.55, rot: 0, w: 48, h: 60 }
   };
   const PIX_EYE = { 3: 55, 4: 51.5, 5: 50.5, 6: 51, 7: 49.5, 8: 50.5, 9: 50, 10: 52 }; // 용: 단계마다 두 눈 가운데 x(눈 높이는 55 공통)
+  // 토끼: 단계마다 [두 눈 가운데 x, 눈 높이 y, 머리 꼭대기(딸기 위) y]
+  const PIX_BRIG = { 3: [59.0, 60.0, 18], 4: [59.0, 60.5, 19], 5: [59.0, 60.5, 13], 6: [59.0, 60.5, 19], 7: [59.0, 60.5, 19], 8: [59.0, 60.5, 19], 9: [59.0, 60.5, 19], 10: [60.0, 59.8, 16] };
+  PIX.bunny.rig = (stage) => { const g = PIX_BRIG[stage] || PIX_BRIG[6], e = g[0], y = g[1]; return { head: [e, g[2] + 8], eye: [e, y], cheek: [e, y + 10], neck: [e, y + 20], belly: [e + 1, y + 31], back: [e + 1, y + 17], hip: [e - 16, y + 35], hand: [e + 31, y + 35] }; };
   PIX.dragon.rig = (stage) => { const e = PIX_EYE[stage] || 51; return { head: [e + 5, 30], eye: [e, 55], cheek: [e, 65], neck: [e + 5, 75], belly: [e + 6, 86], back: [e + 6, 72], hip: [e - 16, 90], hand: [82, 90] }; };
   // 몸에 맞춘 옷(몸 그림에 AI로 옷을 입혀 달라고 한 뒤, 바뀐 부분만 옷 층으로 뽑음): 단계 → 옷 → [왼쪽 x, 위쪽 y, 가로, 세로(몸 그림 128칸 기준), 색 바꾸기, 층]
   // 여기에 없는 단계·옷은 아래 PIXWEAR(그림을 얹는 방식)를 쓴다.
@@ -864,5 +882,5 @@ const Art = (() => {
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return { s, ty: 50 - 30 * s };
   }
   const KINDS = ['cloud', 'bunny', 'puppy', 'kitty', 'dragon'];
-  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON, uiIcon, uiHas };
+  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON, pixHas: (k) => PIXEL_ON && !!PIX[k], uiIcon, uiHas };
 })();

@@ -1381,7 +1381,7 @@
     const room = $('room'), main = (S.roomId || 'main') === 'main';
     let sw = $('lightsw'); if (!sw) { sw = document.createElement('button'); sw.id = 'lightsw'; sw.className = 'lightsw'; room.appendChild(sw); sw.onclick = (e) => { e.stopPropagation(); toggleLight(); }; }
     let dk = $('darkness'); if (!dk) { dk = document.createElement('div'); dk.id = 'darkness'; dk.className = 'darkness'; room.insertBefore(dk, $('walker')); }
-    const on = S.light !== false; sw.innerHTML = (S.kind === 'dragon' && Art.pixelOn) ? `<svg viewBox="0 0 36 54" aria-hidden="true"><image href="img/room/kit/sw_${on ? 'on' : 'off'}.webp?v=${VERSION.slice(1)}" width="36" height="54"/></svg>` : SWITCH(on); sw.setAttribute('aria-label', on ? '불 끄기' : '불 켜기'); sw.style.display = main ? '' : 'none';
+    const on = S.light !== false; sw.innerHTML = Art.pixHas(S.kind) ? `<svg viewBox="0 0 36 54" aria-hidden="true"><image href="img/room/kit/sw_${on ? 'on' : 'off'}.webp?v=${VERSION.slice(1)}" width="36" height="54"/></svg>` : SWITCH(on); sw.setAttribute('aria-label', on ? '불 끄기' : '불 켜기'); sw.style.display = main ? '' : 'none';
     const b = roomBox(482, 236, 516, 290); Object.assign(sw.style, { left: (b.left + b.width / 2) + 'px', top: (b.top + b.height / 2) + 'px' });
     room.classList.toggle('lights-off', !on && main);
     if (!on && main) {
@@ -2098,7 +2098,7 @@
     S.garden.forEach(p => { if (p && p.stage < RIPE && p.watered != null && p.watered < S.days) { p.stage++; p.watered = null; } });
   }
   function plantSVG(seed, stage) {
-    if (S.kind === 'dragon' && Art.pixelOn) {
+    if (Art.pixHas(S.kind)) {
       // 도트 식물: 흙 위에 씨앗·새싹·잎, 다 자라면 씨앗 종류별 열매
       const GM = { soil: [28, 22], seed: [26, 24], sprout: [26, 26], leaf: [26, 26], berry: [31, 33], carrot: [30, 40], flower: [28, 41] };
       const n = !seed ? 'soil' : stage <= 0 ? 'seed' : stage === 1 ? 'sprout' : stage === 2 ? 'leaf' : seed, [w, h] = GM[n], k = 1.8;
@@ -2153,7 +2153,7 @@
   const CAN_BODY = 'M30 30 h50 a6 6 0 0 1 6 6 v40 a8 8 0 0 1 -8 8 h-46 a8 8 0 0 1 -8 -8 v-40 a6 6 0 0 1 6 -6z';
   function canSVG(tap) {
     const id = 'cnb' + (++canN);
-    if (S.kind === 'dragon' && Art.pixelOn) { // 도트 물뿌리개: 몸통 위에 물색을 곱해서(multiply) 물 높이를 보여 준다
+    if (Art.pixHas(S.kind)) { // 도트 물뿌리개: 몸통 위에 물색을 곱해서(multiply) 물 높이를 보여 준다
       const im = (n, x, y, w, h) => `<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
       return `<svg data-px="1" viewBox="0 ${tap ? -46 : 0} 120 ${tap ? 136 : 90}" aria-hidden="true"><defs><clipPath id="${id}"><rect x="51" y="37" width="34" height="36" rx="3"/></clipPath></defs>
       ${tap ? im('tap', 22.8, -48.5, 51.2, 38.4) + '<rect class="cstream" x="53" y="-16" width="10" height="0" rx="4" fill="#7FB0EA"/>' : ''}
@@ -4227,7 +4227,7 @@
   function startCook2(id) { OUT = { type: 'cook', id, step: 0, n: 5, res: [], finds: [], fill: 0, anim: false, adds: FOODS[id].steps.filter(st => ADDS.includes(st[1])).length }; beginOut(); }
   function setFill() {
     const r = document.getElementById('bowlfill'); if (!r || !OUT || OUT.type !== 'cook') return;
-    const h = ((S.kind === 'dragon' && Art.pixelOn) ? 78 : 54) * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
+    const h = (Art.pixHas(S.kind) ? 78 : 54) * Math.min(1, OUT.fill / Math.max(1, OUT.adds));
     r.setAttribute('y', 340 - h); r.setAttribute('height', h + 2);
   }
   const WALK_LOST = 2; // 산책에서 틀린 문제(한 번 더 기회까지 틀린 것)가 이만큼 되면 길을 잃는다
@@ -4250,7 +4250,7 @@
   function renderOut() {
     if (OUT.type === 'sew') {
       if ($('stage-bg').dataset.place !== 'sew-' + OUT.id) {
-        $('stage-bg').innerHTML = Scene.sewroom() + `<div id="sew-piece"${(S.kind === 'dragon' && Art.pixelOn) ? ' data-px="1"' : ''}><div class="cloth" style="background:${SEW_COLOR[OUT.id]}"></div><div class="garm">${Art.wearIcon(OUT.id, S.kind)}</div></div>`;
+        $('stage-bg').innerHTML = Scene.sewroom() + `<div id="sew-piece"${Art.pixHas(S.kind) ? ' data-px="1"' : ''}><div class="cloth" style="background:${SEW_COLOR[OUT.id]}"></div><div class="garm">${Art.wearIcon(OUT.id, S.kind)}</div></div>`;
         $('stage-bg').dataset.place = 'sew-' + OUT.id;
       }
       placeCookFx(); const fx = $('cook-fx'), pc = $('sew-piece');
@@ -4290,7 +4290,7 @@
   // 앞 겹: 덮개(알 위쪽을 감싼다) + 바구니
   const PRAM_FRONT = '<svg viewBox="0 0 160 156"><path d="M18 88 Q14 20 82 16 Q94 16 102 22 Q66 40 58 88Z" fill="#C9B8FF" stroke="#8F7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M28 84 Q26 36 76 22 M42 86 Q42 46 90 20" stroke="#B39AF0" stroke-width="2.2" fill="none"/><path d="M102 22 Q66 40 58 88" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7"/><path d="M22 84 H138 Q136 120 100 124 H60 Q24 120 22 84Z" fill="#FFC7D9" stroke="#E5679A" stroke-width="3"/><path d="M28 94 H132" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><path d="M80 104 c-5 -5 -9 -1 -5 3 l5 5 5 -5 c4 -4 0 -8 -5 -3z" fill="#fff"/><path d="M48 124 L44 132 M112 124 L116 132" stroke="#8C99AB" stroke-width="4" stroke-linecap="round"/>' + [44, 116].map(x => `<g class="wheel" style="transform-origin:${x}px 140px"><circle cx="${x}" cy="140" r="13" fill="#fff" stroke="#6E7A8C" stroke-width="4"/><path d="M${x - 9} 140 H${x + 9} M${x} 131 V149" stroke="#AEB9C8" stroke-width="2.4"/><circle cx="${x}" cy="140" r="3" fill="#6E7A8C"/></g>`).join('') + '</svg>';
   // 도트 소품(알 둥지·유모차·담요·이불): 용 + 도트가 켜져 있을 때만 그림 파일로 바꾼다
-  const pxp = () => S.kind === 'dragon' && !!Art.pixelOn;
+  const pxp = () => Art.pixHas(S.kind);
   const pxImg = (n, vb, x, y, w, h, clip) => `<svg viewBox="${vb}" aria-hidden="true">${clip ? `<clipPath id="pc-${n}"><path d="${clip}"/></clipPath>` : ''}<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"${clip ? ` clip-path="url(#pc-${n})"` : ''}/></svg>`;
   const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90) : (NEST_BACK[lv] || '');
   const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90, 'M0 46H200V90H0Z') : (NEST_FRONT[lv] || '');
