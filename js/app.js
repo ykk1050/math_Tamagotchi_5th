@@ -4299,7 +4299,7 @@
   const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 28, 80, 104, 68) : EGG_BLANKET;
   const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
   const pramB = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138) : PRAM_BACK;
-  const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 74H160V156H0Z') : PRAM_FRONT;
+  const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 66H160V156H0Z') : PRAM_FRONT;
   function placeOutPet(i, instant) {
     // 친구는 제자리에서 걷고, 풍경 세 겹이 서로 다른 속도로 뒤로 지나간다
     const p = Math.max(0, Math.min(1, i / (OUT.n - 1)));
