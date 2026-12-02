@@ -79,6 +79,8 @@ const Prob = (() => {
 
   // ---------- 소수 (정수 v와 소수 자리 s로 표현: 1.25 = {v:125,s:2}) ----------
   const D = (v, s) => ({ v, s });
+  // 소수로 보이도록: 끝자리가 0인 수(3.0 → 3처럼 자연수로 찍히는 수)는 뽑지 않는다
+  const Dn = (lo, hi, s) => { let v; do { v = R(lo, hi); } while (v % 10 === 0); return D(v, s); };
   const dval = (x) => x.v / Math.pow(10, x.s);
   function dstr(x) {
     let { v, s } = x;
@@ -313,19 +315,19 @@ const Prob = (() => {
 
   // 5-2 4단원 소수의 곱셈
   G.u24 = [
-    () => { const a = D(R(11, 99), pick([1, 2])), n = R(2, 9); const ans = dmul(a, D(n, 0));
+    () => { const a = Dn(11, 99, pick([1, 2])), n = R(2, 9); const ans = dmul(a, D(n, 0));
       return { q: `${dstr(a)} ${op('×')} ${n} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(ans.v + Math.pow(10, ans.s - 1 >= 0 ? 0 : 0), ans.s)]) }; },
-    () => { const a = D(R(11, 99), 1), n = R(2, 9); const ans = dmul(D(n, 0), a);
+    () => { const a = Dn(11, 99, 1), n = R(2, 9); const ans = dmul(D(n, 0), a);
       return { q: `${n} ${op('×')} ${dstr(a)} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1)]) }; },
-    () => { const a = D(R(2, 29), 1), b = D(R(2, 9), 1); const ans = dmul(a, b);
+    () => { const a = Dn(2, 29, 1), b = D(R(2, 9), 1); const ans = dmul(a, b);
       return { q: `${dstr(a)} ${op('×')} ${dstr(b)} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, 2), dshift(ans, -1)]) }; },
-    () => { const a = D(R(101, 999), 2), k = pick([1, 2, 3]); const ans = dshift(a, k);
+    () => { const a = Dn(101, 999, 2), k = pick([1, 2, 3]); const ans = dshift(a, k);
       return { q: `${dstr(a)} ${op('×')} ${Math.pow(10, k)} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), dshift(ans, -2)]) }; },
     () => { const a = R(11, 999), k = pick([1, 2]); const ans = D(a, k);
       return { q: `${a} ${op('×')} ${k === 1 ? '0.1' : '0.01'} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(a, k + 2)]) }; },
     () => { const price = R(2, 18) * 500, w = D(R(2, 9), 1); const ans = price * w.v / 10;
       return { q: `1 kg에 ${price.toLocaleString()}원인 밀가루 ${dstr(w)} kg의 값은 얼마일까요?`, ...numChoices(ans, [ans * 10, price - ans, ans + 100], '원'), txt: true }; },
-    () => { const L = D(R(105, 295), 2), n = R(2, 6); const ans = dmul(L, D(n, 0));
+    () => { const L = Dn(105, 295, 2), n = R(2, 6); const ans = dmul(L, D(n, 0));
       return { q: `길이가 ${dstr(L)} m인 리본 ${n}개를 이으면 모두 몇 m일까요? (겹치는 부분 없음)`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1)], ' m'), txt: true }; }
   ];
 
