@@ -3701,7 +3701,7 @@
   // 부채질: 부채를 손가락으로 잡고 좌우로 살랑살랑 흔든다
   function fanPlay() {
     eggBusy = true; poked(); const room = $('room'), E = eggBox();
-    const fan = document.createElement('div'); fan.className = 'dragprop fan'; fan.innerHTML = EGG_FAN;
+    const fan = document.createElement('div'); fan.className = 'dragprop fan'; fan.innerHTML = fanH();
     const w = E.w * .8; Object.assign(fan.style, { width: w + 'px', height: w + 'px', left: (E.x + E.w * .25) + 'px', top: (E.y - w * .8) + 'px' });
     room.appendChild(fan); const hint = eggHint('부채를 잡고 좌우로 살랑살랑 흔들어 주세요');
     const bar = document.createElement('div'); bar.className = 'eggmeter'; bar.innerHTML = '<i></i>'; room.appendChild(bar);
@@ -3780,7 +3780,7 @@
     if (S.stage > 2) return;
     const lv = S.nest || 0;
     wk.insertAdjacentHTML('afterbegin', `<div class="nest nest-b n${lv}${pxp() ? ' px' : ''}">${nestB(lv)}</div>` + (lv === 2 ? `<div class="nest nest-c${pxp() ? ' px' : ''}">${canopyH()}</div>` : ''));
-    wk.insertAdjacentHTML('beforeend', `<div class="nest nest-f n${lv}${pxp() ? ' px' : ''}">${nestF(lv)}</div>`);
+    if (!pxp()) wk.insertAdjacentHTML('beforeend', `<div class="nest nest-f n${lv}">${nestF(lv)}</div>`);
   }
   const NEST_BACK = [
     `<svg viewBox="0 0 200 90"><ellipse cx="100" cy="52" rx="84" ry="24" fill="#B98A57"/><ellipse cx="100" cy="50" rx="72" ry="17" fill="#8C6440"/>${[...Array(9)].map((_, i) => `<path d="M${30 + i * 17} ${40 + (i % 2) * 4} q8 -6 16 0" stroke="#D9AE7A" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join('')}</svg>`,
@@ -4292,6 +4292,7 @@
   // 도트 소품(알 둥지·유모차·담요·이불): 용 + 도트가 켜져 있을 때만 그림 파일로 바꾼다
   const pxp = () => Art.pixHas(S.kind);
   const pxImg = (n, vb, x, y, w, h, clip) => `<svg viewBox="${vb}" aria-hidden="true">${clip ? `<clipPath id="pc-${n}"><path d="${clip}"/></clipPath>` : ''}<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"${clip ? ` clip-path="url(#pc-${n})"` : ''}/></svg>`;
+  const fanH = () => pxp() ? '<svg viewBox="0 0 160 156" aria-hidden="true"><g class="fanw" style="transform-origin:30% 80%"><image href="img/room/nest/fan.webp?v=' + VERSION.slice(1) + '" x="78" y="6" width="72" height="72"/></g><g fill="#9CC8FF"><rect x="58" y="48" width="12" height="4"/><rect x="50" y="58" width="14" height="4"/><rect x="56" y="68" width="10" height="4"/></g></svg>' : EGG_FAN;
   const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125) : (NEST_BACK[lv] || '');
   const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125, 'M0 27H200V90H0Z') : (NEST_FRONT[lv] || '');
   const canopyH = () => pxp() ? pxImg('canopy', '0 0 200 150', 0, 0, 200, 150) : NEST_CANOPY;

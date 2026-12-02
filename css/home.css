@@ -1567,7 +1567,7 @@ body.lowfx .fq-spark{animation:none}
 @media (max-width:380px){.needs .nb{width:22px}.need{padding:4px 6px 4px 4px}}
 
 /* 도트 소품 */
-.walker .nest.px{bottom:-3%}.walker .nest-f.px.n2{animation:none}.walker .nest-c.px{bottom:3%}
+.walker .nest.px{bottom:-13%}.walker .nest-f.px.n2{animation:none}.walker .nest-c.px{bottom:3%}
 .opet.pram .pram-b svg,.opet.pram .pram-f svg{image-rendering:auto}
 
 /* 도트 테두리: 네모 + 모서리가 빠진 굵은 선 + 안쪽 밝은 줄·어두운 줄 (레이아웃은 그대로) */
