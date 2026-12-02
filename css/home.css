@@ -1580,3 +1580,4 @@ body.lowfx .fq-spark{animation:none}
 .pxui #room{box-shadow:0 -4px 0 0 var(--pxo),0 4px 0 0 var(--pxo),-4px 0 0 0 var(--pxo),4px 0 0 0 var(--pxo)}
 .pxui .go:active,.pxui .btn:not(.ghost):active{transform:translateY(3px)}
 .opet.pram.pxpram .pram-egg{left:36%;top:0%;width:54%;height:62%}
+.walker .bedquilt.on.px{left:3%;width:94%;height:32%;bottom:-1%}

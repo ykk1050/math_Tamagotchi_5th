@@ -795,7 +795,7 @@
     if ((S.roomId || 'main') !== 'main') { wk.style.left = '34%'; wk.style.bottom = ''; return; }
     const bb = roomBox(200, 380, 364, 505), rh = $('room').getBoundingClientRect().height; // 쿠션 침대 가운데, 매트리스 위
     wk.classList.add('fast', 'inbed'); wk.style.left = bb.cx + '%'; wk.style.bottom = (rh - bb.top - bb.height * .62) + 'px'; setTimeout(() => wk.classList.remove('fast'), 700);
-    const q = document.createElement('div'); q.className = 'bedquilt' + (S.covered ? ' on' : ''); q.innerHTML = quiltH().replace('<svg ', '<svg preserveAspectRatio="none" '); wk.appendChild(q);
+    const q = document.createElement('div'); q.className = 'bedquilt' + (S.covered ? ' on' : '') + (pxp() ? ' px' : ''); q.innerHTML = quiltH().replace('<svg ', '<svg preserveAspectRatio="none" '); wk.appendChild(q);
     if (S.covered) { fitQuilt(q); setTimeout(() => fitQuilt(q), 760); return; }
     let drag = null;
     q.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; q.classList.add('held'); try { q.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); });
@@ -4297,7 +4297,7 @@
   const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125, 'M0 27H200V90H0Z') : (NEST_FRONT[lv] || '');
   const canopyH = () => pxp() ? pxImg('canopy', '0 0 200 150', 0, 0, 200, 150) : NEST_CANOPY;
   const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 24, 100.6, 112, 47.4) : EGG_BLANKET;
-  const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
+  const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 52.3', 0, 0, 120, 52.3) : QUILT;
   const pramB = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138) : PRAM_BACK;
   const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 66H160V156H0Z') : PRAM_FRONT;
   function placeOutPet(i, instant) {
