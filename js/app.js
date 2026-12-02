@@ -4283,7 +4283,7 @@
   function drawOutPet(mood) {
     if (mood && mood !== 'idle') emoLock.out = Date.now(); const p = $('opet'); const pram = S.stage <= 2 && OUT && OUT.type === 'walk';
     p.innerHTML = pram ? `<div class="pram-b">${pramB()}</div><div class="pram-egg">${Art.draw(S.kind, S.stage, mood, showAcc())}</div><div class="pram-f">${pramF()}</div>` : Art.draw(S.kind, S.stage, mood, showAcc());
-    p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram);
+    p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram); p.classList.toggle('pxpram', pram && pxp());
   }
   // 알 산책용 유모차 (바퀴는 걸을 때 굴러간다)
   const PRAM_BACK = '<svg viewBox="0 0 160 156"><path d="M24 86 Q22 28 84 22 L100 26 Q66 44 58 86Z" fill="#9C86D8"/><path d="M128 84 L146 44 L156 44" stroke="#8C99AB" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -4299,7 +4299,7 @@
   const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 28, 80, 104, 68) : EGG_BLANKET;
   const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
   const pramB = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138) : PRAM_BACK;
-  const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 0H70V92H160V156H0Z') : PRAM_FRONT;
+  const pramF = () => pxp() ? pxImg('pram', '0 0 160 156', 10, 12, 140, 138, 'M0 74H160V156H0Z') : PRAM_FRONT;
   function placeOutPet(i, instant) {
     // 친구는 제자리에서 걷고, 풍경 세 겹이 서로 다른 속도로 뒤로 지나간다
     const p = Math.max(0, Math.min(1, i / (OUT.n - 1)));

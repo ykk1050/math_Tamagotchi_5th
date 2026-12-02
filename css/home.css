@@ -1579,3 +1579,4 @@ body.lowfx .fq-spark{animation:none}
 .pxui .sheet{box-shadow:0 -4px 0 0 var(--pxo),0 4px 0 0 var(--pxo),-4px 0 0 0 var(--pxo),4px 0 0 0 var(--pxo),inset 0 4px 0 0 rgba(255,255,255,.6),inset 4px 0 0 0 rgba(255,255,255,.4),inset 0 -6px 0 0 rgba(90,63,120,.14)}
 .pxui #room{box-shadow:0 -4px 0 0 var(--pxo),0 4px 0 0 var(--pxo),-4px 0 0 0 var(--pxo),4px 0 0 0 var(--pxo)}
 .pxui .go:active,.pxui .btn:not(.ghost):active{transform:translateY(3px)}
+.opet.pram.pxpram .pram-egg{left:31%;top:-6%;width:58%;height:64%}
