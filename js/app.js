@@ -4292,8 +4292,8 @@
   // 도트 소품(알 둥지·유모차·담요·이불): 용 + 도트가 켜져 있을 때만 그림 파일로 바꾼다
   const pxp = () => Art.pixHas(S.kind);
   const pxImg = (n, vb, x, y, w, h, clip) => `<svg viewBox="${vb}" aria-hidden="true">${clip ? `<clipPath id="pc-${n}"><path d="${clip}"/></clipPath>` : ''}<image href="img/room/nest/${n}.webp?v=${VERSION.slice(1)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"${clip ? ` clip-path="url(#pc-${n})"` : ''}/></svg>`;
-  const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90) : (NEST_BACK[lv] || '');
-  const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 0 200 90', 0, 0, 200, 90, 'M0 46H200V90H0Z') : (NEST_FRONT[lv] || '');
+  const nestB = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125) : (NEST_BACK[lv] || '');
+  const nestF = (lv) => pxp() ? pxImg('n' + lv, '0 -35 200 125', 25, -35, 150, 125, 'M0 27H200V90H0Z') : (NEST_FRONT[lv] || '');
   const canopyH = () => pxp() ? pxImg('canopy', '0 0 200 150', 0, 0, 200, 150) : NEST_CANOPY;
   const blanketH = () => pxp() ? pxImg('blanket', '0 0 160 156', 28, 80, 104, 68) : EGG_BLANKET;
   const quiltH = () => pxp() ? pxImg('quilt', '0 0 120 80', 0, 0, 120, 80) : QUILT;
