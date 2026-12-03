@@ -36,6 +36,51 @@ const Art = (() => {
         10: [-45.7, -36.4, 89.6, MOODS15]
       },
       hue: { base: 0, mint: 110, lav: 235, berry: -45 }
+    },
+    cloud: {
+      stages: {
+        1: [-57.4, -48.6, 115.6, ['idle']],
+        2: [-60.0, -50.6, 120.0, ['idle', 'happy', 'sad', 'cry', 'pout', 'sleepy', 'smug', 'wide', 'tickle', 'sleep']],
+        3: [-43.8, -35.0, 89.6, MOODS15],
+        4: [-44.8, -35.0, 89.6, MOODS15],
+        5: [-45.3, -35.0, 89.6, MOODS15],
+        6: [-44.8, -35.0, 89.6, MOODS15],
+        7: [-45.1, -35.0, 89.6, MOODS15],
+        8: [-44.8, -35.0, 89.6, MOODS15],
+        9: [-44.1, -35.0, 89.6, MOODS15],
+        10: [-46.4, -35.0, 89.6, MOODS15]
+      },
+      hue: { base: 0, mint: 110, lav: 235, berry: -45 }
+    },
+    puppy: {
+      stages: {
+        1: [-72.6, -66.9, 145.3, ['idle']],
+        2: [-59.4, -55.9, 122.6, ['idle', 'happy', 'sad', 'cry', 'pout', 'sleepy', 'smug', 'wide', 'tickle', 'sleep']],
+        3: [-45.7, -34.3, 89.6, MOODS15],
+        4: [-44.7, -35.0, 89.6, MOODS15],
+        5: [-45.1, -35.0, 89.6, MOODS15],
+        6: [-44.8, -35.0, 89.6, MOODS15],
+        7: [-44.7, -35.0, 89.6, MOODS15],
+        8: [-44.7, -35.0, 89.6, MOODS15],
+        9: [-44.7, -35.0, 89.6, MOODS15],
+        10: [-43.5, -36.4, 89.6, MOODS15]
+      },
+      hue: { base: 0, mint: 110, lav: 235, berry: -45 }
+    },
+    kitty: {
+      stages: {
+        1: [-68.9, -64.8, 137.8, ['idle']],
+        2: [-58.4, -66.2, 132.4, ['idle', 'happy', 'sad', 'cry', 'pout', 'sleepy', 'smug', 'wide', 'tickle', 'sleep']],
+        3: [-47.0, -34.3, 89.6, MOODS15],
+        4: [-45.0, -35.0, 89.6, MOODS15],
+        5: [-45.4, -35.0, 89.6, MOODS15],
+        6: [-44.8, -35.0, 89.6, MOODS15],
+        7: [-45.0, -35.0, 89.6, MOODS15],
+        8: [-44.8, -35.0, 89.6, MOODS15],
+        9: [-45.1, -35.0, 89.6, MOODS15],
+        10: [-47.5, -37.1, 89.6, MOODS15]
+      },
+      hue: { base: 0, mint: 110, lav: 235, berry: -45 }
     }
   };
   // 도트 UI 아이콘(상태·행동·메뉴·버튼): 캐릭터와 무관한 화면 요소라 도트가 켜져 있으면 모두 바꾼다
@@ -54,43 +99,36 @@ const Art = (() => {
     const shadow = `<g shape-rendering="crispEdges"><ellipse cx="0" cy="${gy}" rx="${gw}" ry="${gw * .2}" fill="#7A4A3A" opacity=".13"/><ellipse cx="0" cy="${gy}" rx="${gw * .66}" ry="${gw * .13}" fill="#7A4A3A" opacity=".16"/></g>`;
     return shadow + `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
   }
-  // ---------- 도트 옷 (옷 그림은 캐릭터와 무관하게 한 장씩, 캐릭터마다 몸의 기준점(rig)만 다름) ----------
-  // 새 캐릭터를 도트로 만들면 아래 PIX 표에 stages(몸 그림 위치)와 rig(기준점)만 적으면 같은 옷 그림을 그대로 쓴다.
-  // 기준점 이름: head(머리 꼭대기) eye(두 눈 가운데) cheek(볼) neck(목) belly(배) back(등) hip(옆구리) hand(손). 좌표는 몸 그림 한 장(128칸) 안.
-  // 옷 하나: layer(그리는 층) at(기준점) a(그림 안 기준, 0~1) dx·dy(기준점에서 떨어진 칸) s(크기 배율) rot(기울기) w·h(그림 칸 수) c(색 바꾸기 가능)
+  // ---------- 도트 옷 ----------
+  // 옷장 칸 그림(아이콘)의 크기: w·h(그림 칸 수), c(색 바꾸기 가능). 몸에 입은 모습은 캐릭터·단계별 맞춤 층(아래 pixWear)을 쓴다.
   const PIXWEAR = {
-    flower: { layer: 'head', at: 'head', a: [0.5, 0.5], dx: 17, dy: 4, s: 0.7, rot: 0, w: 28, h: 25, c: 1 },
-    crown: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 3, s: 1.0, rot: 0, w: 36, h: 28 },
-    berryhat: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 6, s: 0.95, rot: 0, w: 46, h: 45 },
-    phat: { layer: 'head', at: 'head', a: [0.5, 1], dx: -3, dy: 2, s: 0.85, rot: 0, w: 42, h: 59, c: 1 },
-    bow: { layer: 'head', at: 'head', a: [0.5, 0.5], dx: 18, dy: 4, s: 0.7, rot: 0, w: 44, h: 36, c: 1 },
-    earmuff: { layer: 'head', at: 'eye', a: [0.5, 0.55], dx: 5, dy: -8, s: 1.35, rot: 0, w: 57, h: 41, c: 1 },
-    beret: { layer: 'head', at: 'head', a: [0.5, 1], dx: -3, dy: 4, s: 1.0, rot: -8, w: 42, h: 27, c: 1 },
-    strawhat: { layer: 'head', at: 'head', a: [0.5, 1], dx: 0, dy: 8, s: 1.2, rot: 0, w: 62, h: 38 },
-    glasses: { layer: 'face', at: 'eye', a: [0.5, 0.5], dx: 0, dy: 0, s: 0.85, rot: 0, w: 64, h: 26 },
-    sticker: { layer: 'face', at: 'cheek', a: [0.5, 0.5], dx: 0, dy: 1, s: 0.85, rot: 0, w: 55, h: 22 },
-    freckle: { layer: 'face', at: 'cheek', a: [0.5, 0.5], dx: 0, dy: -4, s: 0.6, rot: 0, w: 58, h: 24 },
-    scarf: { layer: 'neck', at: 'neck', a: [0.5, 0.25], dx: 0, dy: 6, s: 1.0, rot: 0, w: 41, h: 44, c: 1 },
-    pearl: { layer: 'neck', at: 'neck', a: [0.5, 0.4], dx: 0, dy: 3, s: 1.1, rot: 0, w: 51, h: 26 },
-    tie: { layer: 'neck', at: 'neck', a: [0.5, 0.5], dx: 0, dy: 3, s: 0.8, rot: 0, w: 34, h: 23, c: 1 },
-    apron: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.85, rot: 0, w: 43, h: 58, c: 1 },
-    dress: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.9, rot: 0, w: 52, h: 53, c: 1 },
-    pajama: { layer: 'body', at: 'belly', a: [0.5, 0], dx: 0, dy: -12, s: 0.85, rot: 0, w: 66, h: 50, c: 1 },
-    cape: { layer: 'back', at: 'back', a: [0.5, 0], dx: 0, dy: -14, s: 1.05, rot: 0, w: 74, h: 57, c: 1 },
-    wings: { layer: 'back', at: 'back', a: [0.5, 0.5], dx: 0, dy: -2, s: 1.0, rot: 0, w: 105, h: 67, c: 1 },
-    bag: { layer: 'body', at: 'hip', a: [0.5, 0.5], dx: 0, dy: -6, s: 1.1, rot: 0, w: 38, h: 42, c: 1 },
-    balloon: { layer: 'hand', at: 'hand', a: [0.5, 1], dx: 0, dy: 0, s: 0.8, rot: 8, w: 34, h: 68, c: 1 },
-    umbrella: { layer: 'hand', at: 'hand', a: [0.45, 0.95], dx: 0, dy: 0, s: 0.8, rot: 8, w: 62, h: 70, c: 1 },
-    wand: { layer: 'hand', at: 'hand', a: [0.45, 1], dx: 0, dy: 0, s: 0.8, rot: 18, w: 36, h: 64 },
-    bouquet: { layer: 'hand', at: 'hand', a: [0.5, 0.9], dx: -3, dy: 0, s: 0.55, rot: 0, w: 48, h: 60 }
+    flower: { w: 28, h: 25, c: 1 },
+    crown: { w: 36, h: 28 },
+    berryhat: { w: 46, h: 45 },
+    phat: { w: 42, h: 59, c: 1 },
+    bow: { w: 44, h: 36, c: 1 },
+    earmuff: { w: 57, h: 41, c: 1 },
+    beret: { w: 42, h: 27, c: 1 },
+    strawhat: { w: 62, h: 38 },
+    glasses: { w: 64, h: 26 },
+    sticker: { w: 55, h: 22 },
+    freckle: { w: 58, h: 24 },
+    scarf: { w: 41, h: 44, c: 1 },
+    pearl: { w: 51, h: 26 },
+    tie: { w: 34, h: 23, c: 1 },
+    apron: { w: 43, h: 58, c: 1 },
+    dress: { w: 52, h: 53, c: 1 },
+    pajama: { w: 66, h: 50, c: 1 },
+    cape: { w: 74, h: 57, c: 1 },
+    wings: { w: 105, h: 67, c: 1 },
+    bag: { w: 38, h: 42, c: 1 },
+    balloon: { w: 34, h: 68, c: 1 },
+    umbrella: { w: 62, h: 70, c: 1 },
+    wand: { w: 36, h: 64 },
+    bouquet: { w: 48, h: 60 }
   };
-  const PIX_EYE = { 3: 55, 4: 51.5, 5: 50.5, 6: 51, 7: 49.5, 8: 50.5, 9: 50, 10: 52 }; // 용: 단계마다 두 눈 가운데 x(눈 높이는 55 공통)
-  // 토끼: 단계마다 [두 눈 가운데 x, 눈 높이 y, 머리 꼭대기(딸기 위) y]
-  const PIX_BRIG = { 3: [59.0, 60.0, 18], 4: [59.0, 60.5, 19], 5: [59.0, 60.5, 13], 6: [59.0, 60.5, 19], 7: [59.0, 60.5, 19], 8: [59.0, 60.5, 19], 9: [59.0, 60.5, 19], 10: [60.0, 59.8, 16] };
-  PIX.bunny.rig = (stage) => { const g = PIX_BRIG[stage] || PIX_BRIG[6], e = g[0], y = g[1]; return { head: [e, g[2] + 8], eye: [e, y], cheek: [e, y + 10], neck: [e, y + 20], belly: [e + 1, y + 31], back: [e + 1, y + 17], hip: [e - 16, y + 35], hand: [e + 31, y + 35] }; };
-  PIX.dragon.rig = (stage) => { const e = PIX_EYE[stage] || 51; return { head: [e + 5, 30], eye: [e, 55], cheek: [e, 65], neck: [e + 5, 75], belly: [e + 6, 86], back: [e + 6, 72], hip: [e - 16, 90], hand: [82, 90] }; };
   // 몸에 맞춘 옷(몸 그림에 AI로 옷을 입혀 달라고 한 뒤, 바뀐 부분만 옷 층으로 뽑음): 단계 → 옷 → [왼쪽 x, 위쪽 y, 가로, 세로(몸 그림 128칸 기준), 색 바꾸기, 층]
-  // 여기에 없는 단계·옷은 아래 PIXWEAR(그림을 얹는 방식)를 쓴다.
+  // 도트 캐릭터는 이 맞춤 층만 입는다(그림을 위에 얹는 방식은 없앰).
   PIX.dragon.fit = {
     3: {
       flower: [65, 25, 18, 19, 1, 'head'],
@@ -301,22 +339,19 @@ const Art = (() => {
       wings: [8, 12, 114, 90, 1, 'back']
     }
   };
+  // 도트 캐릭터의 옷은 반드시 '그 몸에 맞춰 만든 옷 층'만 입힌다. 옷 그림을 위에 얹는 방식(스티커처럼 보임)은 쓰지 않는다.
+  // 새 도트 캐릭터를 넣으면 3~10단계 모든 옷의 맞춤 층이 있어야 한다: node tools/check-wear.js 로 확인.
+  // 위치 표: 용은 PIX.dragon.fit, 나머지는 js/pixfit.js 의 PIXFIT[종류]. 그림: img/wear/fit/(용은 단계/, 나머지는 종류/단계/)
+  const fitTable = (kind) => PIX[kind].fit || (typeof PIXFIT !== 'undefined' && PIXFIT[kind]) || {};
+  const fitDir = (kind, stage) => (kind === 'dragon' ? `${stage}` : `${kind}/${stage}`);
   function pixWear(kind, stage, wear, layer, col) {
-    const P = PIX[kind], S = P.stages[stage], R = P.rig(stage), u = S[2] / 128, V = VERSION.slice(1), F = P.fit && P.fit[stage], ids = Object.values(wear || {});
+    const S = PIX[kind].stages[stage], u = S[2] / 128, V = VERSION.slice(1), F = fitTable(kind)[stage] || {}, ids = Object.values(wear || {});
     const ord = ['back', 'body', 'neck', 'face', 'head', 'hand'], fl = (id) => (F[id][5] === 'back' ? 'body' : F[id][5]);
     // 몸에 맞춘 옷: 몸 그림 위에 얹되(바뀐 부분만이라 몸을 가리지 않음) 층 순서대로
-    const fit = F ? ids.filter(id => F[id] && fl(id) === layer).sort((x, y) => ord.indexOf(F[x][5]) - ord.indexOf(F[y][5])).map(id => {
+    return ids.filter(id => F[id] && fl(id) === layer).sort((x, y) => ord.indexOf(F[x][5]) - ord.indexOf(F[y][5])).map(id => {
       const [fx, fy, fw, fh, fc] = F[id], c = col && col[id], f = c && fc ? id + '@' + c : id;
-      return `<image href="img/wear/fit/${stage}/${f}.webp?v=${V}" x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"/>`;
-    }).join('') : '';
-    // 몸에 맞춘 옷이 없는 단계·옷은 그림을 기준점에 얹는 예전 방식
-    const rest = ids.map(id => {
-      const w = PIXWEAR[id]; if (!w || w.layer !== layer || (F && F[id])) return '';
-      const [bx, by] = R[w.at], px = bx + w.dx, py = by + w.dy, W = w.w * w.s, H = w.h * w.s, c = col && col[id], f = c && w.c ? id + '@' + c : id;
-      const cx = S[0] + px * u, cy = S[1] + py * u;
-      return `<image href="img/wear/${f}.webp?v=${V}" x="${S[0] + (px - W * w.a[0]) * u}" y="${S[1] + (py - H * w.a[1]) * u}" width="${W * u}" height="${H * u}"${w.rot ? ` transform="rotate(${w.rot} ${cx} ${cy})"` : ''}/>`;
+      return `<image href="img/wear/fit/${fitDir(kind, stage)}/${f}.webp?v=${V}" x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"/>`;
     }).join('');
-    return fit + rest;
   }
   function pixIcon(id, col) {
     const w = PIXWEAR[id], c = col && col[id], f = c && w.c ? id + '@' + c : id, m = Math.max(w.w, w.h);
@@ -516,6 +551,7 @@ const Art = (() => {
     return `<g class="trait">${P.map(([x, y, r], i) => one(x, y, r, i)).join('')}</g>`;
   }
   function cloud(stage, mood = 'idle', look = null) {
+    if (pixOn('cloud', stage)) return bunny(stage, mood, look, 'cloud');
     if (stage <= 2) return wrap(eggC(stage, mood));
     const L = normLook(look); setTint('cloud', L.tint);
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2;
@@ -690,7 +726,7 @@ const Art = (() => {
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
     const bodyHead = pix ? `${ws('back')}${pixelBody(kind, stage, mood, L.tint)}${ws('body')}` : `${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}`;
-    const out = `<g class="anim-breathe"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const out = `<g class="${pix && kind === 'cloud' ? 'anim-float' : 'anim-breathe'}"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 

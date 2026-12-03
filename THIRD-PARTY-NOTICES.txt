@@ -1,9 +1,9 @@
 구름 둥지 · 수학 친구 키우기 — 제3자 고지문 (THIRD-PARTY NOTICES)
 =====================================================================
 
-이 게임의 그림(캐릭터·알·배경·아이콘)과 대부분의 소리(효과음·옹알이·자장가·밤/산책/요리 음악)는
+이 게임의 일부 그림과 대부분의 소리(효과음·옹알이·자장가·밤/산책/요리 음악)는
 코드로 직접 만들었습니다. 외부 그림 파일과 프로그램 라이브러리는 쓰지 않았습니다.
-단, 불꽃 용 미르의 도트 그림(img/dragon/, img/room/items, img/room/bed)은 아래 AI 그림 도구로 만들었습니다.
+친구·알·옷·방·음식·아이콘의 도트 그림(img/ 폴더)은 아래 AI 그림 도구로 만들었습니다.
 
 ---------------------------------------------------------------------
 [AI로 만든 그림]
@@ -11,7 +11,7 @@
 - img/room/items/*.webp, img/room/bed.webp, img/room/kit/{window_day,window_night,shelf,rug_default,rug_item,sw_on,sw_off}.webp
   (미르 방의 도트 소품 23가지, 침대, 창문, 선반, 러그, 전등 스위치)
   (img/room/kit/ 의 벽지·바닥 무늬는 프로그램으로 직접 그린 그림)
-- img/wear/ 전체와 img/wear/fit/ (미르가 입는 옷·장신구 24가지, 몸에 입힌 그림에서 옷 부분만 뽑은 것, 색 변형은 프로그램으로 만든 같은 그림의 색 바꾼 버전)
+- img/wear/ 전체와 img/wear/fit/ (친구들이 입는 옷·장신구 24가지, 친구마다 몸에 입힌 그림에서 옷 부분만 뽑은 것, 색 변형은 프로그램으로 만든 같은 그림의 색 바꾼 버전)
 - img/room/kitchen/{bowl,bowl_mask,clock,recipe}.webp, img/walk/ 의 소품(해·달·구름·나무·집·배·야자수·꽃·조개·게 등 26가지)
   (img/room/kitchen/{counter,tile}.webp 와 img/walk/ 의 hills_*·sea·ground_* 띠는 프로그램으로 직접 그린 그림)
 - img/food/ 의 음식 7가지·재료·도구 14가지·찜기(milk, cake, cotton, cookie, pudding, pancake, bdcake, berry, carrot, butter, cream, egg, flour, honey, masher, milkc, pan, pancake1, shaker, sugar, whisk, steamer)
@@ -19,7 +19,7 @@
 - img/room/sew/{cushion,scissors,needle,spool0~4}.webp, img/room/attic/window_{day,night}.webp, img/garden/{soil,seed,sprout,leaf,berry,carrot,flower}.webp
   (img/room/sew/{wall,floor,mat,rail,card}.webp, img/room/attic/{roof_l,roof_r,post}.webp 는 프로그램으로 직접 그린 그림)
 - img/ui/*.webp (화면 아이콘 30가지: 상태, 행동·메뉴, 버튼, 작은 그림)
-- img/bunny/*/*.webp (토끼 알·1~10단계 몸과 표정)
+- img/bunny/*/*.webp, img/cloud/*/*.webp, img/puppy/*/*.webp, img/kitty/*/*.webp (토끼·구름 요정·강아지·고양이의 알·1~10단계 몸과 표정)
 - img/room/nest/*.webp (알 둥지 3단계, 지붕, 유모차, 담요, 이불, 공, 물뿌리개, 수도꼭지, 부채)
   도구: PixelLab (https://www.pixellab.ai), AI 도트 그림 생성 서비스
   이용: PixelLab 이용약관(https://www.pixellab.ai/termsofservice)에 따라 만든 그림의 권리는
