@@ -726,7 +726,7 @@ const Art = (() => {
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
     const bodyHead = pix ? `${ws('back')}${pixelBody(kind, stage, mood, L.tint)}${ws('body')}` : `${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}`;
-    const out = `<g class="${pix && kind === 'cloud' ? 'anim-float' : 'anim-breathe'}"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(kind, L.dirt)}${ink(kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const out = `<g class="${pix && kind === 'cloud' ? 'anim-float' : 'anim-breathe'}"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(pix && kind === 'cloud' ? 'bunny' : kind, L.dirt)}${ink(pix && kind === 'cloud' ? 'bunny' : kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 
@@ -897,7 +897,7 @@ const Art = (() => {
   // 입 위치(그림 상자 안 비율, 0~1). 먹는 애니메이션이 여기에 간식을 놓는다
   function mouth(kind, stage) {
     if (stage <= 2) return [.5, .62];
-    if (kind !== 'cloud') { const s = [0, 0, 0, 1.05, 1.16, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44][stage] || 1.2; const ty = 60 - 44 * s; return [.5, (ty + 10.5 * s + 92) / 156]; }
+    if (kind !== 'cloud' || pixOn(kind, stage)) { const s = [0, 0, 0, 1.05, 1.16, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44][stage] || 1.2; const ty = 60 - 44 * s; return [.5, (ty + 10.5 * s + 92) / 156]; }
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return [.5, (50 - 30 * s + 14 * s + 92) / 156];
   }
   function draw(kind, stage, mood, look) { installDefs(); CUR_MOOD = mood || 'idle'; CUR_STAGE = stage; const r = kind === 'cloud' ? cloud(stage, mood, look) : bunny(stage, mood, look, PARTS[kind] ? kind : 'bunny'); setTint(kind, 'base'); return r; }
@@ -914,7 +914,7 @@ const Art = (() => {
 
   function frame(kind, stage) {
     if (stage <= 2) return { s: 1, ty: 0 };
-    if (kind !== 'cloud') { const s = [0, 0, 0, 1.05, 1.16, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44][stage] || 1.2; return { s, ty: 60 - 44 * s }; }
+    if (kind !== 'cloud' || pixOn(kind, stage)) { const s = [0, 0, 0, 1.05, 1.16, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44][stage] || 1.2; return { s, ty: 60 - 44 * s }; }
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return { s, ty: 50 - 30 * s };
   }
   const KINDS = ['cloud', 'bunny', 'puppy', 'kitty', 'dragon'];

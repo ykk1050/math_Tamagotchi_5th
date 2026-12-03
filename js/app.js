@@ -1656,7 +1656,7 @@
         const rr = $('room').getBoundingClientRect(), pr = $('pet').getBoundingClientRect(), s = ballSize() * ballState.sc;
         const [mx, my] = Art.mouth(S.kind, S.stage);
         ballState.x = pr.left - rr.left + pr.width * mx - ballSize() / 2;
-        ballState.y = S.kind === 'cloud' ? pr.top - rr.top + pr.height * (my - .34) - s * .55 : pr.top - rr.top + pr.height * my - ballSize() * .38;
+        ballState.y = S.kind === 'cloud' && !Art.pixHas('cloud') ? pr.top - rr.top + pr.height * (my - .34) - s * .55 : pr.top - rr.top + pr.height * my - ballSize() * .38;
         drawBall(); ballState.craf = requestAnimationFrame(carry);
       };
       carry();
@@ -1667,7 +1667,7 @@
         const rr2 = $('room').getBoundingClientRect(), pr2 = $('pet').getBoundingClientRect();
         const [mx2, my2] = Art.mouth(S.kind, S.stage), s0 = .8, side = Math.random() < .5 ? -1 : 1;
         const x0 = pr2.left - rr2.left + pr2.width * mx2 - ballSize() / 2;
-        const y0 = S.kind === 'cloud' ? pr2.top - rr2.top + pr2.height * (my2 - .34) - ballSize() * s0 * .55 : pr2.top - rr2.top + pr2.height * my2 - ballSize() * .38;
+        const y0 = S.kind === 'cloud' && !Art.pixHas('cloud') ? pr2.top - rr2.top + pr2.height * (my2 - .34) - ballSize() * s0 * .55 : pr2.top - rr2.top + pr2.height * my2 - ballSize() * .38;
         const x1 = Math.max(0, Math.min(rr2.width - ballSize(), pr2.left - rr2.left + pr2.width / 2 - ballSize() / 2 + side * pr2.width * .42)), y1 = floorY();
         const p2 = $('pet'); p2.classList.remove('bow'); void p2.offsetWidth; p2.classList.add('bow');
         const t0 = performance.now(), D = 650;
