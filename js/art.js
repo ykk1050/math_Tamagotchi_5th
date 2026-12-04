@@ -100,8 +100,11 @@ const Art = (() => {
     const img = `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
     if (cut === undefined) return shadow + img;
     // 몸옷을 입으면 옷 시작 줄 아래의 원래 몸은 그리지 않는다(옷 입은 몸 그림이 대신 들어감 → 팔다리가 겹치지 않음)
-    const h2 = S[1] + cut * S[2] / 128 + 92;
-    return shadow + `<svg x="-80" y="-92" width="160" height="${h2}" viewBox="-80 -92 160 ${h2}" overflow="hidden">${img}</svg>`;
+    // cut = [줄] 또는 [줄, 꼬리 x, 꼬리 y]: 꼬리가 있는 오른쪽은 더 위에서부터 지운다
+    const u = S[2] / 128, h2 = S[1] + cut[0] * u + 92, part = (w, h) => `<svg x="-80" y="-92" width="${w}" height="${h}" viewBox="-80 -92 ${w} ${h}" overflow="hidden">${img}</svg>`;
+    if (cut.length < 3) return shadow + part(160, h2);
+    const w2 = S[0] + cut[1] * u + 80;
+    return shadow + part(w2, h2) + part(160, S[1] + cut[2] * u + 92);
   }
   // ---------- 도트 옷 ----------
   // 옷장 칸 그림(아이콘)의 크기: w·h(그림 칸 수), c(색 바꾸기 가능). 몸에 입은 모습은 캐릭터·단계별 맞춤 층(아래 pixWear)을 쓴다.
@@ -348,16 +351,19 @@ const Art = (() => {
   // 위치 표: 용은 PIX.dragon.fit, 나머지는 js/pixfit.js 의 PIXFIT[종류]. 그림: img/wear/fit/(용은 단계/, 나머지는 종류/단계/)
   // pixfit.js 에 있는 항목이 먼저(용은 몸옷·손 물건만 pixfit.js 에 있고 나머지는 PIX.dragon.fit)
   const fitRow = (kind, stage) => Object.assign({}, (PIX[kind].fit || {})[stage], ((typeof PIXFIT !== 'undefined' && PIXFIT[kind]) || {})[stage]);
-  const pixCut = (kind, stage, wear) => { const F = fitRow(kind, stage); return Object.values(wear || {}).map(id => F[id] && F[id][6]).filter(v => v !== undefined)[0]; };
+  const pixCut = (kind, stage, wear) => { const F = fitRow(kind, stage); const e = Object.values(wear || {}).map(id => F[id]).filter(v => v && v[6] !== undefined)[0]; return e && e.slice(6); };
   const fitDir = (kind, stage) => (kind === 'dragon' ? `${stage}` : `${kind}/${stage}`);
-  function pixWear(kind, stage, wear, layer, col) {
+  function pixWear(kind, stage, wear, layer, col, tint) {
     const S = PIX[kind].stages[stage], u = S[2] / 128, V = VERSION.slice(1), F = fitRow(kind, stage), ids = Object.values(wear || {});
     const ord = ['behind', 'back', 'body', 'neck', 'face', 'head', 'hand'], rank = (id) => (F[id][6] !== undefined ? 0 : ord.indexOf(F[id][5]) + 1);
     const fl = (id) => (F[id][5] === 'back' ? 'body' : F[id][5] === 'behind' ? 'back' : F[id][5]);
     // 몸에 맞춘 옷: 몸 그림 위에 얹되(바뀐 부분만이라 몸을 가리지 않음) 층 순서대로
     return ids.filter(id => F[id] && fl(id) === layer).sort((x, y) => rank(x) - rank(y)).map(id => {
       const [fx, fy, fw, fh, fc] = F[id], c = col && col[id], f = c && fc ? id + '@' + c : id;
-      return `<image href="img/wear/fit/${fitDir(kind, stage)}/${f}.webp?v=${V}" x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"/>`;
+      const at = `x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"`, dir = `img/wear/fit/${fitDir(kind, stage)}`;
+      // 몸옷은 털 부분을 따로 그려 몸과 같은 물감 색을 입힌다
+      const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>` : '';
+      return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>`;
     }).join('');
   }
   function pixIcon(id, col) {
@@ -728,7 +734,7 @@ const Art = (() => {
     if (stage >= 7) extra += hTop ? moonMark(21, -2, .5) : moonMark(0, -16, .55);
     if (stage >= 10 && !L.wear.head) extra += crown(0, -26, .8);
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
-    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col) : wearSVG(kind, L.wear, ly, L.col));
+    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col, L.tint) : wearSVG(kind, L.wear, ly, L.col));
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다

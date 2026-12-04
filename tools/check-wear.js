@@ -32,7 +32,7 @@ for (const kind of Object.keys(PIX)) {
       if (!f) { miss.push(id); continue; }
       // 몸옷은 원래 몸을 갈아 끼우는 방식(7번째 값), 위에 얹기만 하면 팔다리가 겹친다
       if (['dress', 'pajama', 'apron'].includes(id) && f[6] === undefined) miss.push(id + '(몸 갈아 끼우기 없음)');
-      const files = [id, ...(f[4] ? colors.map((c) => `${id}@${c}`) : [])];
+      const files = [id, ...(f[4] ? colors.map((c) => `${id}@${c}`) : []), ...(f[6] !== undefined ? [`${id}.skin`] : [])];
       if (files.some((n) => !fs.existsSync(path.join(dir, n + '.webp')))) miss.push(id + '(그림 파일)');
     }
     if (miss.length) bad.push(`${kind} ${stage}단계: ${miss.length}개 빠짐 - ${miss.join(', ')}`);
