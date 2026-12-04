@@ -89,6 +89,7 @@ const Art = (() => {
   const uiIcon = (n) => uiHas(n) ? `<svg viewBox="0 0 32 32" aria-hidden="true"><image href="img/ui/${n}.webp?v=${VERSION.slice(1)}" width="32" height="32"/></svg>` : '';
   const PIX_SEEN = {};
   const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && !!PIX[kind].stages[stage];
+  let PCUT = 0;
   function pixelBody(kind, stage, mood, tint, cut) {
     const P = PIX[kind], S = P.stages[stage], m = S[3].indexOf(mood) >= 0 ? mood : 'idle';
     const key = kind + stage;
@@ -101,7 +102,7 @@ const Art = (() => {
     if (cut === undefined) return shadow + img;
     // 몸옷을 입으면 옷 시작 줄 아래의 원래 몸은 그리지 않는다(옷 입은 몸 그림이 대신 들어감 → 팔다리가 겹치지 않음)
     // cut = [줄] 또는 [줄, 꼬리 x, 꼬리 y]: 꼬리가 있는 오른쪽은 더 위에서부터 지운다
-    const u = S[2] / 128, h2 = S[1] + cut[0] * u + 92, part = (w, h) => `<svg x="-80" y="-92" width="${w}" height="${h}" viewBox="-80 -92 ${w} ${h}" overflow="hidden">${img}</svg>`;
+    const u = S[2] / 128, h2 = S[1] + cut[0] * u + 92, part = (w, h) => { const id = 'pcut' + (++PCUT); return `<clipPath id="${id}"><rect x="-80" y="-92" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id})">${img}</g>`; }; // 안쪽 <svg>는 걷는 애니메이션 때 몸만 따로 흔들려서 clipPath로 자른다
     if (cut.length < 3) return shadow + part(160, h2);
     const w2 = S[0] + cut[1] * u + 80;
     return shadow + part(w2, h2) + part(160, S[1] + cut[2] * u + 92);

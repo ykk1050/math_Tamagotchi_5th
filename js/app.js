@@ -653,7 +653,13 @@
     const say = (t, f) => { const b = q('.bc-say'); clearTimeout(sayT); b.textContent = talk ? t : f; b.classList.add('on'); sayT = setTimeout(() => b.classList.remove('on'), 2400); if (talk) Snd.babble(1, S.kind); };
     const draw = (mood) => { face.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); };
     // 얼굴(볼 두 개 사이 = 31칸)을 재서 얼굴이 카드에 꽉 차게 놓고, 입을 얼굴 위에 맞춘다
-    const blush = () => { const e = face.querySelectorAll('.face ellipse'), a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect(), c = C(); return { x: (a.left + a.width / 2 + b.left + b.width / 2) / 2 - c.left, y: a.top + a.height / 2 - c.top, u: Math.abs(b.left + b.width / 2 - a.left - a.width / 2) / 31 }; };
+    const PIXMOUTH = { bunny: [.44, .5], cloud: [.41, .47], puppy: [.47, .47], kitty: [.43, .47], dragon: [.37, .42] };
+    const blush = () => {
+      const e = face.querySelectorAll('.face ellipse');
+      // 도트 캐릭터는 얼굴이 그림 한 장이라 볼 타원이 없다: 그림 속 입 자리를 종류별로 잡는다
+      if (e.length < 2) { const im = face.querySelector('image'), r = im.getBoundingClientRect(), c = C(), m = PIXMOUTH[S.kind] || [.45, .47], u = r.width * .32 / 30; return { x: r.left + r.width * m[0] - c.left, y: r.top + r.height * m[1] - c.top - 3.9 * u, u }; }
+      const a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect(), c = C(); return { x: (a.left + a.width / 2 + b.left + b.width / 2) / 2 - c.left, y: a.top + a.height / 2 - c.top, u: Math.abs(b.left + b.width / 2 - a.left - a.width / 2) / 31 };
+    };
     const setBrush = (x, y) => { brush.style.transform = `translate(${x - brush.offsetWidth * .15}px, ${y - brush.offsetHeight * .82}px)`; };
     const layout = () => {
       const c = C(); face.style.cssText = `width:${c.height}px;left:0;top:0`; let b = blush(); unit = Math.min(c.height * .0148, c.width * .0112);
@@ -670,7 +676,7 @@
     };
     const go = (n) => {
       step = n; card.dataset.step = n; [...q('.bc-dots').children].forEach((d, i) => { d.className = i < n ? 'done' : i === n ? 'on' : ''; });
-      draw(n === 1 ? 'chomp' : 'happy'); if (n === 0 || n === 2) q('.bc-hint').textContent = HINT[n];
+      draw(n === 1 && !face.querySelector('image') ? 'chomp' : 'happy'); if (n === 0 || n === 2) q('.bc-hint').textContent = HINT[n];
       if (n === 2) setTimeout(() => { if (alive) placeTarget(); }, 30);
       if (n === 1) { next(); say('아~ 깨끗하게 닦아 줘!', '(입을 아~ 크게 벌려요)'); }
     };
@@ -3334,8 +3340,10 @@
     S.wear = S.wear || {}; S.tint = S.tint || 'base'; S.tints = S.tints || ['base']; S.outfits = S.outfits || [null, null, null];
     if (S.acc && ITEMS[S.acc]) { S.wear[ITEMS[S.acc].slot || 'head'] = S.acc; S.acc = null; }
   }
-  function wdSay(t) { const b = $('wd-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); emoteText('wd', t); }
-  function wdPet(mood = 'idle') { if (mood !== 'idle') emoLock.wd = Date.now(); $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); }
+  function wdSay(t) { if (wdAsleep()) t = '(쿨쿨… 자는 동안 옷을 입혀 줘요)'; const b = $('wd-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (!wdAsleep()) emoteText('wd', t); }
+  // 자는 동안에는 옷을 갈아입혀도 깨어나 반응하지 않는다(자는 얼굴 그대로)
+  const wdAsleep = () => S.stage >= 3 && (sleeping || !!S.asleep);
+  function wdPet(mood = 'idle') { if (wdAsleep()) mood = 'sleep'; else if (mood !== 'idle') emoLock.wd = Date.now(); $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); }
   let wdFromEdit = false;
   function openWardrobe(tab) {
     initWear(); wdTab = tab || 'wear'; paintQ = null; wdPet('happy');
@@ -3368,9 +3376,9 @@
         if (!own(k)) { Snd.no(); if (ITEMS[k].sew) { wdTab = 'sew'; renderWd(); } else if (!ITEMS[k].gift) { wdTab = 'shop'; renderWd(); } return; }
         if (S.stage < 3) { toast('알에서 나오면 입을 수 있어요'); return; }
         if (S.wear[wdSlot] === k) { delete S.wear[wdSlot]; Snd.tap(); save(); wdPet(); wdSay(level() === 'talk' ? `${Prob.jo(ITEMS[k].name, '을')} 벗었어.` : L3('care')); renderWd(); return; }
-        S.wear[wdSlot] = k; Snd.pop();
-        const ts = (TASTE[S.kind].acc || {})[k] || 'like', first = !S.known.acc[k]; S.known.acc[k] = ts; if (first) addFriend(ts === 'love' ? 6 : 2);
-        wdPet(ts === 'hate' ? 'sad' : 'happy'); const p = $('wd-pet'); p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop');
+        S.wear[wdSlot] = k; if (!wdAsleep()) Snd.pop();
+        const ts = (TASTE[S.kind].acc || {})[k] || 'like', first = !S.known.acc[k]; S.known.acc[k] = ts; if (first && !wdAsleep()) addFriend(ts === 'love' ? 6 : 2);
+        wdPet(ts === 'hate' ? 'sad' : 'happy'); const p = $('wd-pet'); p.classList.remove('hop'); if (!wdAsleep()) { void p.offsetWidth; p.classList.add('hop'); }
         wdSay(level() === 'talk' ? fillJo(lineFrom(TASTE_LINE[S.kind].acc[ts], 'ta'), '{x}', ITEMS[k].name) : ts === 'hate' ? L3('yuck') : L3('care'));
         S.log.push({ e: 'wear', id: k }); save(); renderWd();
       });
