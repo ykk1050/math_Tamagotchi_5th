@@ -11,7 +11,7 @@
 - img/room/items/*.webp, img/room/bed.webp, img/room/kit/{window_day,window_night,shelf,rug_default,rug_item,sw_on,sw_off}.webp
   (미르 방의 도트 소품 23가지, 침대, 창문, 선반, 러그, 전등 스위치)
   (img/room/kit/ 의 벽지·바닥 무늬는 프로그램으로 직접 그린 그림)
-- img/wear/ 전체와 img/wear/fit/ (친구들이 입는 옷·장신구 24가지, 친구마다 몸에 입힌 그림에서 옷 부분만 뽑은 것, 색 변형은 프로그램으로 만든 같은 그림의 색 바꾼 버전)
+- img/wear/ 전체와 img/wear/fit/ (친구들이 입는 옷·장신구 24가지, 친구마다 몸에 입힌 그림에서 옷 부분을 뽑은 것, 몸옷은 옷 입은 몸 부분을 통째로 쓴 것, 손에 드는 물건은 옷장 그림을 프로그램으로 손 위치에 놓고 끈·살대를 그린 것, 색 변형은 프로그램으로 만든 같은 그림의 색 바꾼 버전)
 - img/room/kitchen/{bowl,bowl_mask,clock,recipe}.webp, img/walk/ 의 소품(해·달·구름·나무·집·배·야자수·꽃·조개·게 등 26가지)
   (img/room/kitchen/{counter,tile}.webp 와 img/walk/ 의 hills_*·sea·ground_* 띠는 프로그램으로 직접 그린 그림)
 - img/food/ 의 음식 7가지·재료·도구 14가지·찜기(milk, cake, cotton, cookie, pudding, pancake, bdcake, berry, carrot, butter, cream, egg, flour, honey, masher, milkc, pan, pancake1, shaker, sugar, whisk, steamer)

@@ -21,7 +21,8 @@ const items = Object.keys(PIXWEAR);
 const colors = ['pink', 'lav', 'mint', 'sky', 'lemon', 'peach'];
 const bad = [];
 for (const kind of Object.keys(PIX)) {
-  const table = PIX[kind].fit || PIXFIT[kind] || {};
+  const table = {};
+  for (let s = 3; s <= 10; s++) table[s] = Object.assign({}, (PIX[kind].fit || {})[s], (PIXFIT[kind] || {})[s]);
   for (let stage = 3; stage <= 10; stage++) {
     if (!PIX[kind].stages[stage]) { bad.push(`${kind} ${stage}단계: 몸 그림 위치(stages)가 없음`); continue; }
     const dir = path.join(root, 'img/wear/fit', kind === 'dragon' ? `${stage}` : `${kind}/${stage}`);
@@ -29,6 +30,8 @@ for (const kind of Object.keys(PIX)) {
     for (const id of items) {
       const f = (table[stage] || {})[id];
       if (!f) { miss.push(id); continue; }
+      // 몸옷은 원래 몸을 갈아 끼우는 방식(7번째 값), 위에 얹기만 하면 팔다리가 겹친다
+      if (['dress', 'pajama', 'apron'].includes(id) && f[6] === undefined) miss.push(id + '(몸 갈아 끼우기 없음)');
       const files = [id, ...(f[4] ? colors.map((c) => `${id}@${c}`) : [])];
       if (files.some((n) => !fs.existsSync(path.join(dir, n + '.webp')))) miss.push(id + '(그림 파일)');
     }
