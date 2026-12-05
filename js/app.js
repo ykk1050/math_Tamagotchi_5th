@@ -4251,7 +4251,7 @@
     $('out-title').textContent = OUT.type === 'cook' ? `${FOODS[OUT.id].name} 만들기` : OUT.type === 'sew' ? `${ITEMS[OUT.id].name} 만들기` : `${PLACES[OUT.id].name} 산책`;
     $('stage-bg').dataset.place = '';
     drawOutPet('idle'); renderOut(); speak('out', OUT.type === 'sew' && level() === 'talk' ? pick(['옷 만들기다! 두근두근.', '내 옷을 만들어 준다고? 고마워!']) : line(OUT.type === 'walk' ? 'walkStart' : 'cookStart'));
-    st.classList.toggle('walking-scene', OUT.type === 'walk'); $('opet').style.left = ''; $('stage-bg').style.background = '';
+    st.classList.toggle('walking-scene', OUT.type === 'walk'); $('opet').dataset.kind = S.kind; $('opet').style.left = ''; $('stage-bg').style.background = '';
     $('cook-fx').innerHTML = ''; $('step-label').textContent = '';
     if (OUT.type === 'walk') { renderOut(); placeOutPet(0, true); } else placeCookFx();
     Snd.music(OUT.type === 'walk' ? 'walk' : 'cook');

@@ -1581,3 +1581,5 @@ body.lowfx .fq-spark{animation:none}
 .pxui .go:active,.pxui .btn:not(.ghost):active{transform:translateY(3px)}
 .opet.pram.pxpram .pram-egg{left:36%;top:0%;width:54%;height:62%}
 .walker .bedquilt.on.px{left:3%;width:94%;height:32%;bottom:-1%}
+/* 산책길에서는 오른쪽으로 걸어가니까 얼굴이 오른쪽을 보게 좌우반전(그림은 왼쪽을 보고 있음). 이웃을 만날 땐 원래대로 */
+.stage.walking-scene:not(.meeting) .opet:not(.pram):not([data-kind="cloud"]){transform:translateX(-50%) scaleX(-1)}
