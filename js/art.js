@@ -540,7 +540,9 @@ const Art = (() => {
   const dots = (rows, u, fill) => rows.map((row, j) => [...row].map((ch, i) => ch === '#' ? `<rect x="${+((i - row.length / 2) * u).toFixed(1)}" y="${+((j - rows.length / 2) * u).toFixed(1)}" width="${u}" height="${u}" fill="${fill}"/>` : '').join('')).join('');
   function dirt(kind, lv) {
     if (!lv) return '';
-    const n = Math.max(1, Math.round(lv * 8)), P = (DIRT_AT[kind] || DIRT_AT.bunny).slice(0, n);
+    const n = Math.max(1, Math.round(lv * 8));
+    // 도트는 얼굴에 점이 찍히면 어색해서 몸통 아래·옆에만 묻힌다
+    const P = (PIXEL_ON ? (kind === 'cloud' ? [[-24, 16], [23, 19], [-9, 27], [11, 29], [-18, 26], [18, 27], [0, 31], [29, 10]] : [[-12, 25], [13, 30], [-18, 35], [18, 37], [2, 40], [-4, 31], [8, 22], [-16, 20]]) : DIRT_AT[kind] || DIRT_AT.bunny).slice(0, n);
     if (PIXEL_ON) {
       let p = P.map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity="${(.35 + .35 * lv).toFixed(2)}">${dots(i % 2 ? ['.##..#', '#####.', '.###..'] : ['#.##..', '.#####', '..###.'], 2, '#8B6845')}</g>`).join('');
       if (lv > .55) p += `<g class="dustfx">${[[-40, -10], [40, -16], [-34, -30]].map(([x, y], i) => `<g class="df d${i}"><g transform="translate(${x} ${y})">${dots(['.#', '#.', '#.', '.#', '.#', '#.', '#.', '.#'], 2, '#A8957F')}</g></g>`).join('')}</g>`;

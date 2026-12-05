@@ -263,7 +263,8 @@
   }
   // 기운이 25보다 낮으면 스르르 잠들고, 자는 동안 기운이 차서 가득 차면 깬다
   function syncSleep() {
-    if (!S.asleep && S.stage >= 3 && S.needs.energy < 25) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
+    if (S.asleep && noMed()) S.asleep = false;
+    if (!S.asleep && S.stage >= 3 && S.needs.energy < 25 && !noMed()) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
     if (S.asleep && S.napEnd && Date.now() >= S.napEnd) { S.needs.energy = 100; S.napEnd = 0; }
     if (S.asleep && (S.needs.energy >= 100 || S.stage < 3)) { if (S.stage >= 3) ensureDream(); S.asleep = false; }
     // 다락방에는 침대가 없어서 자지 않는다: 졸리면 내 방 침대로 내려가서 잔다
@@ -495,7 +496,7 @@
         const wk = $('walker'); wk.classList.add('fast'); wk.style.left = '64%'; drawPet('wide'); speak('home', '(창밖을 보며 기다리고 있었어요)', { silent: true, noEmo: true });
         setTimeout(() => { wk.classList.remove('fast'); goTo(46, () => { react('happy', 'hop'); heartAtPet(); speak('home', callYou(.7) + lineFrom(LINES[S.kind].talk.back, 'back')); }, true); }, 1800);
       }
-      else { const h = new Date().getHours(), g = LINES[S.kind].talk.greet; speak('home', callYou(.5) + pick(h < 12 ? g.morning : h < 17 ? g.day : g.evening)); }
+      else { const h = new Date().getHours(), g = LINES[S.kind].talk.greet; speak('home', S.sick && S.stage >= 3 ? pick(['콜록… 왔어? 나 몸이 너무 안 좋아.', '으슬으슬 추워… 나 좀 돌봐 줘.', '머리가 뜨거워… 콜록콜록.']) : callYou(.5) + pick(h < 12 ? g.morning : h < 17 ? g.day : g.evening)); }
     }, 350);
     S.last = Date.now(); save();
     startWander(); poked();
@@ -524,12 +525,36 @@
   new MutationObserver(flipOut).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
   function drawPet(mood) {
     if (mood) emoLock.home = Date.now();
-    mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
+    mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : (S.sick && S.stage >= 3) || S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
     const p = $('pet'); p.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc());
     if (drawPet.m && drawPet.m !== mood && !S.lowfx) { p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
     drawPet.m = mood; flipPet();
     $('walker').classList.toggle('sleep', sleeping); $('walker').classList.toggle('sick', !!S.sick && S.stage >= 3);
+    drawFever();
   }
+  // 감기 온도계: 친구 왼쪽 위에 떠 있고(오른쪽은 사진·꾸미기 단추 자리), 나을수록 빨간 기둥과 온도가 내려간다
+  const feverTemp = () => 37.6 + S.sick.lv * .3;
+  const noMed = () => !!S.sick && !S.sick.med && S.stage >= 3; // 약을 먹기 전에는 잠들지 못한다
+  function drawFever() {
+    const wk = $('walker'); let el = wk.querySelector(':scope > .fever');
+    if (!S.sick || S.stage < 3) { if (el) el.remove(); return; }
+    const t = feverTemp().toFixed(1); if (el && el.dataset.t === t) return;
+    if (!el) { el = document.createElement('div'); el.className = 'fever'; wk.appendChild(el); }
+    el.dataset.t = t;
+    const h = Math.max(3, Math.min(13, Math.round((t - 37) * 8.5))), K = '#7A3B63';
+    el.innerHTML = `<svg viewBox="0 0 10 24" shape-rendering="crispEdges" aria-hidden="true">${prects([[3, 0, 4, 1, K], [2, 1, 1, 15, K], [7, 1, 1, 15, K], [3, 1, 4, 15, '#fff'], [1, 16, 8, 6, K], [2, 15, 6, 8, K], [2, 17, 6, 4, '#F2506E'], [3, 16, 4, 6, '#F2506E'], [3, 18, 1, 2, '#FFB3C1'], [8, 4, 2, 1, K], [8, 8, 2, 1, K], [8, 12, 2, 1, K]])}<g class="hg">${prects([[4, 16 - h, 2, h, '#F2506E']])}</g></svg><b>${t}°</b>`;
+  }
+  // 감기에 걸리면 이따금 몸을 들썩이며 기침한다
+  const coughLater = () => setTimeout(() => { coughNow(); coughLater(); }, 12000 + Math.random() * 8000); // 12~20초마다
+  function coughNow() {
+    if (!S || !S.sick || S.stage < 3 || sleeping || toyOn || hiding || editing || sulking || document.hidden) return;
+    if (!$('scr-home').classList.contains('on') || document.querySelector('.overlay.on,.mecard,.hscard') || Date.now() - (emoLock.home || 0) < 3500) return;
+    const p = $('pet'), wk = $('walker');
+    drawPet('cry'); emoLock.home = 0; p.classList.remove('cough'); void p.offsetWidth; p.classList.add('cough'); if (Snd.sneeze && Math.random() < .5) Snd.sneeze(); // 교실에서 시끄럽지 않게 가끔만 소리
+    const c = document.createElement('i'); c.className = 'coughfx'; c.textContent = pick(['콜록!', '콜록콜록!', '에취!']); wk.appendChild(c);
+    setTimeout(() => { c.remove(); p.classList.remove('cough'); if (Date.now() - (emoLock.home || 0) > 1000) { drawPet(); emoLock.home = 0; } }, 1100);
+  }
+  coughLater();
   // 눈이 손가락을 따라본다 (기본 눈일 때)
   function lookAt(petEl, x, y) {
     if (!petEl) return; const r = petEl.getBoundingClientRect(); if (!r.width) return;
@@ -570,8 +595,9 @@
   }
   function renderCare() {
     const items = S.stage <= 2 ? [['warm', '담요 덮기'], ['cool', '부채질'], ['sing', '노래 불러 주기']] : [['feed', '먹이기'], ['bath', '목욕'], ['play', '놀이'], ['nap', '재우기']].concat(S.brushDue ? [['brush', '양치']] : [], S.sick ? [['sick', '감기 돌보기']] : []);
-    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40 || !!S.ink, nap: S.needs.energy < 35, play: S.needs.mood < 45 };
+    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40 || !!S.ink, nap: S.needs.energy < 35 && !noMed(), play: S.needs.mood < 45 };
     S.wishes.forEach(w => { if (!w.done && w.t === 'care' && (w.id !== 'pet' || S.stage <= 2)) want[w.id] = true; });
+    if (noMed()) want.nap = false;
     $('care-row').classList.toggle('egg', S.stage <= 2);
     $('care-row').innerHTML = items.map(([k, n]) => `<button class="care ${want[k] ? 'want' : ''} ${S.stage <= 2 && (k === 'warm' || k === 'cool') && !want[k] ? 'rest' : ''}" data-care="${k}">${k === 'play' ? SC('+6') : ''}<span class="ci">${ICON[k]}</span>${n}</button>`).join('');
     $('care-row').querySelectorAll('.care').forEach(b => b.onclick = () => { Snd.tap(); poked(); doCare(b.dataset.care); });
@@ -597,6 +623,7 @@
       if (sulking) { /* 구석에서 삐쳐 있음 */ }
       else if (sleeping) { sleepSpot(); wk.classList.remove('flying'); }
       else if (Date.now() < objBusy) { wanderT = setTimeout(step, objBusy - Date.now() + 300); return; }
+      else if (S.sick && S.stage >= 3) { /* 아파서 웅크리고 있어요 */ }
       else if (S.stage >= 3 && Math.random() < .4 && objPlay()) { /* 물건 가지고 노는 중 */ }
       else if (S.stage >= 3) {
         const cur = parseFloat(wk.style.left) || 55; let nx = R(30, 80); if (Math.abs(nx - cur) < 8) nx = cur > 55 ? cur - 20 : cur + 20;
@@ -615,7 +642,7 @@
   }
   // 잠은 침대에서: 큰 방이면 침대 위로 올라가고, 이불을 끌어다 덮어 주면 더 푹 잔다
   // 산책 전에 날씨를 보고 우산·목도리를 챙겨 달라고 한다
-  // 감기: 콧물·재채기, 산책·놀이는 쉬고 싶어 한다. 이마 짚기 → 따뜻한 꿀차 → 이불 덮고 푹 자기로 낫는다
+  // 감기: 떨고 기침하며 온도계가 뜬다. 산책·놀이는 쉬고 싶어 하고, 약을 먹기 전에는 못 잔다. 이마 짚기 → 감기약 → 푹 자기(이불)·꿀차로 낫는다
   function checkWell() {
     if (!S.sick || S.sick.lv > 0) { save(); renderCare(); return; }
     S.sick = null; save(); renderHome();
@@ -628,29 +655,32 @@
     if (!S.sick.felt) {
       const h = eggHint('친구 이마에 손을 살짝 대 보세요'); const pet = $('pet');
       const f = (e) => { if (sleeping || S.asleep) return; pet.removeEventListener('pointerdown', f, true); h.remove(); e.stopPropagation(); S.sick.felt = true; save();
-        const t = document.createElement('div'); t.className = 'thermo-pop'; t.innerHTML = `${PX ? psvg('thermo', 24, 40) : `<svg viewBox="0 0 24 40"><rect x="8" y="2" width="8" height="28" rx="4" fill="#fff" stroke="#E5679A" stroke-width="2"/><rect x="10" y="12" width="4" height="18" fill="#F2678F"/><circle cx="12" cy="32" r="6" fill="#F2678F" stroke="#E5679A" stroke-width="2"/></svg>`}<b>${(37.6 + S.sick.lv * .3).toFixed(1)}도</b>`;
-        const r = room.getBoundingClientRect(), p = pet.getBoundingClientRect(); Object.assign(t.style, { left: (p.left - r.left + p.width * .8) + 'px', top: (p.top - r.top) + 'px' }); room.appendChild(t); setTimeout(() => t.remove(), 3200);
-        speak('home', talk ? '이마가 뜨끈뜨끈하지? 열이 나… 따뜻한 차 마시고 싶어.' : '(이마가 뜨끈뜨끈해요)'); renderCare(); };
+        const fv = $('walker').querySelector(':scope > .fever'); if (fv) { fv.classList.add('check'); Snd.pop(); setTimeout(() => fv.classList.remove('check'), 3200); } // 떠 있는 온도계가 커지며 열을 알려 준다
+        speak('home', talk ? '이마가 뜨끈뜨끈하지? 열이 나… 약 먹고 싶어.' : '(이마가 뜨끈뜨끈해요)'); renderCare(); };
       pet.addEventListener('pointerdown', f, true); return;
     }
-    // 따뜻한 꿀차: 끌어다 입에
-    const honey = (S.pantry || {}).honey > 0, cup = document.createElement('div'); cup.className = 'dragprop teacup';
+    // 먼저 감기약, 약을 먹은 뒤에는 따뜻한 꿀차: 끌어다 입에
+    const med = !S.sick.med, honey = !med && (S.pantry || {}).honey > 0, cup = document.createElement('div'); cup.className = 'dragprop teacup';
     cup.innerHTML = `<svg viewBox="0 0 60 60"><g class="steam" fill="none" stroke="#C9B6C2" stroke-width="2" stroke-linecap="round"><path class="s0" d="M24 14 q-4 -5 0 -10"/><path class="s1" d="M34 14 q-4 -5 0 -10"/></g>${PX ? pimgx('props/tea', 5, 13, 52, 52 * PIXPROPS.tea[1] / PIXPROPS.tea[0]) : `<path d="M12 20 h34 v12 a17 17 0 0 1 -34 0z" fill="#fff" stroke="#E5679A" stroke-width="2.4"/><path d="M46 24 a7 7 0 0 1 0 13" fill="none" stroke="#E5679A" stroke-width="2.4"/><ellipse cx="29" cy="21" rx="15" ry="3.4" fill="${honey ? '#F2C27B' : '#E8C9A0'}"/><ellipse cx="29" cy="54" rx="22" ry="3" fill="#F3D3E2"/>`}</svg>`;
+    if (med) { cup.innerHTML = MED_ART; cup.setAttribute('aria-label', '감기약'); }
     const E = eggBox(), w = E.w * .5; Object.assign(cup.style, { width: w + 'px', height: w + 'px', left: (E.x + E.w * .6) + 'px', top: (E.y - w * .2) + 'px' }); room.appendChild(cup);
-    const hint = eggHint(honey ? '따뜻한 꿀차를 끌어다 입에 대 주세요' : '따뜻한 보리차를 끌어다 입에 대 주세요');
+    const hint = eggHint(med ? '감기약을 끌어다 입에 대 주세요' : honey ? '따뜻한 꿀차를 끌어다 입에 대 주세요' : '따뜻한 보리차를 끌어다 입에 대 주세요');
     let drag = null;
     cup.addEventListener('pointerdown', (e) => { const [x, y] = roomPt(e); drag = { dx: x - cup.offsetLeft, dy: y - cup.offsetTop }; cup.classList.add('held'); try { cup.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     cup.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = roomPt(e); cup.style.left = (x - drag.dx) + 'px'; cup.style.top = (y - drag.dy) + 'px'; });
-    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); if (S.stage >= 3 && (sleeping || S.asleep)) { cup.remove(); hint.remove(); speak('home', '(자고 있어서 차를 못 마셔요. 깨어나면 다시 줘요)', { silent: true }); return; } const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
+    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); if (S.stage >= 3 && (sleeping || S.asleep)) { cup.remove(); hint.remove(); speak('home', '(자고 있어서 못 먹어요. 깨어나면 다시 줘요)', { silent: true }); return; } const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
       if (Math.abs(cx - (p.left + p.width / 2)) < p.width * .4 && Math.abs(cy - (p.top + p.height * .55)) < p.height * .35) {
-        cup.remove(); hint.remove(); if (honey) S.pantry.honey--; S.sick.lv--; Snd.heart(); drawPet('sip'); setTimeout(() => drawPet(), 1600);
-        speak('home', talk ? (honey ? '후루룩… 달콤하고 따뜻해. 목이 덜 아파!' : '후루룩… 따뜻하다. 고마워!') : '(후루룩…)'); petFx('warm', $('pet'));
+        cup.remove(); hint.remove(); if (honey) S.pantry.honey--; S.sick.lv--; if (med) S.sick.med = true; Snd.heart(); drawPet('sip'); setTimeout(() => drawPet(), 1600);
+        speak('home', med ? (talk ? '꿀꺽… 으, 써! 그래도 이제 잠이 올 것 같아.' : '(꿀꺽… 으, 써!)') : talk ? (honey ? '후루룩… 달콤하고 따뜻해. 목이 덜 아파!' : '후루룩… 따뜻하다. 고마워!') : '(후루룩…)'); petFx('warm', $('pet'));
+        save(); renderCare();
         if (S.sick.lv > 0) setTimeout(() => toast(isNight() ? '이제 <b>불을 끄고 이불을 덮어</b> 푹 재워 주면 나아요' : '<b>낮잠을 재우고 이불을 덮어</b> 주면 빨리 나아요'), 1800);
         checkWell();
       } else { Snd.tap(); hint.textContent = '조금 더 입 가까이!'; } };
     cup.addEventListener('pointerup', up); cup.addEventListener('pointercancel', up);
     setTimeout(() => { if (cup.isConnected) { cup.remove(); hint.remove(); } }, 25000);
   }
+  // 감기약 병과 숟가락(코드로 찍은 도트)
+  const MED_ART = `<svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">${[[5, 1, 6, 3, '#7A3B63'], [6, 2, 4, 1, '#fff'], [6, 4, 4, 2, '#7A3B63'], [3, 6, 10, 13, '#7A3B63'], [4, 7, 8, 11, '#F28DB2'], [4, 10, 8, 6, '#fff'], [7, 11, 2, 4, '#E0476C'], [6, 12, 4, 2, '#E0476C'], [5, 7, 1, 3, '#FFD1E0'], [14, 9, 5, 4, '#7A3B63'], [15, 10, 3, 2, '#F28DB2'], [16, 13, 1, 6, '#7A3B63']].map(([x, y, w, h, f]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`).join('')}</svg>`;
   // ================= 4. 양치하기: 얼굴을 크게 보며 치약 짜기 → 이 닦기 → 헹구기 =================
   function brushPlay() {
     if (!S.brushDue || S.stage < 3 || toyOn || editing || hiding) return;
@@ -897,7 +927,7 @@
       else if (S.stage <= 2 && S.temp != null && S.temp < 30) speak('home', pick(['(알이 바들바들 떨어요… 추운가 봐요)', '(알이 오들오들… 담요가 필요해 보여요)']), { silent: true });
       else if (S.stage <= 2 && S.temp != null && S.temp > 70) speak('home', pick(['(알이 땀을 뻘뻘… 너무 더운가 봐요)', '(알이 뜨끈뜨끈해요. 시원한 바람이 필요해 보여요)']), { silent: true });
       else if (sulking) speak('home', L3('sulk'), { silent: true });
-      else if (S.sick && !sleeping && S.stage >= 3 && Math.random() < .6) { Snd.sneeze && Snd.sneeze(); speak('home', pick(['에취! 콜록콜록…', '훌쩍… 콧물이 나와.', '으슬으슬 추워… 콜록.'])); }
+      else if (S.sick && !sleeping && S.stage >= 3 && Math.random() < .6) { Snd.sneeze && Snd.sneeze(); speak('home', pick(['에취! 콜록콜록…', '훌쩍… 콧물이 나와.', '으슬으슬 추워… 콜록.'].concat(noMed() ? ['머리가 뜨거워… 약 먹고 싶어.', '아파서 잠도 안 와… 약 주세요.'] : ['약 먹었으니까… 푹 자고 싶어.']))); }
       else if (S.brushDue && !sleeping && S.stage >= 3 && Date.now() - S.brushDue > 60000 && Math.random() < .5) comeSay(() => speak('home', level() === 'talk' ? pick(['이 닦아 줘! 입에 간식이 남았어.', '치카치카 할 시간이야!']) : '(입을 아~ 벌려요)'));
       else if (askNameReady()) askName();
       else if (S.dream && !S.dream.told && !sleeping && !sulking && level() === 'talk' && Date.now() - (S.dream.at || 0) > 30000) tellDream();
@@ -1439,6 +1469,7 @@
     if (!S.light) {
       if (sleeping || S.asleep) { speak('home', S.stage <= 2 ? '(알이 어둠 속에서 새근새근)' : '(불을 꺼 주니 더 푹 자요… 새근새근)', { silent: true }); return; }
       if (S.stage <= 2) { speak('home', night ? '(깜깜해지니 알이 새근새근 잠들어요)' : '(알이 깜짝! 낮인데 어두워졌어요)', { silent: true }); return; }
+      if (noMed()) { speak('home', talk ? '콜록… 불을 꺼도 잠이 안 와. 약 먹고 싶어.' : '(콜록콜록… 뒤척뒤척)'); return; }
       if (night && S.needs.energy < 70) { speak('home', talk ? pick(['불 끄니까 스르르 졸려… 잘 자!', '하암… 깜깜하니까 눈이 감겨. 잘 자!']) : '(하암… 스르르)'); setTimeout(() => { if (S.light === false) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; save(); renderHome(); } }, 2200); return; }
       speak('home', night ? (talk ? '아직 안 졸린데… 깜깜해서 아무것도 안 보여!' : '(두리번두리번)') : (talk ? (S.kind === 'cloud' ? '어? 낮인데 깜깜해! 깜짝 놀랐잖아.' : '깜짝이야! 낮인데 왜 불을 꺼?') : '(깜짝!)'));
     } else {
@@ -3935,7 +3966,7 @@
   function careNo(id) {
     if (S.stage <= 2) return null;
     const N = S.needs, talk = level() === 'talk', now = Date.now();
-    if (wished('care', id)) return null;
+    if (wished('care', id) || (id === 'nap' && S.sick)) return null; // 아플 때는 기운이 있어도 재울 수 있다
     if (id === 'bath' && N.clean >= 70) return ['clean', talk ? pick(['아직 뽀송뽀송해! 목욕은 나중에 할래.', '나 지금 깨끗한걸? 냄새 맡아 봐!']) : '(고개를 절레절레)'];
     if (id === 'nap' && S.napT && now - S.napT < 10 * 60000 && N.energy >= 70) return ['awake', talk ? '방금 일어났는걸? 하나도 안 졸려!' : '(눈이 말똥말똥)'];
     if (id === 'nap' && N.energy >= 70) return ['awake', talk ? pick(['하나도 안 졸려! 더 놀고 싶어.', '아직 기운이 펄펄해!']) : '(눈이 말똥말똥)'];
@@ -3957,6 +3988,7 @@
     if (id === 'sick') return sickCare();
     if (S.stage <= 2) return eggCare(id);
     if (id === 'nap' && sleeping) { speak('home', '(벌써 새근새근 자고 있어요)', { silent: true }); return; }
+    if (id === 'nap' && noMed()) { speak('home', level() === 'talk' ? '콜록콜록… 아파서 잠이 안 와. 약 먹어야 잘 수 있어.' : '(콜록콜록… 뒤척뒤척)'); setTimeout(() => toast('<b>감기 돌보기</b>에서 <b>약</b>을 먼저 먹여 주세요'), 700); return; }
     if (id !== 'feed') { const no = careNo(id); if (no) { refuse('care-' + id, no[1], no[0]); if (id === 'nap') setTimeout(() => toast(`기운(달 막대)이 <b>${Math.round(S.needs.energy)}</b>이에요. <b>70보다 적을 때</b> 재울 수 있어요`), 700); return; } }
     if (id === 'feed') {
       fqSweep(); let own = Object.keys(S.foods).filter(k => S.foods[k] > 0);
@@ -4607,7 +4639,7 @@
       $('rb-home').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(); };
     } else {
       const P = PLACES[o.id]; const first = !S.known.place[o.id]; const ts = TASTE[S.kind].place[o.id]; S.known.place[o.id] = ts;
-      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
+      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false, med: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
       const bareWalk = !!S.walkBare; S.walkBare = null;
       S.asleep = false; if (bareWalk) addNeed('mood', -10); addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
       S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() });

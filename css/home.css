@@ -1086,12 +1086,21 @@ body.lowfx .pet-svg .ear,body.lowfx .pet-svg .tail,body.lowfx .pet-svg .arm-r,bo
 .walker .bedquilt svg{width:100%;height:100%;display:block;pointer-events:none}
 .walker .bedquilt.held{animation:none;cursor:grabbing}
 .walker .bedquilt.on{left:-4%;width:108%;bottom:-6%;height:42%;animation:none;pointer-events:none}
-/* 감기: 볼이 빨갛고 콧물 */
-.walker.sick .pet svg{filter:saturate(.9)}
-.walker.sick::after{content:"";position:absolute;left:52%;top:52%;width:7px;height:11px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:#BFE3FF;border:1.5px solid #7FB0EA;animation:drip 2.6s ease-in infinite;z-index:4;pointer-events:none}
-@keyframes drip{0%,60%{transform:scaleY(.4);opacity:.6}85%{transform:scaleY(1.1) translateY(4px);opacity:1}100%{transform:translateY(10px);opacity:0}}
-.thermo-pop{position:absolute;z-index:8;display:flex;align-items:center;gap:4px;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:var(--shadow-s);animation:propwig 1.2s ease-in-out 2;pointer-events:none}
-.thermo-pop svg{width:18px;height:30px}.thermo-pop b{font-family:var(--fh);font-weight:400;font-size:18px;color:#E5679A}
+/* 감기: 오들오들 떨며 웅크리고, 기침하고, 온도계가 떠 있다 */
+.walker.sick .pet svg{filter:saturate(.75) brightness(.97)}
+.walker.sick:not(.sleep) .pet{transform-origin:50% 100%;animation:shiver 2.4s linear infinite}
+@keyframes shiver{0%,55%,100%{transform:scale(1.03,.94)}60%,70%,80%,90%{transform:translateX(-2px) scale(1.03,.94)}65%,75%,85%,95%{transform:translateX(2px) scale(1.03,.94)}}
+.walker.sick:not(.sleep) .pet.cough{animation:cough .36s ease-in-out 3}
+@keyframes cough{40%{transform:translateY(5px) scale(1.09,.86) rotate(-3deg)}}
+.coughfx{position:absolute;right:-8%;top:16%;z-index:6;font:400 20px var(--fh);font-style:normal;color:#7A3B63;background:#fff;border-radius:999px;padding:2px 10px;box-shadow:var(--shadow-s);pointer-events:none;animation:coughup 1.1s ease-out forwards}
+@keyframes coughup{from{transform:translateY(8px) scale(.7);opacity:0}30%{opacity:1;transform:none}to{transform:translate(10px,-14px);opacity:0}}
+.fever{position:absolute;left:-18%;top:30%;z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;animation:feverfloat 1.8s ease-in-out infinite}
+.fever svg{width:30px;height:72px}.fever .hg{transform-origin:50% 66.7%;animation:mercury 2.4s ease-out infinite}
+.fever b{font:400 17px var(--fh);color:#fff;background:#E0476C;border-radius:999px;padding:1px 8px;box-shadow:var(--shadow-s)}
+@keyframes feverfloat{50%{transform:translateY(-6px)}}
+@keyframes mercury{0%{transform:scaleY(.25)}45%,100%{transform:scaleY(1)}}
+body.lowfx .walker.sick .pet,body.lowfx .fever,body.lowfx .fever .hg{animation:none}
+.fever.check svg{width:44px;height:106px}.fever.check b{font-size:24px}
 .dragprop.teacup .steam path{animation:cupsteam 1.4s ease-in-out infinite;opacity:0}.dragprop.teacup .steam .s1{animation-delay:.6s}
 /* 양치 거품 */
 .foam{position:absolute;z-index:8;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:inset -2px -2px 0 #DCEBFF,0 0 0 1px #CFE3FF;transform:translate(-50%,-50%);animation:foam .9s ease-out forwards;pointer-events:none}
