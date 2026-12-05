@@ -1555,6 +1555,7 @@
   }
   if (/[?&]dev/.test(location.search)) window.__objPlay = (id) => { lastTouch = 0; lastObj = null; objBusy = 0; return objPlay(id); };
   if (/[?&]dev/.test(location.search)) window.__makeUp = () => { sulking = true; makeUp(); };
+  if (/[?&]dev/.test(location.search)) window.__head = () => headSpot();
   if (/[?&]dev/.test(location.search)) window.__petNo = (k) => petNo(k);
   if (/[?&]dev/.test(location.search)) window.__emoOf = (t) => emoOf(t);
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
@@ -1726,6 +1727,17 @@
   };
   const TL = (id, k) => level() === 'talk' ? pick(TOY_LINE[id][k]) : L3('care');
   const rr = () => $('room').getBoundingClientRect();
+  // 블록을 머리 위에 얹을 자리: 종류·단계별 [정수리 높이(그림 높이의 비율), 머리 가운데(그림 너비의 비율)] — 단계 3~10, 그림(idle)의 투명하지 않은 부분에서 잰 값
+  const HEAD = { bunny: [null,null,[0.117,0.503],[0.055,0.467],[0.055,0.467],[0.055,0.467],[0.055,0.491],[0.055,0.514],[0.055,0.542],[0.078,0.487]], cloud: [null,null,[0.125,0.495],[0.125,0.467],[0.125,0.467],[0.125,0.467],[0.109,0.479],[0.125,0.495],[0.125,0.507],[0.102,0.503]], puppy: [null,null,[0.109,0.487],[0.109,0.479],[0.109,0.479],[0.102,0.479],[0.109,0.479],[0.109,0.479],[0.109,0.452],[0.086,0.546]], kitty: [null,null,[0.109,0.522],[0.086,0.514],[0.086,0.510],[0.086,0.514],[0.086,0.514],[0.086,0.514],[0.086,0.475],[0.055,0.530]], dragon: [null,null,[0.156,0.495],[0.156,0.503],[0.133,0.510],[0.156,0.510],[0.156,0.479],[0.156,0.507],[0.156,0.495],[0.102,0.507]] };
+  // 블록을 얹을 머리 위 자리(방 좌표): 몸 그림의 실제 정수리, 머리 쓰개를 썼으면 그 위
+  function headSpot() {
+    const pb = petBox(), img = $('pet').querySelector(`image[href*="img/${S.kind}/${S.stage}/"]`), T = (HEAD[S.kind] || [])[S.stage];
+    if (!img || !T) return { x: pb.x, y: pb.top + pb.h * .12 };
+    const r = rr(), q = img.getBoundingClientRect(), flip = !!$('pet').closest('.walker.flip');
+    let y = q.top - r.top + T[0] * q.height; const x = q.left - r.left + (flip ? 1 - T[1] : T[1]) * q.width, hid = (S.wear || {}).head;
+    if (hid) $('pet').querySelectorAll('image').forEach(m => { const h = m.getAttribute('href') || ''; if (h.includes('/wear/') && h.includes('/' + hid) && new RegExp('/' + hid + '(@[^./]*)?\\.webp').test(h)) y = Math.min(y, m.getBoundingClientRect().top - r.top); });
+    return { x, y };
+  }
   function petBox() { const r = rr(), p = $('pet').getBoundingClientRect(); return { x: p.left - r.left + p.width / 2, top: p.top - r.top, w: p.width, h: p.height }; }
   // 친구가 손가락을 따라 빠르게 쫓아간다
   function chase(px) {
@@ -2006,7 +2018,7 @@
       const T = tray(), B = T[Math.floor(Math.random() * T.length)];
       walk(clamp((B.x + B.w / 2) / rr().width * 100, 8, 92), () => {
         petHop(); Snd.pop(); let on = true;
-        const carry = () => { if (!on || !alive) return; const pb = petBox(); B.el.classList.remove('anim'); B.x = pb.x - B.w / 2; B.y = pb.top - B.h * .55; put(B); requestAnimationFrame(carry); };
+        const carry = () => { if (!on || !alive) return; B.el.classList.remove('anim'); const hs = headSpot(); B.x = hs.x - B.w / 2; B.y = hs.y - B.h + 3; put(B); requestAnimationFrame(carry); };
         wait(250, () => {
           carry(); walk(side(), () => {
             on = false; const x = clamp(topB.x + topB.w / 2 - B.w / 2 + R(-10, 10) * u / 70, zone[0], zone[1] - B.w), p = land(B, x);
