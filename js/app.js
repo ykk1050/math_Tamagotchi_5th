@@ -1939,13 +1939,13 @@
     const yb = mk('tyarn', `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M5 14 q15 6 30 -2 M3 22 q17 8 34 -2 M9 32 q12 3 22 -6 M15 3 q-5 17 4 34" stroke="#E5679A" stroke-width="1.7" fill="none"/></svg>`);
     yb.style.width = yb.style.height = ys + 'px';
     const th = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); th.setAttribute('class', 'tthread draw'); th.innerHTML = '<path d=""/>'; $('room').appendChild(th);
-    let alive = true, P = [], rot = 0, pad = null, idle = null, hint = eggHint('손가락으로 방에 실 그림을 그려 보세요');
+    let alive = true, P = [], rot = 0, pad = null, idle = null, hint = eggHint('손가락으로 바닥에 실 그림을 그려 보세요');
     const at = (x, y) => { yb.style.transform = `translate(${x - ys / 2}px, ${y - ys / 2}px) rotate(${rot}deg)`; };
     const line = (Q) => th.firstChild.setAttribute('d', Q.length < 2 ? '' : 'M' + Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
     const clean = () => { alive = false; clearTimeout(idle); clearInterval(watch); yb.remove(); th.remove(); if (pad) pad.remove(); if (hint) hint.remove(); };
     toyAbort = () => { clean(); toyEnd(tok); };
     const watch = setInterval(() => { if (alive && !homeOn()) toyAbort && toyAbort(); }, 400);
-    const add = (ev) => { if (!alive) return; const r = rr(), x = clamp(ev.clientX - r.left, ys / 2, r.width - ys / 2), y = clamp(ev.clientY - r.top, ys / 2, r.height - ys / 2), l = P[P.length - 1]; if (l && Math.hypot(x - l[0], y - l[1]) < 5) return; if (l) rot += (x - l[0]) * 1.6; P.push([x, y]); at(x, y); line(P); if (P.length % 6 === 0) Snd.fluff(); if (P.length % 10 === 0) chase(x); };
+    const add = (ev) => { if (!alive) return; const r = rr(), x = clamp(ev.clientX - r.left, ys / 2, r.width - ys / 2), y = clamp(ev.clientY - r.top, roomBox(0, 440, 1000, 640).top + ys / 2, r.height - ys / 2), l = P[P.length - 1]; /* 털실은 바닥에서만 굴린다 */ if (l && Math.hypot(x - l[0], y - l[1]) < 5) return; if (l) rot += (x - l[0]) * 1.6; P.push([x, y]); at(x, y); line(P); if (P.length % 6 === 0) Snd.fluff(); if (P.length % 10 === 0) chase(x); };
     const L = () => P.reduce((a, p, i) => a + (i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0);
     const done = () => {
       if (!alive) return; const len = L(); clearTimeout(idle);
