@@ -354,7 +354,15 @@ const Art = (() => {
   const fitRow = (kind, stage) => Object.assign({}, (PIX[kind].fit || {})[stage], ((typeof PIXFIT !== 'undefined' && PIXFIT[kind]) || {})[stage]);
   const pixCut = (kind, stage, wear) => { const F = fitRow(kind, stage); const e = Object.values(wear || {}).map(id => F[id]).filter(v => v && v[6] !== undefined)[0]; return e && e.slice(6); };
   const fitDir = (kind, stage) => (kind === 'dragon' ? `${stage}` : `${kind}/${stage}`);
-  function pixWear(kind, stage, wear, layer, col, tint) {
+  // 몸옷의 아랫몸(.skin) 그림에는 평소 얼굴의 아랫부분이 함께 들어 있어, 지금 표정의 눈·입·볼 위를 덮는다.
+  // 아랫몸을 그린 뒤 지금 표정의 얼굴 자리를 다시 얹고, 그 위에 옷감을 입힌다. [왼쪽, 오른쪽, 턱 줄] (128칸 기준)
+  const FACE_BOX = { cloud: [27, 86, 77], bunny: [27, 95, 84], puppy: [25, 95, 77], kitty: [24, 85, 77], dragon: [26, 81, 78] };
+  function pixFace(kind, stage, mood, tint, cut) {
+    const P = PIX[kind], S = P.stages[stage], B = FACE_BOX[kind]; if (!B || B[2] <= cut) return '';
+    const u = S[2] / 128, m = S[3].indexOf(mood) >= 0 ? mood : 'idle', h = P.hue[tint] || 0, id = 'pface' + (++PCUT);
+    return `<clipPath id="${id}"><rect x="${S[0] + B[0] * u}" y="${S[1] + 28 * u}" width="${(B[1] - B[0]) * u}" height="${(B[2] - 28) * u}" rx="${12 * u}"/></clipPath><g clip-path="url(#${id})"><image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/></g>`;
+  }
+  function pixWear(kind, stage, wear, layer, col, tint, mood) {
     const S = PIX[kind].stages[stage], u = S[2] / 128, V = VERSION.slice(1), F = fitRow(kind, stage), ids = Object.values(wear || {});
     const ord = ['behind', 'back', 'body', 'neck', 'face', 'head', 'hand'], rank = (id) => (F[id][6] !== undefined ? 0 : ord.indexOf(F[id][5]) + 1);
     const fl = (id) => (F[id][5] === 'back' ? 'body' : F[id][5] === 'behind' ? 'back' : F[id][5]);
@@ -363,7 +371,7 @@ const Art = (() => {
       const [fx, fy, fw, fh, fc] = F[id], c = col && col[id], f = c && fc ? id + '@' + c : id;
       const at = `x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"`, dir = `img/wear/fit/${fitDir(kind, stage)}`;
       // 몸옷은 털 부분을 따로 그려 몸과 같은 물감 색을 입힌다
-      const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>` : '';
+      const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>${pixFace(kind, stage, mood, tint, F[id][6])}` : '';
       return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>`;
     }).join('');
   }
@@ -750,7 +758,7 @@ const Art = (() => {
     if (stage >= 7) extra += hTop ? moonMark(21, -2, .5) : moonMark(0, -16, .55);
     if (stage >= 10 && !L.wear.head) extra += crown(0, -26, .8);
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
-    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col, L.tint) : wearSVG(kind, L.wear, ly, L.col));
+    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col, L.tint, mood) : wearSVG(kind, L.wear, ly, L.col));
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
