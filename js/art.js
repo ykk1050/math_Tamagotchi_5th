@@ -373,7 +373,9 @@ const Art = (() => {
       const at = `x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"`, dir = `img/wear/fit/${fitDir(kind, stage)}`;
       // 몸옷은 털 부분을 따로 그려 몸과 같은 물감 색을 입힌다
       const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>${pixFace(kind, stage, mood, tint, F[id][6])}` : '';
-      return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>`;
+      // 장신구에 함께 그려진 털·뿔 조각은 몸 색 물감을 같이 입혀 위에 다시 얹는다 (js/pixfur.js)
+      const fur = h && PIXFUR.has(`${fitDir(kind, stage)}/${id}`) ? `<image href="${dir}/${id}.fur.webp?v=${V}" ${at} style="filter:hue-rotate(${h}deg)"/>` : '';
+      return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>${fur}`;
     }).join('');
   }
   function pixIcon(id, col) {
