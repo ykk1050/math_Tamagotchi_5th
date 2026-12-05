@@ -351,14 +351,13 @@ const Prob = (() => {
   // 5-2 6단원 평균과 가능성
   const prob = ['불가능하다', '~아닐 것 같다', '반반이다', '~일 것 같다', '확실하다'];
   G.u26 = [
-    () => { const n = pick([4, 5]), m = R(5, 30); let v; do { v = Array.from({ length: n - 1 }, () => m + R(-4, 4)); } while (Math.abs(n * m - v.reduce((s, x) => s + x, 0) - m) > 4);
-      v.push(n * m - v.reduce((s, x) => s + x, 0)); v = shuffle(v); const sum = v.reduce((s, x) => s + x, 0);
+    () => { const n = pick([4, 5]), m = R(5, 30); let v; do { v = Array.from({ length: n - 1 }, () => m + R(-4, 4)); v.push(n * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[n - 1] - m) > 4 || new Set(v).size < 2); // 자료가 모두 같으면 계산할 필요가 없으니 뺀다
+      v = shuffle(v); const sum = v.reduce((s, x) => s + x, 0);
       return { q: `${v.join(', ')}의 평균은 얼마일까요?`, ...numChoices(m, [m + 1, m - 1, sum]) }; },
     () => { const m = R(70, 90), a = m + R(-8, 8), b = m + R(-8, 8), c = m + R(-8, 8); const x = 4 * m - a - b - c;
-      if (x < 50 || x > 100) return G.u26[0]();
+      if (x < 50 || x > 100 || (a === b && b === c && c === x)) return G.u26[0]();
       return { q: `네 사람의 점수 평균이 ${m}점이에요. 세 사람이 ${a}점, ${b}점, ${c}점일 때 나머지 한 사람은 몇 점일까요?`, ...numChoices(x, [m, x + 4, x - 4], '점'), txt: true }; },
-    () => { const days = 5, m = R(8, 25); let v; do { v = Array.from({ length: 4 }, () => m + R(-5, 5)); } while (Math.abs(5 * m - v.reduce((s, x) => s + x, 0) - m) > 5);
-      v.push(5 * m - v.reduce((s, x) => s + x, 0));
+    () => { const days = 5, m = R(8, 25); let v; do { v = Array.from({ length: 4 }, () => m + R(-5, 5)); v.push(5 * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[4] - m) > 5 || new Set(v).size < 2);
       return { q: `5일 동안 읽은 책의 쪽수가 ${v.join('쪽, ')}쪽이에요. 하루에 평균 몇 쪽을 읽었을까요?`, ...numChoices(m, [m + 2, m - 2, 5 * m], '쪽'), txt: true }; },
     () => { const e = pick([
         ['주사위를 굴렸을 때 7 이상이 나올 가능성', 0], ['동전을 던졌을 때 그림 면이 나올 가능성', 2], ['1부터 6까지 쓰인 주사위를 굴렸을 때 6 이하가 나올 가능성', 4],
