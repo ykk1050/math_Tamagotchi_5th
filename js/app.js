@@ -2703,7 +2703,7 @@
   // 맞히면 친구(와 손님)가 그 방향으로 춤을 춘다. 음악·화살표·춤 모두 코드로 직접 만듦
   const DIRS = [['l', '왼쪽'], ['d', '아래'], ['u', '위'], ['r', '오른쪽']];
   const DCOL = { l: '#F7A0C1', d: '#9EC2F2', u: '#8FE0C9', r: '#FFC94A' };
-  const ARW = (k, ghost) => `<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M20 3 L37 21 H27 V37 H13 V21 H3Z" fill="${ghost ? 'rgba(255,255,255,.75)' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#fff'}" stroke-width="${ghost ? 3.4 : 3}" stroke-linejoin="round"/></svg>`;
+  const ARW = (k, ghost) => PX ? `<svg viewBox="0 0 40 40" aria-hidden="true" shape-rendering="crispEdges" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M16 4h8v4h4v4h4v4h4v8h-8v12h-16v-12h-8v-8h4v-4h4v-4h4z" fill="${ghost ? 'none' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#4A3552'}" stroke-width="${ghost ? 4 : 2}"${ghost ? ' opacity=".6"' : ''}/>${ghost ? '' : '<path d="M16 8h4v4h-4v4h-4v-4h4z" fill="#fff" opacity=".75"/>'}</svg>` : `<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M20 3 L37 21 H27 V37 H13 V21 H3Z" fill="${ghost ? 'rgba(255,255,255,.75)' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#fff'}" stroke-width="${ghost ? 3.4 : 3}" stroke-linejoin="round"/></svg>`;
   function rhythmDance(N, onEnd) {
     if (document.querySelector('.dcard') || cam) return;
     poked(); closeVisitMenu(); toyOn = 'dance'; const tok = ++toySeq; clearTimeout(wanderT); objBusy = Date.now() + 36e5; $('bubble').classList.add('hide');
@@ -4039,11 +4039,6 @@
       const tw = bw * 1.55, k = tw / PIXPROPS.tubback[0], th = pbox('tubback', tw), tx = br.left - fr.left + bw / 2 - tw / 2, ty = wt - 29 * k;
       put('tubback', psvg('tubback', ...PIXPROPS.tubback), tx, ty, tw, th, 0);
       put('tubfront', psvg('tubfront', ...PIXPROPS.tubfront), tx, ty, tw, th, 3);
-    } else if (PX && id === 'nap') {
-      const bw = W * 1.5, k = bw / PIXPROPS.bed[0], bh = pbox('bed', bw), bx = L + W / 2 - bw / 2, by = T + H * .9 - 218 * k;
-      const full = (path) => `<svg viewBox="0 0 ${PIXPROPS.bed.join(' ')}" aria-hidden="true">${pimgx(path, 0, 0, ...PIXPROPS.bed)}</svg>`;
-      put('bedback', full('room/bed'), bx, by, bw, bh, 0);
-      put('bedfront', full('props/bedfront'), bx, by, bw, bh, 3);
     } else if (PX && (id === 'feed' || id === 'play')) {
       const n = id === 'feed' ? 'cushion' : 'rug', w = W * (id === 'feed' ? .8 : 1.1), h = pbox(n, w);
       put(n, psvg(n, ...PIXPROPS[n]), L + W / 2 - w / 2 + (id === 'feed' ? W * .05 : 0), T + H * .9 - h * .5, w, h, 0);

@@ -22,7 +22,7 @@
 - img/bunny/*/*.webp, img/cloud/*/*.webp, img/puppy/*/*.webp, img/kitty/*/*.webp (토끼·구름 요정·강아지·고양이의 알·1~10단계 몸과 표정)
 - img/room/nest/*.webp (알 둥지 3단계, 지붕, 유모차, 담요, 이불, 공, 물뿌리개, 수도꼭지, 부채)
 - img/props/{paste,brush,cup,thermo,tea,shower,soap,tubback,tubfront,cushion,rug,yarn,feather,wand,bubble,plane,star,trash,box,curtain_*,balloon0~2}.webp (돌보기 도구와 놀잇감)
-- img/props/bedfront.webp (PixelLab 으로 만든 침대 그림의 앞부분), img/nb/*.webp (산책길 이웃 4마리와 표정)
+- img/nb/*.webp (산책길 이웃 4마리와 표정)
   (img/props/{block0~7,cube0~7,foam}.webp 는 프로그램으로 직접 그린 그림)
   도구: PixelLab (https://www.pixellab.ai), AI 도트 그림 생성 서비스
   이용: PixelLab 이용약관(https://www.pixellab.ai/termsofservice)에 따라 만든 그림의 권리는

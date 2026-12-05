@@ -556,7 +556,8 @@ const Art = (() => {
   function ink(kind, on) {
     if (!on) return '';
     const P = INK_AT[kind] || INK_AT.bunny;
-    if (PIXEL_ON) return `<g class="ink" shape-rendering="crispEdges">${P.map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" opacity=".88">${dots(['......#', '..##.#.', '.#####.', '######.', '.#####.', '..#.##.', '#......'], 2, '#2C2638')}</g>`).join('')}</g>`;
+    // 도트는 얼굴을 가리면 그림이 깨진 것처럼 보여서 몸통 아래·옆에만 작게 묻힌다
+    if (PIXEL_ON) return `<g class="ink" shape-rendering="crispEdges">${(kind === 'cloud' ? [[-24, 16], [23, 19], [-9, 27], [11, 29], [29, 8]] : [[-13, 23], [14, 28], [-19, 34], [19, 36], [3, 39]]).map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity=".82">${dots(i % 2 ? ['.##..', '#####', '####.', '.##.#'] : ['..##.', '.####', '#####', '#.##.'], 1.5, '#3A3150')}${dots(['#'], 1.5, '#8A7FA8')}</g>`).join('')}</g>`;
     return `<g class="ink">${P.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${i * 47})"><path d="M0 -6 q3 -3 5 0 q4 -1 3 3 q4 2 0 4 q1 4 -3 3 q-2 4 -5 1 q-4 1 -3 -3 q-4 -2 0 -4 q-1 -4 3 -4z" fill="#2C2638" opacity=".86"/><circle cx="8" cy="-6" r="1.4" fill="#2C2638" opacity=".8"/><circle cx="-7" cy="6" r="1" fill="#2C2638" opacity=".8"/><ellipse cx="-1.5" cy="-2.5" rx="1.6" ry="1" fill="#fff" opacity=".35"/></g>`).join('')}</g>`;
   }
   // 6단계부터 생기는 특성 무늬: 많이 맞힌 영역에 따라 (수와 연산=별, 도형=세모·네모·동그라미, 규칙과 자료=막대)
