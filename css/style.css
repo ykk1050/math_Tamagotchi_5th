@@ -110,7 +110,7 @@ body.lowfx *{transition-duration:.01s!important}
 @keyframes pulse{50%{transform:scale(1.08)}}
 .ico{width:22px;height:22px;display:inline-block;background-size:contain;background-repeat:no-repeat;background-position:center}
 .ico.candy{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.6 6.1 6.4.5-4.9 4.2 1.5 6.4L12 15.8 6.4 19.2l1.5-6.4L3 8.6l6.4-.5z' fill='%23FFD36E' stroke='%23E8A93C' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
-.pxui .ico.candy{background-image:url(../img/ui/candy.webp?v=1.137);image-rendering:pixelated}.pxui .ico.heart{background-image:url(../img/ui/heart.webp?v=1.137);image-rendering:pixelated}
+.pxui .ico.candy{background-image:url(../img/ui/candy.webp?v=1.138);image-rendering:pixelated}.pxui .ico.heart{background-image:url(../img/ui/heart.webp?v=1.138);image-rendering:pixelated}
 .ico.heart{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.4-9.2C1.2 8.3 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.8 3.8 4.4 7.3C19.5 16.4 12 21 12 21z' fill='%23F7A0C1' stroke='%23D9628E' stroke-width='1.5'/%3E%3C/svg%3E")}
 .grow{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:var(--shadow-s);font-size:14px;color:var(--ink-2)}
 .grow-bar{width:150px;height:14px;border-radius:999px;background:#F3E6F0;overflow:hidden}

@@ -615,10 +615,11 @@
   }
   function sickCare() {
     if (!S.sick) return;
+    if (S.stage >= 3 && (sleeping || S.asleep)) { speak('home', S.covered ? '(이불 덮고 새근새근 자고 있어요. 푹 자면 나아요)' : '(새근새근 자고 있어요. 이불을 덮어 주면 푹 자고 나아요)', { silent: true }); return; } // 자는 동안엔 이마 짚기·약 먹이기를 하지 않는다
     const room = $('room'), talk = level() === 'talk';
     if (!S.sick.felt) {
       const h = eggHint('친구 이마에 손을 살짝 대 보세요'); const pet = $('pet');
-      const f = (e) => { pet.removeEventListener('pointerdown', f, true); h.remove(); e.stopPropagation(); S.sick.felt = true; save();
+      const f = (e) => { if (sleeping || S.asleep) return; pet.removeEventListener('pointerdown', f, true); h.remove(); e.stopPropagation(); S.sick.felt = true; save();
         const t = document.createElement('div'); t.className = 'thermo-pop'; t.innerHTML = `<svg viewBox="0 0 24 40"><rect x="8" y="2" width="8" height="28" rx="4" fill="#fff" stroke="#E5679A" stroke-width="2"/><rect x="10" y="12" width="4" height="18" fill="#F2678F"/><circle cx="12" cy="32" r="6" fill="#F2678F" stroke="#E5679A" stroke-width="2"/></svg><b>${(37.6 + S.sick.lv * .3).toFixed(1)}도</b>`;
         const r = room.getBoundingClientRect(), p = pet.getBoundingClientRect(); Object.assign(t.style, { left: (p.left - r.left + p.width * .8) + 'px', top: (p.top - r.top) + 'px' }); room.appendChild(t); setTimeout(() => t.remove(), 3200);
         speak('home', talk ? '이마가 뜨끈뜨끈하지? 열이 나… 따뜻한 차 마시고 싶어.' : '(이마가 뜨끈뜨끈해요)'); renderCare(); };
@@ -632,7 +633,7 @@
     let drag = null;
     cup.addEventListener('pointerdown', (e) => { const [x, y] = roomPt(e); drag = { dx: x - cup.offsetLeft, dy: y - cup.offsetTop }; cup.classList.add('held'); try { cup.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     cup.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = roomPt(e); cup.style.left = (x - drag.dx) + 'px'; cup.style.top = (y - drag.dy) + 'px'; });
-    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
+    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); if (S.stage >= 3 && (sleeping || S.asleep)) { cup.remove(); hint.remove(); speak('home', '(자고 있어서 차를 못 마셔요. 깨어나면 다시 줘요)', { silent: true }); return; } const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
       if (Math.abs(cx - (p.left + p.width / 2)) < p.width * .4 && Math.abs(cy - (p.top + p.height * .55)) < p.height * .35) {
         cup.remove(); hint.remove(); if (honey) S.pantry.honey--; S.sick.lv--; Snd.heart(); drawPet('sip'); setTimeout(() => drawPet(), 1600);
         speak('home', talk ? (honey ? '후루룩… 달콤하고 따뜻해. 목이 덜 아파!' : '후루룩… 따뜻하다. 고마워!') : '(후루룩…)'); petFx('warm', $('pet'));
