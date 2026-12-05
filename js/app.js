@@ -2778,7 +2778,7 @@
   }
   function camThumb() {
     const P = S.photos || [], t = $('cam-album');
-    t.innerHTML = P.length ? `<img alt="" src="${photoThumb(P[0])}"><b>${P.length}</b>` : '<span>앨범</span>';
+    t.innerHTML = P.length ? `<img alt="" data-ts="${P[0].ts}" src="${photoThumb(P[0])}"><b>${P.length}</b>` : '<span>앨범</span>';
   }
   function openCamera(N) {
     if (cam || editing || !$('scr-home').classList.contains('on')) return;
@@ -2890,18 +2890,39 @@
     el.innerHTML = (defs ? defs.outerHTML : '') + room + dk + lay;
     return new XMLSerializer().serializeToString(el);
   }
-  const thumbURL = {};
+  // SVG 를 <img>/blob 으로 열면 바깥 그림(img/…webp)을 못 불러와서 펫·방이 비어 보인다 → 그림을 data URI 로 박아 넣는다
+  const imgData = {};
+  function imgURI(u) {
+    if (!imgData[u]) imgData[u] = fetch(u).then(r => { if (!r.ok) throw new Error('img'); return r.blob(); })
+      .then(b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }))
+      .catch(e => { delete imgData[u]; return ''; });
+    return imgData[u];
+  }
+  async function photoSVGInl(ph, W, H) {
+    let str = photoSVG(ph, W, H);
+    const urls = [...new Set([...str.matchAll(/href="(img\/[^"]+)"/g)].map(m => m[1]))];
+    const m = {}; await Promise.all(urls.map(async u => { m[u] = await imgURI(u); }));
+    return str.replace(/href="(img\/[^"]+)"/g, (all, u) => m[u] ? `href="${m[u]}"` : all);
+  }
+  const thumbURL = {}, thumbBusy = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function photoThumb(ph) {
     if (thumbURL[ph.ts]) return thumbURL[ph.ts];
-    const [, , w, h] = ph.vb, W = 480, H = Math.round(W * h / w);
-    try { thumbURL[ph.ts] = URL.createObjectURL(new Blob([photoSVG(ph, W, H)], { type: 'image/svg+xml' })); } catch (e) { thumbURL[ph.ts] = ''; }
-    return thumbURL[ph.ts];
+    if (!thumbBusy[ph.ts]) {
+      thumbBusy[ph.ts] = 1;
+      const [, , w, h] = ph.vb, W = 480, H = Math.round(W * h / w);
+      photoSVGInl(ph, W, H).then(str => {
+        thumbURL[ph.ts] = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml' }));
+        document.querySelectorAll(`img[data-ts="${ph.ts}"]`).forEach(im => { if (!im.dataset.done) im.src = thumbURL[ph.ts]; });
+      }).catch(() => { }).then(() => { delete thumbBusy[ph.ts]; });
+    }
+    return BLANK;
   }
   // 그림 파일(PNG)로 만든다: 기기에 저장할 때만
   function photoBlob(ph) {
     return new Promise((ok, no) => {
       const [, , w, h] = ph.vb, W = S.lowfx ? 1200 : 1600, H = Math.round(W * h / w);
-      let url; try { url = URL.createObjectURL(new Blob([photoSVG(ph, W, H)], { type: 'image/svg+xml' })); } catch (e) { no(e); return; }
+      photoSVGInl(ph, W, H).then(str => {
+      let url; try { url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml' })); } catch (e) { no(e); return; }
       const img = new Image();
       img.onload = () => {
         try {
@@ -2917,6 +2938,7 @@
       };
       img.onerror = () => { URL.revokeObjectURL(url); no(new Error('img')); };
       img.src = url;
+      }, no);
     });
   }
   function camShoot() {
@@ -2947,14 +2969,14 @@
     if (albURL) { URL.revokeObjectURL(albURL); albURL = ''; } albBlob = null; albDel = false;
     if (albView < 0 || !P[albView]) {
       albView = -1; $('alb-title').textContent = `사진 앨범 (${P.length}/${PHOTO_MAX})`;
-      body.innerHTML = P.length ? `<div class="alb-grid">${P.map((ph, i) => `<button class="alb-ph" data-i="${i}"><img alt="${ph.d} 사진" src="${photoThumb(ph)}"><small>${ph.d}${ph.v ? ' · ' + nbName(ph.v) : ''}</small></button>`).join('')}</div>`
+      body.innerHTML = P.length ? `<div class="alb-grid">${P.map((ph, i) => `<button class="alb-ph" data-i="${i}"><img alt="${ph.d} 사진" data-ts="${ph.ts}" src="${photoThumb(ph)}"><small>${ph.d}${ph.v ? ' · ' + nbName(ph.v) : ''}</small></button>`).join('')}</div>`
         : '<p class="sub">아직 찍은 사진이 없어요.<br>방에서 <b>📷 사진</b> 버튼을 눌러 찍어 봐요!</p>';
       body.querySelectorAll('.alb-ph').forEach(b => b.onclick = () => { Snd.tap(); albView = +b.dataset.i; renderAlbum(); });
       return;
     }
     const ph = P[albView], my = ph.ts;
     $('alb-title').textContent = `${ph.d} 사진`;
-    body.innerHTML = `<div class="alb-view"><img id="alb-img" alt="찍은 사진" src="${photoThumb(ph)}">
+    body.innerHTML = `<div class="alb-view"><img id="alb-img" alt="찍은 사진" data-ts="${ph.ts}" src="${photoThumb(ph)}">
       <div class="alb-acts"><button class="btn" id="alb-back">← 앨범</button><button class="btn primary" id="alb-save" disabled>준비 중…</button><button class="btn" id="alb-del">지우기</button></div>
       <p class="alb-tip">기기에 저장이 안 되면, 사진을 손가락으로 길게 눌러 저장해요</p></div>`;
     $('alb-back').onclick = () => { Snd.tap(); albView = -1; renderAlbum(); };
@@ -2967,7 +2989,7 @@
     $('alb-save').onclick = () => { Snd.tap(); if (albBlob) savePhotoFile(albBlob, ph); };
     photoBlob(ph).then(b => {
       if (albView < 0 || !S.photos[albView] || S.photos[albView].ts !== my || !$('alb-save')) return;
-      albBlob = b; albURL = URL.createObjectURL(b); $('alb-img').src = albURL;
+      albBlob = b; albURL = URL.createObjectURL(b); $('alb-img').dataset.done = 1; $('alb-img').src = albURL;
       $('alb-save').disabled = false; $('alb-save').textContent = '📥 기기에 저장';
     }).catch(() => { if ($('alb-save')) $('alb-save').textContent = '저장할 수 없어요'; });
   }
