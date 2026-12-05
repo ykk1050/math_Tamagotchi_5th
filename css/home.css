@@ -10,7 +10,7 @@
 .walker{position:absolute;bottom:6%;left:55%;width:min(25%,230px);transform:translateX(-50%);transition:left 2.6s ease-in-out;z-index:3}
 .walker.fast{transition:left .6s ease-out}
 .walker .pet{position:relative;left:auto;bottom:auto;width:100%;aspect-ratio:160/156;transform:none;display:block;touch-action:none}
-.walker.flip .pet svg{transform:scaleX(-1)}
+.walker.flip .pet{transform:scaleX(-1)}
 .walker.sleep .pet svg{filter:saturate(.9)}
 .think{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:6px;background:#fff;border-radius:22px;padding:8px 14px 8px 8px;
   display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-s);white-space:nowrap;font-size:16px;cursor:pointer;animation:thinkbob 2.8s ease-in-out infinite}

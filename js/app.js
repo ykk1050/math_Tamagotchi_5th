@@ -563,6 +563,11 @@
     if (w.t === 'food') { if (S.foods[w.id]) doCare('feed'); else $('btn-cook').click(); } else if (w.t === 'place') $('btn-walk').click(); else doCare(w.id);
   };
 
+  // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전(구름은 앞뒤 구분이 없어 그대로)
+  function faceTo(wk, pct) {
+    const cur = parseFloat(wk.style.left) || 55;
+    if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) wk.classList.toggle('flip', pct > cur);
+  }
   function startWander() {
     clearTimeout(wanderT);
     const step = () => {
@@ -575,7 +580,7 @@
       else if (S.stage >= 3 && Math.random() < .4 && objPlay()) { /* 물건 가지고 노는 중 */ }
       else if (S.stage >= 3) {
         const cur = parseFloat(wk.style.left) || 55; let nx = R(30, 80); if (Math.abs(nx - cur) < 8) nx = cur > 55 ? cur - 20 : cur + 20;
-        wk.style.left = nx + '%';
+        faceTo(wk, nx); wk.style.left = nx + '%';
         // 날개가 생긴 구름 요정은 가끔 날아올라 방을 한 바퀴 돌다 내려온다
         if (S.kind === 'cloud' && S.stage >= 5 && !wk.classList.contains('flying') && Math.random() < .45) {
           wk.classList.add('flying'); wk.style.bottom = R(24, 40) + '%';
@@ -1268,7 +1273,7 @@
   function runAway(fromX) {
     const wk = $('walker'), cur = parseFloat(wk.style.left) || 55;
     wk.classList.remove('flying'); wk.style.bottom = ''; wk.classList.add('run'); wk.classList.toggle('egg', S.stage <= 2);
-    wk.style.left = (fromX != null ? (fromX > 50 ? R(14, 22) : R(78, 86)) : (cur > 50 ? R(14, 22) : R(78, 86))) + '%';
+    const rx = fromX != null ? (fromX > 50 ? R(14, 22) : R(78, 86)) : (cur > 50 ? R(14, 22) : R(78, 86)); faceTo(wk, rx); wk.style.left = rx + '%';
     setTimeout(() => wk.classList.remove('run', 'egg'), 800);
   }
   function ouch() {
@@ -1454,7 +1459,7 @@
     clearTimeout(wanderT); wk.classList.remove('flying'); wk.style.bottom = '';
     const cur = parseFloat(wk.style.left) || 55, dist = Math.abs(pct - cur);
     wk.classList.add('go'); wk.style.transitionDuration = Math.max(.35, dist / (quick ? 90 : 55)) + 's';
-    wk.style.left = pct + '%';
+    faceTo(wk, pct); wk.style.left = pct + '%';
     const p = $('pet'); if (S.stage >= 3) { p.classList.remove('walking'); void p.offsetWidth; p.classList.add('walking'); }
     setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; p.classList.remove('walking'); cb && cb(); startWander(); }, Math.max(350, dist / (quick ? 90 : 55) * 1000));
     return true;
@@ -1711,7 +1716,7 @@
   function chase(px) {
     const r = rr(), wk = $('walker'), pct = clamp(px / r.width * 100, 10, 88), cur = parseFloat(wk.style.left) || 55;
     if (Math.abs(pct - cur) < 2.5) { $('pet').classList.remove('walking'); return; }
-    wk.style.transitionDuration = Math.max(.25, Math.abs(pct - cur) / 110) + 's'; wk.style.left = pct + '%';
+    wk.style.transitionDuration = Math.max(.25, Math.abs(pct - cur) / 110) + 's'; faceTo(wk, pct); wk.style.left = pct + '%';
     const p = $('pet'); if (!p.classList.contains('walking')) { p.classList.add('walking'); setTimeout(() => p.classList.remove('walking'), 900); }
   }
   function petHop() { const p = $('pet'); p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); drawPet('happy'); }
