@@ -655,10 +655,11 @@
     const draw = (mood) => { const A = showAcc(), w = Object.assign({}, A.wear); ['neck', 'face', 'hand'].forEach(k => delete w[k]); face.innerHTML = Art.draw(S.kind, S.stage, mood, Object.assign({}, A, { wear: w })); };
     // 얼굴(볼 두 개 사이 = 31칸)을 재서 얼굴이 카드에 꽉 차게 놓고, 입을 얼굴 위에 맞춘다
     const PIXMOUTH = { bunny: [.48, .56], cloud: [.42, .52], puppy: [.48, .52], kitty: [.46, .5], dragon: [.42, .48] }; // 그림 크기에 대한 입 위치(비율)
+    const PIXMOUTH10 = { puppy: [.48, .54], kitty: [.46, .49] }; // 10단계는 얼굴 모양이 달라 따로
     const blush = () => {
       const e = face.querySelectorAll('.face ellipse');
       // 도트 캐릭터는 얼굴이 그림 한 장이라 볼 타원이 없다: 그림 속 입 자리를 종류별로 잡는다
-      if (e.length < 2) { const im = face.querySelector(`image[href*="img/${S.kind}/${S.stage}/"]`) || face.querySelector('image'), r = im.getBoundingClientRect(), c = C(), m = (S.kind === 'puppy' && S.stage >= 10 ? [.47, .45] : PIXMOUTH[S.kind]) || [.47, .5], u = r.width * .23 / 30; return { pix: 1, x: r.left + r.width * m[0] - c.left, y: r.top + r.height * m[1] - c.top - 3.9 * u, u }; }
+      if (e.length < 2) { const im = face.querySelector(`image[href*="img/${S.kind}/${S.stage}/"]`) || face.querySelector('image'), r = im.getBoundingClientRect(), c = C(), m = (S.stage >= 10 && PIXMOUTH10[S.kind] || PIXMOUTH[S.kind]) || [.47, .5], u = r.width * .23 / 30; return { pix: 1, x: r.left + r.width * m[0] - c.left, y: r.top + r.height * m[1] - c.top - 3.9 * u, u }; }
       const a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect(), c = C(); return { x: (a.left + a.width / 2 + b.left + b.width / 2) / 2 - c.left, y: a.top + a.height / 2 - c.top, u: Math.abs(b.left + b.width / 2 - a.left - a.width / 2) / 31 };
     };
     const setBrush = (x, y) => { brush.style.transform = `translate(${x - brush.offsetWidth * .15}px, ${y - brush.offsetHeight * .82}px)`; };
