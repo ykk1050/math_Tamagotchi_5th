@@ -519,8 +519,8 @@
     if (on) g.setAttribute('transform', 'scale(-1 1)'); else g.removeAttribute('transform');
   }
   const flipPet = () => flipSvg($('pet').querySelector('svg'), $('walker').classList.contains('flip'));
-  // 산책길: 오른쪽으로 걸으니 오른쪽을 본다(구름·알(유모차)·이웃을 만나 이야기할 때는 그대로)
-  const flipOut = () => { const o = $('opet'), st = $('stage'); flipSvg(o.querySelector(':scope > svg'), st.classList.contains('walking-scene') && !st.classList.contains('meeting') && S.stage >= 3 && S.kind !== 'cloud'); };
+  // 산책길은 걸어가는 오른쪽, 요리·바느질은 조리대가 있는 오른쪽을 본다(알·이웃을 만나 이야기할 때는 그대로)
+  const flipOut = () => { const o = $('opet'), st = $('stage'), side = st.classList.contains('cooking') || (st.classList.contains('walking-scene') && !st.classList.contains('meeting')); flipSvg(o.querySelector(':scope > svg'), side && S.stage >= 3); };
   new MutationObserver(flipOut).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
   function drawPet(mood) {
     if (mood) emoLock.home = Date.now();
@@ -582,11 +582,11 @@
     if (w.t === 'food') { if (S.foods[w.id]) doCare('feed'); else $('btn-cook').click(); } else if (w.t === 'place') $('btn-walk').click(); else doCare(w.id);
   };
 
-  // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전(구름은 앞뒤 구분이 없어 그대로)
+  // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전
   const canFly = () => S.kind === 'cloud' || S.kind === 'dragon';
   function faceTo(wk, pct) {
     const cur = parseFloat(wk.style.left) || 55;
-    if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) { wk.classList.toggle('flip', pct > cur); flipPet(); }
+    if (S.stage >= 3 && Math.abs(pct - cur) > 1) { wk.classList.toggle('flip', pct > cur); flipPet(); }
   }
   function startWander() {
     clearTimeout(wanderT);
