@@ -653,16 +653,16 @@
     const say = (t, f) => { const b = q('.bc-say'); clearTimeout(sayT); b.textContent = talk ? t : f; b.classList.add('on'); sayT = setTimeout(() => b.classList.remove('on'), 2400); if (talk) Snd.babble(1, S.kind); };
     const draw = (mood) => { face.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); };
     // 얼굴(볼 두 개 사이 = 31칸)을 재서 얼굴이 카드에 꽉 차게 놓고, 입을 얼굴 위에 맞춘다
-    const PIXMOUTH = { bunny: [.44, .5], cloud: [.41, .47], puppy: [.47, .47], kitty: [.43, .47], dragon: [.37, .42] };
+    const PIXMOUTH = { bunny: [.48, .56], cloud: [.42, .52], puppy: [.48, .52], kitty: [.46, .5], dragon: [.47, .47] }; // 그림 크기에 대한 입 위치(비율)
     const blush = () => {
       const e = face.querySelectorAll('.face ellipse');
       // 도트 캐릭터는 얼굴이 그림 한 장이라 볼 타원이 없다: 그림 속 입 자리를 종류별로 잡는다
-      if (e.length < 2) { const im = face.querySelector('image'), r = im.getBoundingClientRect(), c = C(), m = PIXMOUTH[S.kind] || [.45, .47], u = r.width * .32 / 30; return { x: r.left + r.width * m[0] - c.left, y: r.top + r.height * m[1] - c.top - 3.9 * u, u }; }
+      if (e.length < 2) { const im = face.querySelector('image'), r = im.getBoundingClientRect(), c = C(), m = (S.kind === 'puppy' && S.stage >= 10 ? [.47, .45] : PIXMOUTH[S.kind]) || [.47, .5], u = r.width * .23 / 30; return { pix: 1, x: r.left + r.width * m[0] - c.left, y: r.top + r.height * m[1] - c.top - 3.9 * u, u }; }
       const a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect(), c = C(); return { x: (a.left + a.width / 2 + b.left + b.width / 2) / 2 - c.left, y: a.top + a.height / 2 - c.top, u: Math.abs(b.left + b.width / 2 - a.left - a.width / 2) / 31 };
     };
     const setBrush = (x, y) => { brush.style.transform = `translate(${x - brush.offsetWidth * .15}px, ${y - brush.offsetHeight * .82}px)`; };
     const layout = () => {
-      const c = C(); face.style.cssText = `width:${c.height}px;left:0;top:0`; let b = blush(); unit = Math.min(c.height * .0148, c.width * .0112);
+      const c = C(); face.style.cssText = `width:${c.height}px;left:0;top:0`; let b = blush(); unit = b.pix ? c.height * 1.2 * .23 / 30 : Math.min(c.height * .0148, c.width * .0112);
       face.style.width = c.height * unit / b.u + 'px'; b = blush();
       face.style.left = (c.width / 2 - b.x) + 'px'; face.style.top = (c.height * .5 - b.y) + 'px'; b = blush(); unit = b.u;
       Object.assign(mouth.style, { left: (b.x - 15 * unit) + 'px', top: (b.y - 3.6 * unit) + 'px', width: 30 * unit + 'px', height: 15 * unit + 'px' });
