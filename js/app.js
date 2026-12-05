@@ -1472,10 +1472,10 @@
     const cur = parseFloat(wk.style.left) || 55, dist = Math.abs(pct - cur);
     // 날개가 있는 구름·용만 휙 날아가듯 빠르게, 나머지는 발로 달려가니까 속도를 낮춘다
     const spd = canFly() ? (quick ? 90 : 55) : (quick ? 48 : 38), dur = Math.max(.35, dist / spd);
-    wk.classList.add('go'); wk.style.transitionDuration = dur + 's';
+    wk.classList.add('wmove'); wk.style.transitionDuration = dur + 's';
     faceTo(wk, pct); wk.style.left = pct + '%';
     const p = $('pet'); if (S.stage >= 3) { p.classList.remove('walking'); void p.offsetWidth; p.classList.add('walking'); }
-    setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; p.classList.remove('walking'); cb && cb(); startWander(); }, dur * 1000);
+    setTimeout(() => { wk.classList.remove('wmove'); wk.style.transitionDuration = ''; p.classList.remove('walking'); cb && cb(); startWander(); }, dur * 1000);
     return true;
   }
   function useObject(id, cx) {
@@ -3035,7 +3035,7 @@
     const b = $('btn-attic'); b.style.display = atticOpen() && !editing ? '' : 'none';
     b.innerHTML = S.roomId === 'attic' ? '<span>▼</span> 내 방' : '<span>▲</span> 다락방';
   }
-  function walkerHome() { const wk = $('walker'); if (!wk) return; wk.classList.add('go'); wk.style.transitionDuration = '0s'; wk.style.left = '50%'; setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; }, 50); }
+  function walkerHome() { const wk = $('walker'); if (!wk) return; wk.classList.add('wmove'); wk.style.transitionDuration = '0s'; wk.style.left = '50%'; setTimeout(() => { wk.classList.remove('wmove'); wk.style.transitionDuration = ''; }, 50); }
   $('btn-attic').onclick = () => {
     Snd.tap(); poked();
     // 자는 친구는 스스로 걸어 올라갈(내려갈) 수 없다: 깨우지 않고 그대로 둔다
