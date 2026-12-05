@@ -4298,6 +4298,17 @@
     Snd.music(OUT.type === 'walk' ? 'walk' : 'cook');
     nextQ();
   }
+  // 산책길에도 집 창밖과 같은 날씨(비·눈)가 내린다. 우산·목도리 없이 나온 친구는 젖고 떨어서 눈에 보인다
+  function walkWx() {
+    const bg = $('stage-bg'), w = S.weather === 'rain' || S.weather === 'snow' ? S.weather : '';
+    let el = bg.querySelector('.walk-wx');
+    if (!w) { if (el) el.remove(); } else {
+      if (!el || el.dataset.w !== w) { if (el) el.remove(); el = document.createElement('div'); el.className = 'walk-wx ' + w; el.dataset.w = w; bg.appendChild(el); }
+    }
+    const bare = S.walkBare && OUT && OUT.type === 'walk' && S.stage >= 3;
+    $('opet').classList.toggle('bare-' + (S.walkBare === 'umbrella' ? 'rain' : 'cold'), !!bare);
+    $('opet').classList.toggle('bare-' + (S.walkBare === 'umbrella' ? 'cold' : 'rain'), false);
+  }
   function renderOut() {
     if (OUT.type === 'sew') {
       if ($('stage-bg').dataset.place !== 'sew-' + OUT.id) {
@@ -4320,6 +4331,7 @@
       $('stage-bg').innerHTML = `<div class="wl far">${W.far}</div><div class="wl mid">${W.mid}</div><div class="wl near">${W.near}</div>`;
       $('stage-bg').style.background = W.sky; $('stage-bg').dataset.place = OUT.id + (isNight() ? '-n' : '');
     }
+    if (OUT.type === 'walk') walkWx();
     $('steps').innerHTML = Array.from({ length: OUT.n }, (_, i) => `<i class="${OUT.res[i] === true ? 'ok' : OUT.res[i] === false ? 'no' : i === OUT.step ? 'cur' : ''}"></i>`).join('');
     $('hud-combo').textContent = S.combo || 0;
   }
@@ -4334,7 +4346,7 @@
   function drawOutPet(mood) {
     if (mood && mood !== 'idle') emoLock.out = Date.now(); const p = $('opet'); const pram = S.stage <= 2 && OUT && OUT.type === 'walk';
     p.innerHTML = pram ? `<div class="pram-b">${pramB()}</div><div class="pram-egg">${Art.draw(S.kind, S.stage, mood, showAcc())}</div><div class="pram-f">${pramF()}</div>` : Art.draw(S.kind, S.stage, mood, showAcc());
-    p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram); p.classList.toggle('pxpram', pram && pxp()); flipOut();
+    if (!(OUT && OUT.type === 'walk')) p.classList.remove('bare-rain', 'bare-cold'); p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram); p.classList.toggle('pxpram', pram && pxp()); flipOut();
   }
   // 알 산책용 유모차 (바퀴는 걸을 때 굴러간다)
   const PRAM_BACK = '<svg viewBox="0 0 160 156"><path d="M24 86 Q22 28 84 22 L100 26 Q66 44 58 86Z" fill="#9C86D8"/><path d="M128 84 L146 44 L156 44" stroke="#8C99AB" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -4498,8 +4510,8 @@
     } else {
       const P = PLACES[o.id]; const first = !S.known.place[o.id]; const ts = TASTE[S.kind].place[o.id]; S.known.place[o.id] = ts;
       if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false }; setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
-      S.walkBare = null;
-      S.asleep = false; addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
+      const bareWalk = !!S.walkBare; S.walkBare = null;
+      S.asleep = false; if (bareWalk) addNeed('mood', -10); addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
       S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() });
       $('res-art').innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
       $('res-title').textContent = `${P.name} 도착!`;
