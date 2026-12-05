@@ -564,6 +564,7 @@
   };
 
   // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전(구름은 앞뒤 구분이 없어 그대로)
+  const canFly = () => S.kind === 'cloud' || S.kind === 'dragon';
   function faceTo(wk, pct) {
     const cur = parseFloat(wk.style.left) || 55;
     if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) wk.classList.toggle('flip', pct > cur);
@@ -1458,10 +1459,12 @@
     if (S.stage <= 2) { cb && cb(); return true; } // 알은 제자리에 가만히
     clearTimeout(wanderT); wk.classList.remove('flying'); wk.style.bottom = '';
     const cur = parseFloat(wk.style.left) || 55, dist = Math.abs(pct - cur);
-    wk.classList.add('go'); wk.style.transitionDuration = Math.max(.35, dist / (quick ? 90 : 55)) + 's';
+    // 날개가 있는 구름·용만 휙 날아가듯 빠르게, 나머지는 발로 달려가니까 속도를 낮춘다
+    const spd = canFly() ? (quick ? 90 : 55) : (quick ? 48 : 38), dur = Math.max(.35, dist / spd);
+    wk.classList.add('go'); wk.style.transitionDuration = dur + 's';
     faceTo(wk, pct); wk.style.left = pct + '%';
     const p = $('pet'); if (S.stage >= 3) { p.classList.remove('walking'); void p.offsetWidth; p.classList.add('walking'); }
-    setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; p.classList.remove('walking'); cb && cb(); startWander(); }, Math.max(350, dist / (quick ? 90 : 55) * 1000));
+    setTimeout(() => { wk.classList.remove('go'); wk.style.transitionDuration = ''; p.classList.remove('walking'); cb && cb(); startWander(); }, dur * 1000);
     return true;
   }
   function useObject(id, cx) {
@@ -1716,7 +1719,7 @@
   function chase(px) {
     const r = rr(), wk = $('walker'), pct = clamp(px / r.width * 100, 10, 88), cur = parseFloat(wk.style.left) || 55;
     if (Math.abs(pct - cur) < 2.5) { $('pet').classList.remove('walking'); return; }
-    wk.style.transitionDuration = Math.max(.25, Math.abs(pct - cur) / 110) + 's'; faceTo(wk, pct); wk.style.left = pct + '%';
+    wk.style.transitionDuration = Math.max(.25, Math.abs(pct - cur) / (canFly() ? 110 : 60)) + 's'; faceTo(wk, pct); wk.style.left = pct + '%';
     const p = $('pet'); if (!p.classList.contains('walking')) { p.classList.add('walking'); setTimeout(() => p.classList.remove('walking'), 900); }
   }
   function petHop() { const p = $('pet'); p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); drawPet('happy'); }
