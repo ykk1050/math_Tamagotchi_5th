@@ -4806,9 +4806,11 @@
   };
 
   // ---------- 이야기 ----------
+  // 수첩에 보이는 순서(우정 단계 순). i는 STORY 배열 번호(저장용)
+  const storyOrder = () => STORY[S.kind].map((s, i) => i).sort((a, b) => STORY[S.kind][a].lv - STORY[S.kind][b].lv || a - b);
   function playStory(i) {
     const st = STORY[S.kind][i]; let k = 0;
-    $('story-title').textContent = `이야기 ${i + 1} · ${st.title}`;
+    $('story-title').textContent = `이야기 ${storyOrder().indexOf(i) + 1} · ${st.title}`;
     $('story-art').innerHTML = Art.draw(S.kind, S.stage, 'idle', showAcc());
     const showLine = () => { $('story-text').textContent = st.lines[k]; Snd.babble(1, S.kind); };
     showLine(); overlay('ov-story', true);
@@ -4835,9 +4837,10 @@
   function openBook() {
     const tn = { love: '좋아해', like: '괜찮아', hate: '별로래' };
     const sec = (title, type, ids, nameOf, artOf) => `<div class="book-sec"><h4>${title}</h4><div class="book-items">${ids.map(id => { const k = S.known[type][id]; return `<span class="bi ${k ? '' : 'unk'}"><span class="bic">${artOf(id)}</span>${k ? nameOf(id) : '???'}${k ? `<em class="${k}">${tn[k]}</em>` : ''}</span>`; }).join('')}</div></div>`;
-    const stories = STORY[S.kind].map((s, i) => {
+    const stories = storyOrder().map((i, n) => {
+      const s = STORY[S.kind][i];
       const open = S.flv >= s.lv && S.stage >= 5;
-      return `<button class="story-btn ${open ? '' : 'lock'}" data-i="${i}" ${open ? '' : 'disabled'}><span>이야기 ${i + 1} · ${open ? s.title : '???'}</span><small>${open ? (S.seen.includes(i) ? '다시 듣기' : '새 이야기!') : S.stage < 5 ? '말을 하게 되면' : `우정 ${s.lv}단계`}</small></button>`;
+      return `<button class="story-btn ${open ? '' : 'lock'}" data-i="${i}" ${open ? '' : 'disabled'}><span>이야기 ${n + 1} · ${open ? s.title : '???'}</span><small>${open ? (S.seen.includes(i) ? '다시 듣기' : '새 이야기!') : S.stage < 5 ? '말을 하게 되면' : `우정 ${s.lv}단계`}</small></button>`;
     }).join('');
     $('book-title').textContent = `${NM()}의 수첩`;
     $('book-body').innerHTML =
