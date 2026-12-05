@@ -4845,6 +4845,36 @@
       quiet: '오늘은 조용한 하루였다. 용에게도 쉬는 날이 필요하다.', close: ['내일도 함께 모험을 떠나자! 크앙!', '이만 날개를 접고 잔다. 내일 또 보자!']
     }
   };
+
+  // 성격(먹보·장난꾸러기·애교쟁이·잠꾸러기·모험가·책벌레)에 따라 같은 캐릭터 말투 위에 덧붙는 한두 줄: act = 그 성격에 맞는 활동을 한 날, tail = 하루를 맺는 말
+  const DP = {
+    eat: {
+      act: { cloud: '오늘도 맛있는 걸 먹었어… 구름이 솜사탕이면 좋겠다는 생각을 또 했어.', bunny: '오늘도 냠냠 많이 먹었어! 배가 통통해졌을걸?', puppy: '밥그릇 소리만 들려도 꼬리가 붕붕이야! 오늘도 맛있게 먹었어, 멍!', kitty: '솔직히 말하면, 먹는 건 좀 좋아한다. 아주 조금… 아니, 많이.', dragon: '용은 든든히 먹어야 힘이 난다! 오늘도 배불리 먹었다.' },
+      tail: { cloud: '내일은 뭘 먹을까… 벌써 배가 몽글몽글해.', bunny: '내일 간식은 뭘까? 벌써부터 입에 침이 고여!', puppy: '자기 전에도 간식 생각이 나… 쩝쩝. 내일 또 먹자, 멍!', kitty: '내일 메뉴가 궁금하다. 궁금해서 잠이 안 올 지경이야.', dragon: '내일의 만찬을 기대하며 잠든다. 크앙!' }
+    },
+    play: {
+      act: { cloud: '오늘은 신나게 놀았어… 둥실둥실 뛰어다니다 살짝 숨이 찼어.', bunny: '오늘은 정말정말 신나게 놀았어! 깡총깡총 뛰다가 발이 아플 지경이야!', puppy: '오늘은 놀고 또 놀았어! 아무리 놀아도 안 지치는 건 비밀이 아니야, 멍!', kitty: '놀아 준 건 아니고, 내가 놀아 준 거다. …그래도 재밌었어.', dragon: '오늘은 신나게 놀았다! 놀이도 훌륭한 수련이다!' },
+      tail: { cloud: '내일은 어떤 장난을 칠까… 생각만 해도 몸이 간질간질해.', bunny: '내일은 뭘 하고 놀까? 잠이 안 올 만큼 두근거려!', puppy: '내일도 놀자! 자는 척하지만 사실 지금도 놀고 싶어, 멍!', kitty: '내일은 뭘 하고 놀지 슬슬 생각해 두는 중이다. 딱히 기대하는 건 아니고.', dragon: '내일은 어떤 장난으로 모두를 놀라게 해 줄까? 크앙!' }
+    },
+    cuddle: {
+      act: { cloud: '오늘도 쓰다듬어 줘서 몸이 사르르 녹을 것 같았어…', bunny: '오늘도 쓰다듬어 줘서 귀가 사르르 눕혀졌어! 더, 더!', puppy: '쓰다듬어 줄 때마다 꼬리가 바닥을 두드렸어! 한 번만 더, 멍!', kitty: '만지는 건 허락한 적 없는데… 오늘은 특별히 봐줬다. 골골거린 건 못 들은 걸로 해.', dragon: '내 비늘을 쓰다듬어도 좋다고 허락했다. …기분이 좋았다.' },
+      tail: { cloud: '자기 전에 한 번만 더 쓰다듬어 줘… 꿈에서도 포근할 것 같아.', bunny: '내일도 쓰다듬어 줘! 아침에 제일 먼저!', puppy: '내일도 아침부터 쓰다듬어 줘, 약속! 멍!', kitty: '…내일도 쓰다듬는 건 허락해 주지. 딱 한 번만.', dragon: '내일도 쓰다듬는 것을 허락하겠다. 크앙, 부드럽게 하도록!' }
+    },
+    sleep: {
+      act: { cloud: '오늘도 푹 잤어… 구름 이불 속은 세상에서 제일 포근해.', bunny: '오늘도 낮잠을 쿨쿨 잤어! 꿈에서 당근밭을 달렸어!', puppy: '오늘도 쿨쿨 잘 잤어! 자면서도 꼬리가 씰룩거렸다고 하더라, 멍.', kitty: '낮잠은 고양이의 권리다. 오늘도 충분히 행사했다.', dragon: '용도 쉴 때는 푹 쉰다! 오늘도 달콤하게 잤다.' },
+      tail: { cloud: '하암… 쓰다 보니 벌써 졸려. 오늘 밤도 푹 잘 거야…', bunny: '하암… 이 일기 쓰다가 눈이 스르르 감겨… 쿨쿨…', puppy: '하암… 눈이 자꾸 감겨… 꿈에서도 너랑 놀… 멍…', kitty: '하암. 일기 쓰는 것도 졸리다. 이만 자겠다. 부르지 마.', dragon: '하암… 용도 졸릴 때가 있다. 오늘은 일찍 자야겠다.' }
+    },
+    walk: {
+      act: { cloud: '밖에 나가면 하늘이 더 넓어 보여서 좋아… 오늘도 멀리까지 갔어.', bunny: '오늘도 씽씽 돌아다녔어! 새로운 길을 발견하는 건 정말 재밌어!', puppy: '산책이라는 말만 들어도 심장이 두근거려! 오늘도 신나게 걸었어, 멍!', kitty: '새로운 곳을 구경하는 건 나쁘지 않다. 사실 꽤 좋아한다.', dragon: '새로운 땅을 탐험하는 건 용의 본능이다! 오늘도 멋진 모험이었다!' },
+      tail: { cloud: '내일은 어디로 흘러가 볼까… 바람이 알려 주겠지.', bunny: '내일은 어디로 갈까? 아직 안 가 본 데가 엄청 많아!', puppy: '내일도 산책 가자! 새 냄새를 맡으러 가자, 멍멍!', kitty: '다음엔 어디를 가 볼지 슬쩍 생각해 두었다. …네가 가자고 하면 따라가 주지.', dragon: '내일은 더 먼 곳을 탐험해 보겠다! 크앙!' }
+    },
+    book: {
+      act: { cloud: '책을 읽으면 구름 속에 이야기가 하나씩 쌓이는 것 같아…', bunny: '책 읽는 시간이 제일 좋아! 귀를 쫑긋 세우고 이야기에 쏙 빠졌어!', puppy: '책 읽어 줄 때 가만히 듣는 게 좋아! 이야기 속에서 같이 뛰어다녔어, 멍!', kitty: '책은 읽을 만하다. 조용하고, 방해하는 이가 없으니까.', dragon: '책은 용의 보물만큼 값지다! 오늘도 또 하나 배웠다.' },
+      tail: { cloud: '자기 전에 이야기를 하나만 더 들려줘… 꿈에서도 이어서 읽을래.', bunny: '내일은 무슨 이야기를 읽을까? 두근두근 기다려져!', puppy: '내일도 책 읽자! 옆에 딱 붙어서 들을게, 멍!', kitty: '내일 읽을 책을 벌써 골라 뒀다. …네가 읽어 주는 거면 더 좋겠고.', dragon: '내일은 어떤 책에서 새로운 지혜를 얻게 될까! 크앙!' }
+    }
+  };
+  // 그날 한 일이 성격과 맞는지(맞으면 act 문장을 덧붙인다)
+  const PERS_DID = { eat: (L) => L.some(e => e.e === 'feed' || e.e === 'cook'), play: (L) => L.some(e => e.e === 'trick' || e.e === 'hide' || (e.e === 'care' && e.id === 'play')), cuddle: (L) => L.some(e => e.e === 'touch' || (e.e === 'care' && e.id === 'pet')), sleep: (L) => L.some(e => e.e === 'sleep' || (e.e === 'care' && e.id === 'nap')), walk: (L) => L.some(e => e.e === 'walk'), book: (L) => L.some(e => e.e === 'read') };
   function diaryText(log) {
     const talk = level() === 'talk', you = talk ? '너랑 ' : '';
     const cook = log.filter(e => e.e === 'cook'), walk = log.filter(e => e.e === 'walk'), feed = log.filter(e => e.e === 'feed'), finds = walk.flatMap(w => w.finds || []);
@@ -4856,12 +4886,15 @@
       walk.forEach(w => out.push(pk(V.walk(PLACES[w.id].name))));
       log.filter(e => e.e === 'lost' && PLACES[e.id]).forEach(e => out.push(V.lost(PLACES[e.id].name)));
       finds.forEach(f => out.push(pk(V.find(ITEMS[f].name))));
+      let iWalk = out.length, iEat = 0, iBook = 0;
       cook.forEach(c => out.push(pk(V.cook(FOODS[c.id].name))));
       feed.forEach(f => out.push('\u0001' + (f.ts === 'love' ? V.love(FOODS[f.id].name) : f.ts === 'hate' ? V.hate(FOODS[f.id].name) : V.eat(FOODS[f.id].name))));
+      iEat = out.length;
       if (log.some(e => e.e === 'allwish')) out.push(V.allwish); else if (log.some(e => e.e === 'wish')) out.push(V.wish);
       if (log.some(e => e.e === 'party')) out.push(V.party);
       [...new Set(log.filter(e => e.e === 'help').map(e => e.id))].forEach(id => { const N = Object.values(NEIGH).find(x => x.id === id); if (N) out.push(V.help(N.name)); });
       [...new Set(log.filter(e => e.e === 'read').map(e => e.id))].forEach(id => out.push(V.read(BOOKS[id].title, BOOKS[id].chat[1])));
+      iBook = out.length;
       [...new Set(log.filter(e => e.e === 'sew').map(e => e.id))].forEach(id => out.push(V.sew(ITEMS[id].name)));
       if (log.some(e => e.e === 'tint')) out.push(V.tint);
       if (log.some(e => e.e === 'plant')) out.push(V.plant);
@@ -4870,10 +4903,13 @@
       if (log.some(e => e.e === 'grow')) out.push(V.grow);
       if (log.some(e => e.e === 'cry')) out.push(V.cry(log.some(e => e.e === 'makeup')));
       if (n) out.push(V.quiz(n));
-      if (!out.length) return pk(V.quiet) + ' ' + pk(V.close);
+      const dp = S.pers && DP[S.pers], did = dp && PERS_DID[S.pers](log);
+      if (did) out.splice(S.pers === 'eat' ? iEat : S.pers === 'walk' ? iWalk : S.pers === 'book' ? iBook : iBook, 0, '\u0001' + dp.act[S.kind]); // 그 성격이 드러나는 활동을 한 날
+      const endL = dp ? (seed % 2 ? [dp.tail[S.kind], pk(V.close)] : [dp.tail[S.kind]]) : [pk(V.close)]; // 성격 맺음말이 있으면 날에 따라 캐릭터 맺음말은 생략
+      if (!out.length) return [pk(V.quiet), ...endL].join(' ');
       // 첫 문장은 그대로, 뒤 문장은 말투에 맞는 이음말로 이어서 하루가 이야기처럼 흐르게
       const body = out.map((t, i) => (t[0] === '\u0001' ? t.slice(1) : i % 2 === 0 ? t : V.conn[(seed + i * 3) % V.conn.length] + t));
-      return [pk(V.open), ...body, pk(V.close)].join(' ');
+      return [pk(V.open), ...body, ...endL].join(' ');
     }
     const out = [];
     if (!talk) out.push(`(${NM()}의 그림일기를 대신 써 줬어요)`);
