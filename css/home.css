@@ -1181,8 +1181,24 @@ body.lowfx .walker.sick .pet,body.lowfx .fever,body.lowfx .fever .hg{animation:n
 .room.lights-off .dreamb .cl{background:#F5F0FF}
 /* 숨바꼭질 */
 .walker.hs-hidden{visibility:hidden}
-.hsveil{position:absolute;inset:0;z-index:20;background:rgba(40,26,70,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:10px;animation:hsfade .3s ease;font-size:18px}
-.hsveil b{font-family:var(--fh);font-weight:400;font-size:clamp(46px,6vw,82px)}
+.hsveil{position:fixed;inset:0;z-index:60;background:rgba(40,26,70,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:clamp(8px,2vh,18px);padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));animation:hsfade .3s ease;font-size:18px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hsveil b{font-family:var(--fh);font-weight:400;font-size:clamp(46px,10vh,82px);line-height:1.15;min-height:1.15em}
+.hsveil b.pop{animation:hspop .3s ease}@keyframes hspop{from{transform:scale(1.35)}to{transform:none}}
+.hs-dots{display:flex;gap:8px}.hs-dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.25)}.hs-dots i.on{background:#FFD866}
+.hs-count{position:relative;overflow:hidden;width:min(320px,80vw);height:clamp(130px,26vh,190px);border:4px solid #fff;border-radius:34px;background:#F28DB2;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;font-family:inherit;box-shadow:0 8px 0 #B9537C}
+.hs-count em{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}.hs-count.on em{width:100%;transition:width .45s linear}.hs-count.long{background:#5FC9A8;box-shadow:0 8px 0 #3C8F77}
+.hs-count.on{transform:translateY(5px);box-shadow:0 3px 0 #B9537C}.hs-count.long.on{box-shadow:0 3px 0 #3C8F77}.hs-count:disabled{opacity:.6}
+.hs-count strong{position:relative;font-family:var(--fh);font-weight:400;font-size:clamp(40px,8vh,58px)}.hs-count small{position:relative;font-size:15px}
+.hsveil .btn{min-height:48px;min-width:140px}.hs-quit{margin-top:clamp(6px,2vh,16px)}
+.hsveil.angry{background:rgba(92,22,52,.94)}
+.hs-say{max-width:min(560px,92vw);background:#fff;color:var(--ink);border-radius:22px;padding:14px 20px;font-size:clamp(18px,3vh,23px);line-height:1.5;word-break:keep-all}
+.hs-pet{position:relative;width:min(48vh,80vw,360px);height:min(48vh,80vw,360px);animation:hsjump .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hsjump{from{transform:translateY(70vh) scale(.6)}to{transform:none}}
+.hs-face{width:100%;height:100%;animation:hsshake .5s .55s ease 3}.angry .hs-face{animation:hsshake .35s .55s ease infinite}.hs-face svg{width:100%;height:100%;display:block}
+@keyframes hsshake{0%,100%{transform:none}25%{transform:translateX(-7px) rotate(-3deg)}75%{transform:translateX(7px) rotate(3deg)}}
+.hs-vein{position:absolute;right:2%;top:8%;width:16%;animation:hsvein .6s ease infinite alternate}@keyframes hsvein{to{transform:scale(1.3)}}
+body.lowfx .hs-face,body.lowfx .angry .hs-face,body.lowfx .hs-vein{animation:none}
+@media (max-height:500px){.hs-pet{width:36vh;height:36vh}}
 @keyframes hsfade{from{opacity:0}to{opacity:1}}
 .hspot{position:absolute;z-index:5;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;min-width:44px;min-height:44px;transform-origin:50% 100%;filter:drop-shadow(0 4px 4px rgba(110,80,140,.18))}
 .hspot svg{width:100%;height:100%;display:block}

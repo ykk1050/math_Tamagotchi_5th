@@ -1253,12 +1253,12 @@
     get quilt() { return PX ? quiltH() : '<svg viewBox="0 0 160 70" aria-hidden="true"><path d="M6 66 C10 30 40 10 80 12 C120 10 150 30 154 66 Z" fill="#FFC7D9" stroke="#E5679A" stroke-width="3"/><path d="M30 42 q20 -8 40 0 q20 8 40 0 q10 -4 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="4 5"/><circle cx="48" cy="54" r="3" fill="#fff"/><circle cx="112" cy="54" r="3" fill="#fff"/></svg>'; },
     curtain: () => { if (PX) return psvg('curtain_' + (PIXPROPS['curtain_' + S.kind] ? S.kind : 'cloud'), 60, 200, 1); const [f, k] = Scene.kcol(S.kind).bed; return `<svg viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M8 2 C2 60 14 120 4 196 Q30 188 56 196 C50 130 58 60 52 2Z" fill="${f}" stroke="${k}" stroke-width="2.4" opacity=".97"/><path d="M22 6 C18 70 26 130 20 190 M38 6 C42 70 34 130 40 190" stroke="${k}" stroke-width="1.6" fill="none" opacity=".35"/></svg>`; }
   };
-  const canHide = () => level() === 'talk' && S.stage >= 5 && S.flv >= 2 && !sleeping && !S.sick && !sulking && !toyOn && !editing && !hiding && (S.roomId || 'main') === 'main' && !(S.hs && S.hs.day === S.day && S.hs.n >= 3) && !document.querySelector('.prepcard');
+  const canHide = () => !(S.hs && S.hs.no === S.day) && level() === 'talk' && S.stage >= 5 && S.flv >= 2 && !sleeping && !S.sick && !sulking && !toyOn && !editing && !hiding && (S.roomId || 'main') === 'main' && !(S.hs && S.hs.day === S.day && S.hs.n >= 3) && !document.querySelector('.prepcard');
   function hideAsk() {
     S.hs = S.hs && S.hs.day === S.day ? S.hs : { day: S.day, n: 0 }; S.hs.n++; save();
     comeSay(() => {
       react('happy', 'hop'); speak('home', pick(['우리 숨바꼭질 하자! 내가 숨을게. 열까지 세어 줘!', '심심해~ 숨바꼭질 할래? 내가 꼭꼭 숨을게!']));
-      const c = mkEl('div', 'prepcard hscard', '<b>숨바꼭질 할까요?</b><span>눈을 감고 열까지 세면 친구가 방 어딘가에 숨어요</span><div><button class="btn primary" data-h="go">좋아! 열 세기</button><button class="btn" data-h="no">다음에</button></div>');
+      const c = mkEl('div', 'prepcard hscard', '<b>숨바꼭질 할까요?</b><span>버튼을 눌러 천천히 열까지 세면 친구가 방 어딘가에 숨어요</span><div><button class="btn primary" data-h="go">좋아! 열 세기</button><button class="btn" data-h="no">다음에</button></div>');
       $('room').appendChild(c); setTimeout(() => { if (!c.isConnected) return; c.classList.add('show'); $('bubble').classList.add('hide'); }, 2200);
       c.querySelector('[data-h="go"]').onclick = () => { Snd.tap(); c.remove(); hideStart(); };
       c.querySelector('[data-h="no"]').onclick = () => { Snd.tap(); c.remove(); drawPet('sad'); speak('home', '힝, 알았어. 다음에 꼭 하자!'); };
@@ -1268,11 +1268,10 @@
   function hideStart() {
     if (hiding) return; const room = $('room'), wk = $('walker');
     hiding = { spots: [], at: null, ready: false, iv: [], to: [], miss: 0 };
+    S.hs = S.hs && S.hs.day === S.day ? S.hs : { day: S.day, n: 0 };
     clearTimeout(wanderT); clearTimeout(idleT); objBusy = Date.now() + 600000; $('bubble').classList.add('hide');
-    const veil = mkEl('div', 'hsveil', '<span>눈 감고 열까지 세는 중…</span><b>하나</b>'); room.appendChild(veil); hiding.veil = veil;
-    const NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
-    let n = 0; const iv = setInterval(() => { n++; if (n >= NUM.length) { clearInterval(iv); veil.remove(); hideReady(); return; } veil.querySelector('b').textContent = NUM[n]; Snd.tap(); }, 340); hiding.iv.push(iv);
-    setTimeout(() => wk.classList.add('hs-hidden'), 150);
+    hideCount();
+    setTimeout(() => hiding && wk.classList.add('hs-hidden'), 150);
     const W = room.clientWidth;
     const defs = [{ k: 'box', b: roomBox(680, 440, 780, 520) }, { k: 'quilt', b: roomBox(205, 402, 365, 472) }, { k: 'curtain', b: roomBox(572, 60, 628, 478) }];
     defs.forEach(d => {
@@ -1287,6 +1286,66 @@
       const w = at.b.width, pk = mkEl('div', 'hs-peek', `<div>${Art.draw(S.kind, S.stage, 'happy', showAcc())}</div>`), h = w * .62;
       Object.assign(pk.style, { left: (at.left + w * .1) + 'px', width: w * .8 + 'px', height: h + 'px', top: (at.b.top + at.b.height * .33 - h) + 'px' }); room.appendChild(pk); hiding.peek = pk;
     }
+  }
+  // 열까지 세기: 버튼을 한 번 누를 때마다 하나씩, 꾹 누르면 천천히 센다. 너무 빨리 세면 친구가 튀어나와 다시 세라고 하고,
+  // 세 번 잇달아 그러면 화가 나서 우정이 줄고 삐져 오늘은 숨바꼭질을 하지 않는다.
+  const HS_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  const HS_LONG = ['하~나', '두~울', '세~엣', '네~엣', '다~섯', '여~섯', '일~곱', '여~덟', '아~홉', '여~얼'];
+  const HS_HOLD = 450, HS_GAP = 520, HS_FAST = 3; // 이만큼 눌렀거나 앞 숫자와 이만큼 떨어지면 천천히 센 것, 빠른 숫자가 잇달아 3개면 다시
+  function hideCount() {
+    let veil = hiding.veil;
+    if (!veil) { veil = hiding.veil = mkEl('div', 'hsveil'); $('scr-home').appendChild(veil); }
+    veil.className = 'hsveil';
+    veil.innerHTML = `<span>눈 감고 천천히 열까지 세어 주세요</span><b class="hs-said">…</b><div class="hs-dots">${'<i></i>'.repeat(10)}</div>
+      <button class="hs-count" type="button"><em></em><strong>${HS_NUM[0]}</strong><small>눌러서 세기 · 꾹 누르면 천천히</small></button><button class="btn hs-quit" type="button">그만할래</button>`;
+    const btn = veil.querySelector('.hs-count'), said = veil.querySelector('.hs-said'), dots = veil.querySelectorAll('.hs-dots i');
+    let n = 0, down = 0, last = 0, fast = 0, longT = 0;
+    const press = () => { if (down || n >= 10) return; down = Date.now(); btn.classList.add('on'); Snd.tap(); longT = setTimeout(() => { said.textContent = HS_LONG[n]; btn.classList.add('long'); }, HS_HOLD); };
+    const cancel = () => { down = 0; clearTimeout(longT); btn.classList.remove('on', 'long'); };
+    const release = () => {
+      if (!down || !hiding) return; const now = Date.now(), held = now - down; cancel(); poked();
+      fast = last && held < HS_HOLD && now - last < HS_GAP ? fast + 1 : 0; // 천천히 한 번 세면 처음부터
+      last = now; said.textContent = held >= HS_HOLD ? HS_LONG[n] : HS_NUM[n]; said.classList.remove('pop'); void said.offsetWidth; said.classList.add('pop');
+      dots[n].classList.add('on'); n++;
+      if (fast >= HS_FAST) { hideTooFast(); return; }
+      if (n < 10) { btn.querySelector('strong').textContent = HS_NUM[n]; return; }
+      btn.disabled = true; S.hs.fail = 0; save();
+      hiding.to.push(setTimeout(() => { if (!hiding) return; hiding.veil.remove(); hiding.veil = null; hideReady(); }, 700));
+    };
+    btn.onpointerdown = (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (x) { } press(); };
+    btn.onpointerup = release; btn.onpointercancel = cancel; btn.oncontextmenu = (e) => e.preventDefault();
+    btn.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } };
+    btn.onkeyup = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } };
+    veil.querySelector('.hs-quit').onclick = () => { Snd.tap(); hideEnd('quit'); };
+  }
+  function hideTooFast() {
+    const veil = hiding.veil, fail = S.hs.fail = (S.hs.fail || 0) + 1, mad = fail >= 3;
+    const text = mad ? '흥! 자꾸 엉터리로 세고! 이제 너랑 숨바꼭질 안 해!' : fail === 2 ? '또 빨리 셌지! 한 번만 더 그러면 나 정말 삐질 거야!' : '너무 빨라! 아직 숨지도 못했어. 천천히 다시 세어 줘!';
+    veil.className = 'hsveil mad' + (mad ? ' angry' : '');
+    veil.innerHTML = `<div class="hs-say">${text}</div><div class="hs-pet"><div class="hs-face">${Art.draw(S.kind, S.stage, 'pout', showAcc())}</div>
+      <svg class="hs-vein" viewBox="0 0 40 40" aria-hidden="true"><path d="M16 3 Q18 17 3 17 M24 3 Q22 17 37 17 M16 37 Q18 23 3 23 M24 37 Q22 23 37 23" fill="none" stroke="#FF4F6D" stroke-width="5" stroke-linecap="round"/></svg></div>
+      <button class="btn primary hs-ok" type="button" disabled>${mad ? '미안해…' : '다시 천천히 셀게'}</button>`;
+    Snd.ouch(); if (mad) setTimeout(() => Snd.ouch(), 260);
+    const ok = veil.querySelector('.hs-ok');
+    hiding.to.push(setTimeout(() => { ok.disabled = false; }, 1200)); // 마구 누르다가 그냥 넘기지 않게
+    if (mad) { S.hs.no = S.day; S.hs.fail = 0; ok.onclick = () => { Snd.tap(); hideSulk(); }; hideAngry(); }
+    else ok.onclick = () => { Snd.tap(); hideCount(); };
+    save();
+  }
+  // 화가 난 순간 벌을 매긴다(창을 그냥 닫거나 다른 화면으로 가도 남게)
+  function hideAngry() {
+    const down = loseFriend(8); addNeed('mood', -12); S.log.push({ e: 'sulk' }); renderNeeds(); save();
+    hiding.mad = true;
+    setTimeout(() => toast(`친구가 단단히 삐졌어요. <b>${down ? '우정이 줄었어요' : '친구가 속상해해요'}</b>`), 900);
+  }
+  const HS_SULK = ['흥! 말 걸지 마.', '숫자도 제대로 안 세고… 흥!', '오늘은 숨바꼭질 안 해!'];
+  function hideSulk() { hideEnd('angry'); }
+  function sulkNow() {
+    sulking = true; sulkWhy = 'count'; taps = []; clearTimeout(sulkT); clearTimeout(moodT); clearTimeout(wanderT);
+    drawPet('pout'); runAway(); $('walker').classList.add('sulk');
+    speak('home', pick(HS_SULK), { silent: true });
+    setTimeout(() => toast('삐졌어요. <b>살살 문질러서</b> 달래 주세요. 숨바꼭질은 내일 다시!'), 2600);
+    sulkT = setTimeout(sulkEnd, 60000);
   }
   function hideTell(strong) {
     if (!hiding || !hiding.ready) return; const d = hiding.spots.find(s => s.k === hiding.at);
@@ -1313,6 +1372,8 @@
     H.iv.forEach(clearInterval); H.to.forEach(clearTimeout); H.veil && H.veil.remove(); H.peek && H.peek.remove();
     const d = H.spots.find(s => s.k === H.at); H.spots.forEach(s => s.el && s.el.remove());
     const wk = $('walker'); objBusy = 0;
+    if (H.mad && how === 'angry') { wk.classList.remove('hs-hidden'); sulkNow(); return; }
+    if (how === 'quit') { wk.classList.remove('hs-hidden'); react('sad'); speak('home', '힝, 벌써 그만해? 다음에 또 하자!'); poked(); startWander(); return; }
     if (d && how !== 'abort') { wk.classList.add('fast'); wk.style.left = d.cx + '%'; wk.style.bottom = ''; setTimeout(() => wk.classList.remove('fast'), 700); }
     wk.classList.remove('hs-hidden');
     if (how === 'found') {
@@ -1327,8 +1388,8 @@
   // ---------- 누르기 · 쓰다듬기 · 마구 두드리기 ----------
   // 한 번 누르면 반가워하고, 문지르면 좋아하고, 짧은 시간에 여러 번 두드리면 아파서 울며 도망간다.
   // 울고 나면 한동안 삐쳐 있고, 살살 문질러 달래 주면 화해한다(벌은 기분이 조금 떨어지는 것뿐).
-  let lastPoke = 0, taps = [], sulking = false, sulkT = null, sulkHint = false, ouchAt = 0, madeAt = 0;
-  const L3 = (cat) => lineFrom(LINES3[S.kind][level()][cat], 'l3' + cat);
+  let lastPoke = 0, taps = [], sulking = false, sulkWhy = '', sulkT = null, sulkHint = false, ouchAt = 0, madeAt = 0;
+  const L3 = (cat) => (cat === 'sulk' && sulkWhy === 'count' ? pick(HS_SULK) : lineFrom(LINES3[S.kind][level()][cat], 'l3' + cat));
   function runAway(fromX) {
     const wk = $('walker'), cur = parseFloat(wk.style.left) || 55;
     wk.classList.remove('flying'); wk.style.bottom = ''; wk.classList.add('run'); wk.classList.toggle('egg', S.stage <= 2);
@@ -1339,7 +1400,7 @@
     ouchAt = Date.now(); Snd.ouch(); react('sad', 'ouch'); speak('home', L3('ouch'), { silent: true }); addNeed('mood', -2); renderNeeds();
   }
   function cry(fromX) {
-    sulking = true; taps = []; clearTimeout(sulkT); clearTimeout(moodT);
+    sulking = true; sulkWhy = ''; taps = []; clearTimeout(sulkT); clearTimeout(moodT);
     Snd.cry(S.kind); drawPet('cry'); runAway(fromX);
     $('walker').classList.add('sulk');
     speak('home', L3('cry'), { silent: true });
