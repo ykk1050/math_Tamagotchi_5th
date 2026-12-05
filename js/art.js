@@ -536,9 +536,16 @@ const Art = (() => {
   // 깨끗함이 줄면 몸에 얼룩·먼지가 묻는다 (lv 0~1). 많이 더러우면 먼지 냄새 줄이 피어오른다
   const DIRT_AT = { cloud: [[-27, 12, 20], [24, 17, -15], [11, -21, 30], [-13, -19, -25], [-3, 25, 10], [29, 1, 40], [16, 25, -30], [-24, -4, 15]],
     bunny: [[-15, -13, 20], [16, -9, -20], [-9, 31, 10], [8, 35, -15], [-14, 8, 30], [6, -18, -30], [12, 24, 15], [-4, 37, 0]] };
+  // 도트 모드의 몸 무늬: 글자 그림(#)을 u 크기 네모로 찍는다
+  const dots = (rows, u, fill) => rows.map((row, j) => [...row].map((ch, i) => ch === '#' ? `<rect x="${+((i - row.length / 2) * u).toFixed(1)}" y="${+((j - rows.length / 2) * u).toFixed(1)}" width="${u}" height="${u}" fill="${fill}"/>` : '').join('')).join('');
   function dirt(kind, lv) {
     if (!lv) return '';
     const n = Math.max(1, Math.round(lv * 8)), P = (DIRT_AT[kind] || DIRT_AT.bunny).slice(0, n);
+    if (PIXEL_ON) {
+      let p = P.map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity="${(.35 + .35 * lv).toFixed(2)}">${dots(i % 2 ? ['.##..#', '#####.', '.###..'] : ['#.##..', '.#####', '..###.'], 2, '#8B6845')}</g>`).join('');
+      if (lv > .55) p += `<g class="dustfx">${[[-40, -10], [40, -16], [-34, -30]].map(([x, y], i) => `<g class="df d${i}"><g transform="translate(${x} ${y})">${dots(['.#', '#.', '#.', '.#', '.#', '#.', '#.', '.#'], 2, '#A8957F')}</g></g>`).join('')}</g>`;
+      return `<g class="dirt" shape-rendering="crispEdges">${p}</g>`;
+    }
     let s = P.map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})" opacity="${(.35 + .35 * lv).toFixed(2)}"><ellipse rx="${4 + (i % 3)}" ry="${2.6 + (i % 2)}" fill="#8B6845"/><circle cx="${3 + (i % 3)}" cy="2.6" r="1.1" fill="#8B6845"/><circle cx="-4" cy="-2" r=".8" fill="#8B6845"/></g>`).join('');
     if (lv > .55) s += `<g class="dustfx" fill="none" stroke="#A8957F" stroke-width="1.6" stroke-linecap="round">${[[-40, -6], [40, -12], [-34, -26]].map(([x, y], i) => `<path class="df d${i}" d="M${x} ${y} q3 -4 0 -8 q-3 -4 0 -8"/>`).join('')}</g>`;
     return `<g class="dirt">${s}</g>`;
@@ -549,6 +556,7 @@ const Art = (() => {
   function ink(kind, on) {
     if (!on) return '';
     const P = INK_AT[kind] || INK_AT.bunny;
+    if (PIXEL_ON) return `<g class="ink" shape-rendering="crispEdges">${P.map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" opacity=".88">${dots(['......#', '..##.#.', '.#####.', '######.', '.#####.', '..#.##.', '#......'], 2, '#2C2638')}</g>`).join('')}</g>`;
     return `<g class="ink">${P.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${i * 47})"><path d="M0 -6 q3 -3 5 0 q4 -1 3 3 q4 2 0 4 q1 4 -3 3 q-2 4 -5 1 q-4 1 -3 -3 q-4 -2 0 -4 q-1 -4 3 -4z" fill="#2C2638" opacity=".86"/><circle cx="8" cy="-6" r="1.4" fill="#2C2638" opacity=".8"/><circle cx="-7" cy="6" r="1" fill="#2C2638" opacity=".8"/><ellipse cx="-1.5" cy="-2.5" rx="1.6" ry="1" fill="#fff" opacity=".35"/></g>`).join('')}</g>`;
   }
   // 6단계부터 생기는 특성 무늬: 많이 맞힌 영역에 따라 (수와 연산=별, 도형=세모·네모·동그라미, 규칙과 자료=막대)
@@ -557,6 +565,10 @@ const Art = (() => {
   function traitDeco(kind, trait) {
     if (!trait) return '';
     const P = TRAIT_AT[kind] || TRAIT_AT.bunny, C = ['#FFC24E', '#F28DB2', '#8FD3C0', '#9CC8FF', '#C9B8FF', '#FFB27A'];
+    if (PIXEL_ON) {
+      const R = trait === 'num' ? [['..#..', '.###.', '#####', '.###.', '.#.#.']] : trait === 'shape' ? [['..#..', '..#..', '.###.', '#####'], ['####', '####', '####', '####'], ['.##.', '####', '####', '.##.']] : [['....#', '..#.#', '#.#.#', '#.#.#']];
+      return `<g class="trait" shape-rendering="crispEdges">${P.map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity=".92">${dots(R[i % R.length], 1.8, C[i])}</g>`).join('')}</g>`;
+    }
     const one = (x, y, r, i) => {
       if (trait === 'num') return `<g transform="translate(${x} ${y}) rotate(${r}) scale(.48)"><polygon points="0,-10 2.9,-3.4 10,-3.1 4.6,1.6 6.4,8.6 0,4.8 -6.4,8.6 -4.6,1.6 -10,-3.1 -2.9,-3.4" fill="${C[i]}" opacity=".9"/></g>`;
       if (trait === 'shape') return `<g transform="translate(${x} ${y}) rotate(${r}) scale(1.6)" fill="${C[i]}" opacity=".85">${i % 3 === 0 ? '<path d="M0 -3.4 L3.2 2.4 H-3.2Z"/>' : i % 3 === 1 ? '<rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx=".8"/>' : '<circle r="2.8"/>'}</g>`;

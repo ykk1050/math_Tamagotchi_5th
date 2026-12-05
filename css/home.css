@@ -1590,3 +1590,10 @@ body.lowfx .fq-spark{animation:none}
 #opet.bare-cold{filter:saturate(.85) hue-rotate(-8deg) brightness(.95)}
 #opet.bare-rain>svg,#opet.bare-cold>svg{position:relative;animation:bareshiv .4s ease-in-out infinite}
 @keyframes bareshiv{0%,100%{left:0}50%{left:3px}}
+/* ===== 도트 소품 (?nopix=1 이면 안 붙음) ===== */
+.px .tblk{border:0;border-radius:0;box-shadow:none;image-rendering:pixelated}
+.px .tbub{background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;box-shadow:none;border-radius:0}
+.px .tthread path,.px .tthread.draw path{stroke:none}
+.px .tthread .yo{fill:#6E2440}.px .tthread .ym{fill:#C94B6C}.px .tthread .yh{fill:#F29AB0}.px .tthread .ys{fill:#9C2F52}
+.px .foam,.px .bc-foam{background:url(../img/props/foam.webp) center/contain no-repeat;border:0;border-radius:0;box-shadow:none}
+.px .smudge{border-radius:0;background:var(--c);filter:none;clip-path:polygon(25% 0,65% 0,65% 15%,85% 15%,85% 30%,100% 30%,100% 70%,85% 70%,85% 85%,70% 85%,70% 100%,30% 100%,30% 85%,10% 85%,10% 70%,0 70%,0 35%,15% 35%,15% 15%,25% 15%)}
