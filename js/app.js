@@ -2021,8 +2021,11 @@
         const carry = () => { if (!on || !alive) return; B.el.classList.remove('anim'); const hs = headSpot(); B.x = hs.x - B.w / 2; B.y = hs.y - B.h + 3; put(B); requestAnimationFrame(carry); };
         wait(250, () => {
           carry(); walk(side(), () => {
+            faceTo($('walker'), (topB.x + topB.w / 2) / rr().width * 100); // 플레이어가 놓은 블록 쪽을 쳐다보고
+            wait(600, () => {
             on = false; const x = clamp(topB.x + topB.w / 2 - B.w / 2 + R(-10, 10) * u / 70, zone[0], zone[1] - B.w), p = land(B, x);
             fly(B, x, p.y - u * .9); wait(330, () => { settle(B, x, p); petHop(); speak('home', talk ? pick([`영차! ${B.lv}층!`, `나도 쌓았다! ${B.lv}층이야!`, '살살… 됐다! 네 차례!']) : L3('care'), { silent: true }); wait(800, myTurn); });
+            });
           });
         });
       });
