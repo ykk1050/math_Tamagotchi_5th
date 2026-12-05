@@ -4388,6 +4388,11 @@
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in');
     qc.classList.toggle('retry', !!cur.retry); qc.classList.toggle('review', !!cur.review && !cur.retry);
     let qb = qc.querySelector('.qbadge'); if (!qb) { qb = document.createElement('span'); qb.className = 'qbadge'; qc.appendChild(qb); } qb.textContent = cur.retry ? '한 번 더! 비슷한 문제' : '다시 만난 문제';
+    if (S.walkBare && OUT.type === 'walk' && S.stage >= 3 && !cur.retry && !cur.review && OUT.step % 2 === 0) setTimeout(() => {
+      if (!OUT || OUT.type !== 'walk') return; const rain = S.walkBare === 'umbrella', talk = level() === 'talk';
+      speak('out', talk ? pick(rain ? ['으으… 비 맞아서 다 젖었어. 우산 쓸걸…', '옷이 축축해서 추워… 부들부들.', '비가 자꾸 와… 우산 없어서 싫어.'] : ['으으 추워… 목도리 할걸 그랬어.', '덜덜덜… 바람이 너무 차가워.', '코가 시려워… 빨리 가자.']) : (rain ? '(비에 젖어 부들부들…)' : '(덜덜… 추워요)'));
+      drawOutPet('sad'); setTimeout(() => { if (OUT && OUT.type === 'walk') drawOutPet(); }, 2200);
+    }, 900);
     if (cur.retry) setTimeout(() => speak('out', RETRY_SAY()), 150); else if (cur.review) setTimeout(() => speak('out', REVIEW_SAY()), 400);
     lock = false; renderOut(); save();
     if (!cur.retry && !cur.review && level() === 'talk' && Math.random() < .2) setTimeout(() => { if (!lock) speak('out', lineFrom(LINES[S.kind].talk.unit[cur.unit], 'u' + cur.unit), { silent: true }); }, 700);
@@ -4509,7 +4514,7 @@
       $('rb-home').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(); };
     } else {
       const P = PLACES[o.id]; const first = !S.known.place[o.id]; const ts = TASTE[S.kind].place[o.id]; S.known.place[o.id] = ts;
-      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false }; setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
+      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
       const bareWalk = !!S.walkBare; S.walkBare = null;
       S.asleep = false; if (bareWalk) addNeed('mood', -10); addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
       S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() });
