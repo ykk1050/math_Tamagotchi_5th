@@ -101,11 +101,12 @@ const Art = (() => {
     const img = `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
     if (cut === undefined) return shadow + img;
     // 몸옷을 입으면 옷 시작 줄 아래의 원래 몸은 그리지 않는다(옷 입은 몸 그림이 대신 들어감 → 팔다리가 겹치지 않음)
+    // 아랫몸 그림과 맞닿는 줄에 실금이 보이지 않게 1칸 겹쳐 그린다
     // cut = [줄] 또는 [줄, 꼬리 x, 꼬리 y]: 꼬리가 있는 오른쪽은 더 위에서부터 지운다
-    const u = S[2] / 128, h2 = S[1] + cut[0] * u + 92, part = (w, h) => { const id = 'pcut' + (++PCUT); return `<clipPath id="${id}"><rect x="-80" y="-92" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id})">${img}</g>`; }; // 안쪽 <svg>는 걷는 애니메이션 때 몸만 따로 흔들려서 clipPath로 자른다
+    const u = S[2] / 128, h2 = S[1] + (cut[0] + 1) * u + 92, part = (w, h) => { const id = 'pcut' + (++PCUT); return `<clipPath id="${id}"><rect x="-80" y="-92" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id})">${img}</g>`; }; // 안쪽 <svg>는 걷는 애니메이션 때 몸만 따로 흔들려서 clipPath로 자른다
     if (cut.length < 3) return shadow + part(160, h2);
     const w2 = S[0] + cut[1] * u + 80;
-    return shadow + part(w2, h2) + part(160, S[1] + cut[2] * u + 92);
+    return shadow + part(w2, h2) + part(160, S[1] + (cut[2] + 1) * u + 92);
   }
   // ---------- 도트 옷 ----------
   // 옷장 칸 그림(아이콘)의 크기: w·h(그림 칸 수), c(색 바꾸기 가능). 몸에 입은 모습은 캐릭터·단계별 맞춤 층(아래 pixWear)을 쓴다.
