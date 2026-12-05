@@ -10,7 +10,6 @@
 .walker{position:absolute;bottom:6%;left:55%;width:min(25%,230px);transform:translateX(-50%);transition:left 2.6s ease-in-out;z-index:3}
 .walker.fast{transition:left .6s ease-out}
 .walker .pet{position:relative;left:auto;bottom:auto;width:100%;aspect-ratio:160/156;transform:none;display:block;touch-action:none}
-.walker.flip .pet{transform:scaleX(-1)}
 .walker.sleep .pet svg{filter:saturate(.9)}
 .think{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:6px;background:#fff;border-radius:22px;padding:8px 14px 8px 8px;
   display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-s);white-space:nowrap;font-size:16px;cursor:pointer;animation:thinkbob 2.8s ease-in-out infinite}
@@ -1581,5 +1580,3 @@ body.lowfx .fq-spark{animation:none}
 .pxui .go:active,.pxui .btn:not(.ghost):active{transform:translateY(3px)}
 .opet.pram.pxpram .pram-egg{left:36%;top:0%;width:54%;height:62%}
 .walker .bedquilt.on.px{left:3%;width:94%;height:32%;bottom:-1%}
-/* 산책길에서는 오른쪽으로 걸어가니까 얼굴이 오른쪽을 보게 좌우반전(그림은 왼쪽을 보고 있음). 이웃을 만날 땐 원래대로 */
-.stage.walking-scene:not(.meeting) .opet:not(.pram):not([data-kind="cloud"]){transform:translateX(-50%) scaleX(-1)}

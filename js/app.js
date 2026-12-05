@@ -503,12 +503,23 @@
     placeHotspots(); partyBalloonCheck(); nbFrameCheck(); mailHint();
     drawPet(); drawNest(); sleepSpot(); renderNeeds(); renderWishes(); renderCare(); hud(); growHint();
   }
+  // 좌우반전은 버튼에 transform을 걸지 않고 그림 안쪽 묶음(<g>)에서 한다(걷는 애니메이션과 겹치지 않고, 따로 합성되는 층이 생기지 않게)
+  function flipSvg(svg, on) {
+    if (!svg) return;
+    let g = [...svg.children].find(c => c.classList && c.classList.contains('flipg'));
+    if (!g) { if (!on) return; g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'flipg'); while (svg.firstChild) g.appendChild(svg.firstChild); svg.appendChild(g); }
+    if (on) g.setAttribute('transform', 'scale(-1 1)'); else g.removeAttribute('transform');
+  }
+  const flipPet = () => flipSvg($('pet').querySelector('svg'), $('walker').classList.contains('flip'));
+  // 산책길: 오른쪽으로 걸으니 오른쪽을 본다(구름·알(유모차)·이웃을 만나 이야기할 때는 그대로)
+  const flipOut = () => { const o = $('opet'), st = $('stage'); flipSvg(o.querySelector(':scope > svg'), st.classList.contains('walking-scene') && !st.classList.contains('meeting') && S.stage >= 3 && S.kind !== 'cloud'); };
+  new MutationObserver(flipOut).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
   function drawPet(mood) {
     if (mood) emoLock.home = Date.now();
     mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
     const p = $('pet'); p.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc());
     if (drawPet.m && drawPet.m !== mood && !S.lowfx) { p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
-    drawPet.m = mood;
+    drawPet.m = mood; flipPet();
     $('walker').classList.toggle('sleep', sleeping); $('walker').classList.toggle('sick', !!S.sick && S.stage >= 3);
   }
   // 눈이 손가락을 따라본다 (기본 눈일 때)
@@ -516,7 +527,7 @@
     if (!petEl) return; const r = petEl.getBoundingClientRect(); if (!r.width) return;
     let dx = (x - (r.left + r.width / 2)) / r.width * 3.2, dy = (y - (r.top + r.height * .45)) / r.height * 3.2;
     dx = Math.max(-2.2, Math.min(2.2, dx)); dy = Math.max(-1.6, Math.min(1.6, dy));
-    const svg = petEl.querySelector('svg'); if (svg && getComputedStyle(svg).transform.startsWith('matrix(-1')) dx = -dx;
+    if (petEl.closest('.walker.flip')) dx = -dx;
     petEl.style.setProperty('--lx', dx.toFixed(2)); petEl.style.setProperty('--ly', dy.toFixed(2));
     clearTimeout(petEl._lookT); petEl._lookT = setTimeout(() => { petEl.style.setProperty('--lx', 0); petEl.style.setProperty('--ly', 0); }, 1600);
   }
@@ -567,7 +578,7 @@
   const canFly = () => S.kind === 'cloud' || S.kind === 'dragon';
   function faceTo(wk, pct) {
     const cur = parseFloat(wk.style.left) || 55;
-    if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) wk.classList.toggle('flip', pct > cur);
+    if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) { wk.classList.toggle('flip', pct > cur); flipPet(); }
   }
   function startWander() {
     clearTimeout(wanderT);
@@ -4301,7 +4312,7 @@
   function drawOutPet(mood) {
     if (mood && mood !== 'idle') emoLock.out = Date.now(); const p = $('opet'); const pram = S.stage <= 2 && OUT && OUT.type === 'walk';
     p.innerHTML = pram ? `<div class="pram-b">${pramB()}</div><div class="pram-egg">${Art.draw(S.kind, S.stage, mood, showAcc())}</div><div class="pram-f">${pramF()}</div>` : Art.draw(S.kind, S.stage, mood, showAcc());
-    p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram); p.classList.toggle('pxpram', pram && pxp());
+    p.classList.toggle('egg', S.stage <= 2); p.classList.toggle('pram', pram); p.classList.toggle('pxpram', pram && pxp()); flipOut();
   }
   // 알 산책용 유모차 (바퀴는 걸을 때 굴러간다)
   const PRAM_BACK = '<svg viewBox="0 0 160 156"><path d="M24 86 Q22 28 84 22 L100 26 Q66 44 58 86Z" fill="#9C86D8"/><path d="M128 84 L146 44 L156 44" stroke="#8C99AB" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
