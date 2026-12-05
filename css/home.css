@@ -1263,7 +1263,7 @@ body.lowfx .walker.egg-cold .pet svg,body.lowfx .walker.egg-hot .pet svg{animati
 .bc-held.cup.drink{transform:translate(-30%,-55%) rotate(-38deg);transition:transform .35s,left .25s,top .25s}
 .bc-target{position:absolute;z-index:2;transform:translate(-50%,-50%);border:4px dashed rgba(93,143,208,.7);border-radius:50%;pointer-events:none;display:none;align-items:flex-start;justify-content:center;animation:tgpulse 1.2s ease-in-out infinite}
 .bc-target span{margin-top:-30px;background:#fff;color:#5D8FD0;font-weight:700;font-size:15px;border-radius:999px;padding:2px 12px;box-shadow:var(--shadow-s)}
-.bcard[data-step="2"]:not(.rinse) .bc-target{display:flex}
+/* 물컵 놓을 자리 표시는 보이지 않게 함 */
 .bc-target.hot{border-color:#8FE0C9;background:rgba(143,224,201,.2)}
 @keyframes tgpulse{0%,100%{scale:1}50%{scale:1.08}}
 .bcard[data-step="2"] .bc-brush,.bcard[data-step="3"] .bc-brush{opacity:0;transition:opacity .3s}
