@@ -3408,7 +3408,7 @@
         body.insertAdjacentHTML('beforeend', `<div class="col-row"><b>${ITEMS[curW].name} 색</b>${['base', ...Object.keys(Art.PAL)].map(c => `<button class="col-sw ${cc === c ? 'on' : ''}" data-col="${c}" aria-label="${c === 'base' ? '원래 색' : Art.PAL[c][0]}" style="background:${c === 'base' ? 'conic-gradient(#FFC7D9,#C9B8FF,#A8E6CF,#FFE08A,#FFC7D9)' : Art.PAL[c][1]};border-color:${c === 'base' ? '#C9B8D9' : Art.PAL[c][2]}">${c === 'base' ? '<i>원래</i>' : ''}</button>`).join('')}</div>`);
         body.querySelectorAll('[data-col]').forEach(b => b.onclick = () => {
           S.wcol = S.wcol || {}; const c = b.dataset.col; if (c === 'base') delete S.wcol[curW]; else S.wcol[curW] = c;
-          Snd.pop(); save(); wdPet('happy'); sparks($('wd-mirror'), 8);
+          if (!wdAsleep()) Snd.pop(); save(); wdPet('happy'); if (!wdAsleep()) sparks($('wd-mirror'), 8);
           wdSay(level() === 'talk' ? pick(['우와, 이 색 예쁘다!', '이 색 나한테 어울려?', '새 옷 같아!', '이 색 마음에 쏙 들어!']) : L3('care')); renderWd();
         });
       }
@@ -3432,7 +3432,7 @@
       $('al-snap').onclick = snapPhoto;
       $('al-room').onclick = () => { Snd.tap(); openAlbum(); };
       body.querySelectorAll('[data-use]').forEach(b => b.onclick = () => {
-        const ph = al[+b.dataset.use]; if (ph.k !== S.kind) return; Snd.pop();
+        const ph = al[+b.dataset.use]; if (ph.k !== S.kind) return; if (!wdAsleep()) Snd.pop();
         S.wear = Object.fromEntries(Object.entries(ph.wear || {}).filter(([, id]) => S.items.includes(id))); S.wcol = Object.assign({}, ph.col || {}); if (S.tints.includes(ph.tint)) S.tint = ph.tint;
         save(); wdPet('happy'); wdSay(level() === 'talk' ? '그때 그 옷이다! 기억나?' : L3('care')); renderWd();
       });
@@ -3444,7 +3444,7 @@
       body.querySelectorAll('[data-tint]').forEach(b => b.onclick = () => {
         const t = b.dataset.tint; Snd.tap();
         if (S.stage < 3) { toast('알에서 나오면 색을 바꿀 수 있어요'); return; }
-        if (S.tints.includes(t)) { S.tint = t; save(); wdPet('happy'); sparks($('wd-mirror'), 14); wdSay(level() === 'talk' ? pick(['우와, 새 색이다! 어울려?', '몸이 반짝반짝해!', '나 이 색 마음에 들어!']) : L3('care')); renderWd(); }
+        if (S.tints.includes(t)) { S.tint = t; save(); wdPet('happy'); if (!wdAsleep()) sparks($('wd-mirror'), 14); wdSay(level() === 'talk' ? pick(['우와, 새 색이다! 어울려?', '몸이 반짝반짝해!', '나 이 색 마음에 들어!']) : L3('care')); renderWd(); }
         else if (S.ink) { Snd.no(); toast('몸에 검은 얼룩이 있어요. 먼저 <b>목욕</b>으로 씻겨 줘요'); }
         else { paintQ = { tint: t, got: 0, miss: 0 }; renderPaint(); }
       });
@@ -3481,7 +3481,7 @@
   function renderPresets() {
     $('wd-presets').innerHTML = S.outfits.map((o, i) => `<div class="preset"><button class="pre-load" data-load="${i}" ${o ? '' : 'disabled'}>${o ? Art.draw(S.kind, Math.max(3, S.stage), 'idle', { wear: o.wear, tint: o.tint }) : `<span>코디 ${i + 1}</span>`}</button><button class="pre-save" data-save="${i}">저장</button></div>`).join('');
     $('wd-presets').querySelectorAll('[data-load]').forEach(b => b.onclick = () => {
-      const o = S.outfits[+b.dataset.load]; if (!o) return; Snd.pop();
+      const o = S.outfits[+b.dataset.load]; if (!o) return; if (!wdAsleep()) Snd.pop();
       S.wear = Object.assign({}, Object.fromEntries(Object.entries(o.wear).filter(([, id]) => S.items.includes(id)))); if (S.tints.includes(o.tint)) S.tint = o.tint;
       save(); wdPet('happy'); wdSay(level() === 'talk' ? '이 코디 좋아!' : L3('care')); renderWd();
     });
@@ -3524,7 +3524,7 @@
     renderWd();
   }
   document.querySelectorAll('#wd-tabs .tab').forEach(b => b.onclick = () => { Snd.tap(); wdTab = b.dataset.tab; paintQ = null; renderWd(); });
-  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
+  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } if (!wdAsleep()) react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
 
   // ---------- 재봉 공방 (나들이처럼 단계마다 문제) ----------
   const SEW_STEPS = [['천 자르기', 'cut', 'area'], ['바느질하기', 'stitch', 'rule'], ['무늬 넣기', 'pattern', 'sym'], ['리본·레이스 달기', 'ribbon', 'frac']];
