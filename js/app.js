@@ -3438,10 +3438,14 @@
   function wdSay(t) { if (wdAsleep()) t = '(쿨쿨… 자는 동안 옷을 입혀 줘요)'; const b = $('wd-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (!wdAsleep()) emoteText('wd', t); }
   // 자는 동안에는 옷을 갈아입혀도 깨어나 반응하지 않는다(자는 얼굴 그대로)
   const wdAsleep = () => S.stage >= 3 && (sleeping || !!S.asleep);
-  function wdPet(mood = 'idle') { if (wdAsleep()) mood = 'sleep'; else if (mood !== 'idle') emoLock.wd = Date.now(); $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); }
-  let wdFromEdit = false;
+  function wdPet(mood = 'idle') {
+    if (wdAsleep()) mood = 'sleep'; else if (mood !== 'idle') emoLock.wd = Date.now();
+    let a = showAcc(); if (a && tryOn && ITEMS[tryOn].kind === 'acc') a = Object.assign({}, a, { wear: Object.assign({}, a.wear, { [ITEMS[tryOn].slot]: tryOn }) }); // 사기 전 미리 입어 보기(저장하지 않음)
+    $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, a);
+  }
+  let wdFromEdit = false, tryOn = null; // tryOn: 상점에서 골라 둔(아직 사지 않은) 물건
   function openWardrobe(tab) {
-    initWear(); wdTab = tab || 'wear'; paintQ = null; wdPet('happy');
+    initWear(); wdTab = tab || 'wear'; paintQ = null; tryOn = null; wdPet('happy');
     wdSay(S.stage < 3 ? '(알에서 나오면 옷을 입을 수 있어요)' : level() === 'talk' ? pick(['오늘은 뭐 입을까?', '거울 앞에 서니까 두근두근!', '예쁘게 꾸며 줘!']) : L3('care'));
     renderWd(); overlay('ov-wd', true);
   }
@@ -3449,6 +3453,8 @@
     document.querySelectorAll('#wd-tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === wdTab));
     renderPresets();
     const body = $('wd-body'), own = (id) => S.items.includes(id);
+    if (tryOn && (wdTab !== 'shop' || own(tryOn))) { tryOn = null; wdPet(); } // 상점을 벗어나면 미리 입은 옷은 벗는다
+    renderBuyBar();
     if (wdTab === 'wear') {
       const ids = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'acc' && ITEMS[k].slot === wdSlot);
       body.innerHTML = `<div class="slot-row">${SLOTS.map(([k, n]) => `<button class="slot ${wdSlot === k ? 'on' : ''}" data-slot="${k}">${n}${S.wear[k] ? ' ●' : ''}</button>`).join('')}</div>
@@ -3468,7 +3474,7 @@
       body.querySelector('[data-off]').onclick = () => { Snd.tap(); delete S.wear[wdSlot]; save(); wdPet(); renderWd(); };
       body.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => {
         const k = b.dataset.wear;
-        if (!own(k)) { Snd.no(); if (ITEMS[k].sew) { wdTab = 'sew'; renderWd(); } else if (!ITEMS[k].gift) { wdTab = 'shop'; renderWd(); } return; }
+        if (!own(k)) { if (ITEMS[k].sew) { Snd.no(); wdTab = 'sew'; renderWd(); } else if (ITEMS[k].gift) Snd.no(); else { Snd.tap(); wdTab = 'shop'; renderWd(); shopPick(k); } return; }
         if (S.stage < 3) { toast('알에서 나오면 입을 수 있어요'); return; }
         if (S.wear[wdSlot] === k) { delete S.wear[wdSlot]; Snd.tap(); save(); wdPet(); wdSay(level() === 'talk' ? `${Prob.jo(ITEMS[k].name, '을')} 벗었어.` : L3('care')); renderWd(); return; }
         S.wear[wdSlot] = k; if (!wdAsleep()) Snd.pop();
@@ -3506,16 +3512,41 @@
     } else {
       const rank = (k) => k === 'partyballoon' && partyOn() ? -9 : (ITEMS[k].kind === 'acc' ? 0 : ITEMS[k].toy ? 1 : 2) * (wdFromEdit ? -1 : 1);
       const ids = Object.keys(ITEMS).filter(k => !own(k) && ITEMS[k].price && !ITEMS[k].sew && !ITEMS[k].gift).sort((a, b) => rank(a) - rank(b));
-      body.innerHTML = `<p class="sub">가진 별사탕 <b>${S.candy}</b>개</p><div class="wd-grid">${ids.map(k => `<button class="wd-item" data-buy="${k}"><span class="ia">${ITEMS[k].kind === 'acc' ? Art.wearIcon(k, S.kind) : Scene.item(k)}</span><b>${ITEMS[k].name}</b><small>${ITEMS[k].kind === 'acc' ? '옷' : ITEMS[k].toy ? '놀잇감' : '가구'} · 별사탕 ${ITEMS[k].price}</small></button>`).join('') || '<p class="sub">모두 모았어요!</p>'}</div>`;
-      body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-        const k = b.dataset.buy, I = ITEMS[k];
-        if (S.candy < I.price) { Snd.no(); toast(`별사탕이 ${I.price - S.candy}개 더 필요해요. 나들이에서 문제를 풀어 모아요!`); return; }
-        S.candy -= I.price; S.items.push(k); Snd.combo(); hud(); save();
-        toast(`<b>${I.name}</b>${Prob.jo(I.name, '이').slice(I.name.length)} 도착했어요!`);
-        if (k === 'partyballoon') { initRooms(); S.place.main[k] = Scene.clampPos(k, 500, 150); S.log.push({ e: 'decor', id: k }); syncDecor(); save(); overlay('ov-wd', false); renderHome(); return; }
-        if (I.kind === 'acc') { wdSlot = I.slot; wdTab = 'wear'; } else setTimeout(() => toast(I.toy ? `<b>꾸미기</b>에서 방에 놓으면 ${NM()}랑 같이 놀 수 있어요!` : '<b>꾸미기</b>에서 방에 놓을 수 있어요'), 2500); renderWd();
-      });
+      body.innerHTML = `<p class="sub">가진 별사탕 <b>${S.candy}</b>개 · 누르면 먼저 구경해요</p><div class="wd-grid">${ids.map(k => `<button class="wd-item ${tryOn === k ? 'sel' : ''}" data-buy="${k}"><span class="ia">${ITEMS[k].kind === 'acc' ? Art.wearIcon(k, S.kind) : Scene.item(k)}</span><b>${ITEMS[k].name}</b><small>${ITEMS[k].kind === 'acc' ? '옷' : ITEMS[k].toy ? '놀잇감' : '가구'} · 별사탕 ${ITEMS[k].price}</small></button>`).join('') || '<p class="sub">모두 모았어요!</p>'}</div>`;
+      body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { Snd.tap(); shopPick(tryOn === b.dataset.buy ? null : b.dataset.buy); });
     }
+  }
+  // 상점: 누르면 거울에서 입어 보고, 아래 '구입' 단추를 눌러야 산다
+  function shopPick(k) {
+    tryOn = k;
+    $('wd-body').querySelectorAll('[data-buy]').forEach(b => b.classList.toggle('sel', b.dataset.buy === k));
+    renderBuyBar();
+    const sel = $('wd-body').querySelector('[data-buy].sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+    const acc = k && ITEMS[k].kind === 'acc';
+    wdPet(acc ? 'happy' : 'idle');
+    if (!acc) return;
+    if (S.stage < 3) { wdSay('(알에서 나오면 입어 볼 수 있어요)'); return; }
+    const p = $('wd-pet'); p.classList.remove('hop'); if (!wdAsleep()) { void p.offsetWidth; p.classList.add('hop'); }
+    wdSay(level() === 'talk' ? pick(['이거 어때? 어울려?', '입어 보니까 두근두근!', '거울 좀 볼게… 어때?']) : L3('care'));
+  }
+  function renderBuyBar() {
+    const bar = $('wd-buy'), I = wdTab === 'shop' && tryOn ? ITEMS[tryOn] : null;
+    bar.hidden = !I; if (!I) { bar.innerHTML = ''; return; }
+    const lack = I.price - S.candy;
+    bar.innerHTML = `<span class="bi">${I.kind === 'acc' ? Art.wearIcon(tryOn, S.kind) : Scene.item(tryOn)}</span><span class="bt"><b>${I.name}</b><small>별사탕 ${I.price}${lack > 0 ? ` · ${lack}개 모자라요` : ''}</small></span><button class="btn ${lack > 0 ? '' : 'primary'}" id="wd-buy-go">구입</button>`;
+    $('wd-buy-go').onclick = () => buyPicked(tryOn);
+  }
+  function buyPicked(k) {
+    const I = ITEMS[k]; if (!I || S.items.includes(k)) return;
+    if (S.candy < I.price) { Snd.no(); toast(`별사탕이 ${I.price - S.candy}개 더 필요해요. 나들이에서 문제를 풀어 모아요!`); return; }
+    S.candy -= I.price; S.items.push(k); tryOn = null; Snd.combo(); hud(); save();
+    toast(`<b>${I.name}</b>${Prob.jo(I.name, '이').slice(I.name.length)} 도착했어요!`);
+    if (k === 'partyballoon') { initRooms(); S.place.main[k] = Scene.clampPos(k, 500, 150); S.log.push({ e: 'decor', id: k }); syncDecor(); save(); overlay('ov-wd', false); renderHome(); return; }
+    if (I.kind === 'acc') {
+      wdSlot = I.slot; wdTab = 'wear'; renderWd();
+      // 입어 보던 옷은 산 뒤에도 그대로 입고 있게(옷장에서 누른 것과 같은 반응)
+      const w = $('wd-body').querySelector(`[data-wear="${k}"]`); if (S.stage >= 3 && w) w.click(); else wdPet();
+    } else { setTimeout(() => toast(I.toy ? `<b>꾸미기</b>에서 방에 놓으면 ${NM()}랑 같이 놀 수 있어요!` : '<b>꾸미기</b>에서 방에 놓을 수 있어요'), 2500); renderWd(); }
   }
   const CAMERA = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // 사진 찍기: 거울이 번쩍 하고, 지금 모습이 앨범에 모인다
@@ -3576,7 +3607,7 @@
     renderWd();
   }
   document.querySelectorAll('#wd-tabs .tab').forEach(b => b.onclick = () => { Snd.tap(); wdTab = b.dataset.tab; paintQ = null; renderWd(); });
-  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } if (!wdAsleep()) react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
+  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; tryOn = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } if (!wdAsleep()) react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
 
   // ---------- 재봉 공방 (나들이처럼 단계마다 문제) ----------
   const SEW_STEPS = [['천 자르기', 'cut', 'area'], ['바느질하기', 'stitch', 'rule'], ['무늬 넣기', 'pattern', 'sym'], ['리본·레이스 달기', 'ribbon', 'frac']];
