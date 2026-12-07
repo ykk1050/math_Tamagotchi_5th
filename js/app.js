@@ -5050,6 +5050,15 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
   };
   // 그날 한 일이 성격과 맞는지(맞으면 act 문장을 덧붙인다)
   const PERS_DID = { eat: (L) => L.some(e => e.e === 'feed' || e.e === 'cook'), play: (L) => L.some(e => e.e === 'trick' || e.e === 'hide' || (e.e === 'care' && e.id === 'play')), cuddle: (L) => L.some(e => e.e === 'touch' || (e.e === 'care' && e.id === 'pet')), sleep: (L) => L.some(e => e.e === 'sleep' || (e.e === 'care' && e.id === 'nap')), walk: (L) => L.some(e => e.e === 'walk'), book: (L) => L.some(e => e.e === 'read') };
+
+  // 3~4단계(옹알이·한두 마디)의 일기: 어른이 대신 써 주는 짧은 글에 캐릭터의 소리·말버릇을 살짝 얹는다
+  const DV34 = {
+    cloud: { open: (n) => `(몽실몽실 ${n}의 그림일기를 대신 써 줬어요)`, s3: ['몽!', '몽몽~', '뭉실!'], s4: ['폭신!', '좋아~', '둥실!'], eat: ['냠, 몽!', '달콤~'], quiet: '(몽… 조용한 하루였어요)', close: '(몽~ 내일도 또 와 주세요)' },
+    bunny: { open: (n) => `(깡총깡총 ${n}의 그림일기를 대신 써 줬어요)`, s3: ['깡총!', '쫑긋!', '깡총깡총~'], s4: ['신나!', '좋아, 깡총!', '쫑긋!'], eat: ['냠냠!', '당근, 냠!'], quiet: '(쫑긋… 조용한 하루였어요)', close: '(깡총! 내일도 또 와 주세요)' },
+    puppy: { open: (n) => `(꼬리 붕붕 ${n}의 그림일기를 대신 써 줬어요)`, s3: ['멍!', '멍멍!', '왈!'], s4: ['좋아, 멍!', '신난다!', '멍멍!'], eat: ['냠냠, 멍!', '맛있다, 멍!'], quiet: '(멍… 조용한 하루였어요)', close: '(멍멍! 내일도 또 와 주세요)' },
+    kitty: { open: (n) => `(냥냥 ${n}의 그림일기를 대신 써 줬어요)`, s3: ['냥!', '냐앙~', '야옹…'], s4: ['흠, 좋아.', '냥!', '나쁘지 않아.'], eat: ['냥냠.', '골골~'], quiet: '(냐앙… 조용한 하루였어요)', close: '(냥! 내일도 또 와 주세요)' },
+    dragon: { open: (n) => `(꾸아꾸아 ${n}의 그림일기를 대신 써 줬어요)`, s3: ['크앙!', '꾸아!', '크르릉~'], s4: ['크앙, 멋져!', '좋아!', '굉장해!'], eat: ['냠, 크앙!', '든든!'], quiet: '(크르릉… 조용한 하루였어요)', close: '(크앙! 내일도 또 와 주세요)' }
+  };
   function diaryText(log) {
     const talk = level() === 'talk', you = talk ? '너랑 ' : '';
     const cook = log.filter(e => e.e === 'cook'), walk = log.filter(e => e.e === 'walk'), feed = log.filter(e => e.e === 'feed'), finds = walk.flatMap(w => w.finds || []);
@@ -5106,8 +5115,14 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
     if (log.some(e => e.e === 'grow')) out.push(talk ? '그리고… 나 오늘 자랐어!' : '오늘 쑥 자랐어요!');
     if (log.some(e => e.e === 'cry')) out.push(talk ? (log.some(e => e.e === 'makeup') ? '누가 나를 막 두드려서 엉엉 울었어… 그래도 살살 쓰다듬어 줘서 금방 나았어.' : '누가 나를 막 두드려서 엉엉 울었어. 다음엔 살살 해 줘.') : '세게 두드려서 울었어요.');
     if (n) out.push(talk ? `오늘 우리 문제를 ${n}개나 맞혔어.` : `문제를 ${n}개 맞혔어요.`);
-    if (out.length <= (talk ? 0 : 1)) return talk ? '오늘은 조용한 하루였어. 내일은 같이 나들이 가자!' : '(조용한 하루였어요)';
-    out.push(talk ? '내일도 같이 놀자!' : '(내일도 또 와 주세요)');
+    const T34 = !talk && S.stage >= 3 && DV34[S.kind];
+    if (out.length <= (talk ? 0 : 1)) return talk ? '오늘은 조용한 하루였어. 내일은 같이 나들이 가자!' : T34 ? T34.quiet : '(조용한 하루였어요)';
+    if (T34) { // 문장마다 캐릭터 소리를 하나씩 붙인다 (같은 날은 같은 글)
+      const tg = S.stage === 3 ? T34.s3 : T34.s4, sd = DIARY_SEED((S.day || '') + S.kind);
+      out[0] = T34.open(NM());
+      for (let i = 1; i < out.length; i++) out[i] += ' ' + (/먹었어요\.$/.test(out[i]) ? T34.eat[(sd + i) % T34.eat.length] : tg[(sd + i) % tg.length]);
+    }
+    out.push(talk ? '내일도 같이 놀자!' : T34 ? T34.close : '(내일도 또 와 주세요)');
     return out.join(' ');
   }
   function openDiary() {
