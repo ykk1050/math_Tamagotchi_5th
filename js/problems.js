@@ -370,6 +370,213 @@ const Prob = (() => {
       return { q: `${e[0]}을 수로 나타내면?`, ans: ansH, choices: vals }; }
   ];
 
+  // ── 변형 문제 추가 (v1.161) ─────────────────────────────────────────────
+  // 저장된 유형 번호가 어긋나지 않도록 각 단원 배열의 맨 뒤에만 덧붙인다.
+  // 숫자 범위·분모·소수 자릿수 등 5학년 제한은 기존 문제와 같게 유지한다.
+  G.u11.push(
+    () => { const a = R(2, 9), b = R(2, 9), c = R(2, 9), d = R(2, 9); const ans = a * b + c * d;
+      return { q: `${a} ${op('×')} ${b} + ${c} ${op('×')} ${d} = ?`, ...numChoices(ans, [(a + c) * (b + d), a * (b + c) * d, ans + a]) }; },
+    () => { const b = R(2, 15), a = R(b + 3, 45), c = R(2, 9); const ans = (a - b) * c;
+      return { q: `(${a} − ${b}) ${op('×')} ${c} = ?`, ...numChoices(ans, [a - b * c > 0 ? a - b * c : ans + c, ans + c, ans - c]) }; },
+    () => { const c = R(2, 9), k = R(2, 9), s = c * k, a = R(1, s - 1), b = s - a; const ans = k;
+      return { q: `(${a} + ${b}) ${op('÷')} ${c} = ?`, ...numChoices(ans, [a + Math.floor(b / c), ans + 1, ans - 1 > 0 ? ans - 1 : ans + 2]) }; },
+    () => { const a = R(3, 9), b = R(3, 9), c = R(2, Math.min(20, a * b - 1)); const ans = a * b - c;
+      const [t, u] = pick([['한 상자에 사탕이 ' + a + '개씩 들어 있어요. ' + b + '상자에 들어 있는 사탕 중 ' + c + '개를 먹었어요. 남은 사탕은 몇 개일까요?', '개']]);
+      return { q: t, ...numChoices(ans, [a * b + c, (a - c > 0 ? a - c : ans + 2) * b, ans + c], u), txt: true }; },
+    () => { const a = R(5, 30), b = R(2, 9), c = R(2, 9), d = R(1, 20); const minus = Math.random() < .5;
+      const ex = minus ? `${a} − ${b} ${op('×')} ${c} + ${d}` : `${a} + ${b} ${op('×')} ${c} − ${d}`;
+      const ans = `${b} × ${c}`;
+      return { q: `${ex}에서 가장 먼저 계산해야 하는 부분은?`, ans, choices: [...new Set([ans, `${a} ${minus ? '−' : '+'} ${b}`, `${c} ${minus ? '+' : '−'} ${d}`, `${a} + ${d}`, `${b} + ${c}`])].slice(0, 4), txt: true }; }
+  );
+
+  G.u13.push(
+    () => { const k = R(2, 9), n = R(5, 12) * k; const f = (x) => x * k;
+      const tbl = `<table class="tbl"><tr><th>□</th><td>${f(1)}</td><td>${f(2)}</td><td>${f(3)}</td><td>${f(4)}</td></tr><tr><th>△</th><td>1</td><td>2</td><td>3</td><td>4</td></tr></table>`;
+      return { fig: tbl, q: `□가 ${n}일 때 △는 얼마일까요?`, ...numChoices(n / k, [n - k + 1 > 0 ? n - k + 1 : n / k + 2, n * k > 400 ? n / k + 3 : n * k, n / k + 1]) }; },
+    () => { const mul = Math.random() < .5, k = mul ? R(2, 9) : R(2, 15), n = R(7, 15), m = mul ? n * k : n + k;
+      const f = (x) => mul ? x * k : x + k;
+      const tbl = `<table class="tbl"><tr><th>□</th><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>△</th><td>${f(1)}</td><td>${f(2)}</td><td>${f(3)}</td><td>${f(4)}</td></tr></table>`;
+      return { fig: tbl, q: `△가 ${m}일 때 □는 얼마일까요?`, ...numChoices(n, mul ? [m - k, m + k, n + 1] : [m + k, m * k > 300 ? n + 2 : m * k, n + 1]) }; },
+    () => { const n = R(5, 12);
+      return { q: `성냥개비로 정사각형을 한 줄로 이어 붙이려고 해요. 정사각형이 1개이면 성냥개비 4개, 2개이면 7개, 3개이면 10개가 필요해요. 정사각형을 ${n}개 만들려면 성냥개비는 몇 개 필요할까요?`, ...numChoices(3 * n + 1, [4 * n, 3 * n, 3 * n + 2], '개'), txt: true }; },
+    () => { const n = R(5, 12);
+      return { q: `성냥개비로 삼각형을 한 줄로 이어 붙이려고 해요. 삼각형이 1개이면 성냥개비 3개, 2개이면 5개, 3개이면 7개가 필요해요. 삼각형을 ${n}개 만들려면 성냥개비는 몇 개 필요할까요?`, ...numChoices(2 * n + 1, [3 * n, 2 * n, 2 * n + 2], '개'), txt: true }; },
+    () => { const k = R(2, 6), n = R(9, 40), less = Math.random() < .5; const ans = less ? n - k : n + k;
+      const [a, b, u] = pick([['형', '나', '살'], ['오빠', '나', '살'], ['삼촌', '조카', '살'], ['빨간 끈', '파란 끈', 'cm']]);
+      if (less && n - k <= 0) return G.u13[G.u13.length - 1]();
+      return { q: `${jo(a, '은')} ${b}보다 ${k}${u} ${less ? '적' : '많'}아요. ${b === '나' ? '내가' : jo(b, '이')} ${n}${u}일 때 ${jo(a, '은')} 몇 ${u}일까요?`, ...numChoices(ans, [less ? n + k : n - k, n * k > 200 ? ans + 2 : n * k, ans + 1], u), txt: true }; }
+  );
+
+  G.u14.push(
+    () => { const b = properRand(2, 9), k = R(2, 6), n = b.n * k, d = b.d * k;
+      return { q: `${jo(fraw(n, d), '을')} 약분할 때 분모와 분자를 나눌 수 있는 가장 큰 수는?`.replace('를을', '를'), ...numChoices(k, [k + 1, k * 2 > 12 ? k + 2 : k * 2, k - 1 > 0 ? k - 1 : k + 3]) }; },
+    () => { const set = []; while (set.length < 3) { const f = properRand(2, 9); if (!set.some(x => feq(x, f))) set.push(f); }
+      const sm = set.reduce((m, f) => (f.n * m.d < m.n * f.d ? f : m));
+      return { q: '다음 중 가장 작은 분수는?', ans: fh(sm), choices: set.map(f => fh(f)).concat(['모두 같아요']) }; },
+    () => { let d1, d2; do { d1 = R(2, 9); d2 = R(2, 9); } while (d1 === d2);
+      const n1 = R(1, d1 - 1), n2 = R(1, d2 - 1), L = lcm(d1, d2), ans = n1 * L / d1;
+      return { q: `${jo(fraw(n1, d1), '과')} ${jo(fraw(n2, d2), '를')} 통분하려고 해요. ${jo(fraw(n1, d1), '을')} 분모가 ${L}인 분수로 바꾸면 분자는 얼마일까요?`, ...numChoices(ans, [n1 + L - d1, n1 * d1, ans + L / d1 > 0 ? ans + L / d1 : ans + 2]), txt: true }; },
+    () => { const d = pick([2, 4, 5, 10]); let n = R(1, d - 1); while (gcd(n, d) !== 1) n = R(1, d - 1);
+      const val = d === 4 ? D(n * 25, 2) : D(n * (10 / d), 1); const ans = F(n, d);
+      return { q: `${dstr(val)}을 기약분수로 나타내면?`.replace(/(.*)을 /, (m, x) => `${jo(x, '를')} `), ...fracChoices(ans, [{ n: val.v, d: Math.pow(10, val.s) + 1 }, { n: d, d: n }, { n: n + 1, d }, { n: n, d: d + 1 }], false) }; },
+    () => { const d = pick([2, 4, 5]); let n = R(1, d - 1); while (gcd(n, d) !== 1) n = R(1, d - 1);
+      const fv = n / d; let x; do { x = D(R(1, 9), 1); } while (Math.abs(dval(x) - fv) < 1e-9);
+      const bigF = fv > dval(x);
+      return { q: `${jo(fh({ n, d }), '와')} ${dstr(x)} 중 더 큰 수는?`.replace('와 ', '와 '), ans: bigF ? fh({ n, d }) : dstr(x), choices: [fh({ n, d }), dstr(x), '크기가 같아요'] }; }
+  );
+
+  G.u15.push(
+    () => { let a, s; do { a = properRand(2, 9); s = properRand(2, 9); } while (a.d === s.d);
+      const L = lcm(a.d, s.d), sum = fadd(a, s);
+      return { q: `${fh(a)} ${op('+')} □ = ${fh(sum)}일 때 □에 알맞은 분수는?`, ...fracChoices(s, [{ n: sum.n - a.n || 1, d: sum.d || 1 }, fadd(s, { n: 1, d: L }), fsub(sum, { n: 1, d: L })]), txt: true }; },
+    () => { let a, b; do { a = properRand(2, 9); b = properRand(2, 9); } while (a.d === b.d || a.n * b.d <= b.n * a.d);
+      const ans = fsub(a, b); const [x, y, u] = pick([['주스', '마셨', 'L'], ['끈', '잘라 썼', 'm'], ['물', '사용했', 'L'], ['리본', '썼', 'm']]);
+      return { q: `${x} ${fh(a)} ${u} 중에서 ${fh(b)} ${u}를 ${y}어요. 남은 ${jo(x, '은')} 몇 ${u}일까요?`, ...fracChoices(ans, [{ n: a.n - b.n > 0 ? a.n - b.n : 1, d: Math.abs(a.d - b.d) || 1 }, fadd(ans, { n: 1, d: lcm(a.d, b.d) }), fadd(a, b)]), txt: true }; },
+    () => { const a = properRand(2, 9), n = R(1, 3); const ans = fsub(F(n, 1), a);
+      return { q: `${n} ${op('−')} ${fh(a)} = ?`, ...fracChoices(ans, [{ n: n - a.n > 0 ? n - a.n : 1, d: a.d }, fadd(ans, { n: 1, d: 1 }), fadd(ans, { n: 1, d: a.d })]) }; },
+    () => { let a, b; do { a = properRand(2, 8); b = properRand(2, 8); } while (a.d === b.d);
+      const w = R(1, 4); const A = mixedF(w, a.n, a.d); const ans = fadd(A, b);
+      return { q: `${mh(w, a.n, a.d)} ${op('+')} ${fh(b)} = ?`, ...fracChoices(ans, [fadd(ans, { n: 1, d: 1 }), fsub(ans, { n: 1, d: 1 }), fadd(ans, { n: 1, d: lcm(a.d, b.d) })]) }; },
+    () => { const set = pick([[2, 3, 6], [2, 4, 8], [3, 6, 9], [2, 3, 6], [4, 2, 8]]);
+      const fs3 = set.map(d => ({ n: R(1, d - 1), d }));
+      const ans = fadd(fadd(fs3[0], fs3[1]), fs3[2]);
+      return { q: `${fh(fs3[0])} ${op('+')} ${fh(fs3[1])} ${op('+')} ${fh(fs3[2])} = ?`, ...fracChoices(ans, [fadd(ans, { n: 1, d: 8 }), fsub(ans, { n: 1, d: 6 }), fadd(ans, { n: 1, d: 1 })]) }; }
+  );
+
+  G.u16.push(
+    () => { const s = R(3, 15);
+      return { fig: shapeSVG('rect', s, s), q: `한 변이 ${s} cm인 정사각형의 넓이는 몇 cm²일까요?`, ...numChoices(s * s, [4 * s, 2 * s, s * s + s], ' cm²') }; },
+    () => { const s = R(3, 15), P = 4 * s;
+      return { q: `둘레가 ${P} cm인 정사각형의 한 변은 몇 cm일까요?`, ...numChoices(s, [P / 2, s * 2, s + 2], ' cm'), txt: true }; },
+    () => { const a = R(5, 15), b = R(3, 12), P = 2 * (a + b);
+      return { q: `둘레가 ${P} cm이고 가로가 ${a} cm인 직사각형의 세로는 몇 cm일까요?`, ...numChoices(b, [P - a, P / 2, b + 2], ' cm'), txt: true }; },
+    () => { const a = R(3, 12), b = R(3, 12); const A = a * b;
+      return { q: `넓이가 ${A} cm²이고 가로가 ${a} cm인 직사각형의 세로는 몇 cm일까요?`, ...numChoices(b, [A - a, a + b, b + 2], ' cm'), txt: true }; },
+    () => { const a = R(4, 16), h = R(3, 12); const A = a * h / 2; if ((a * h) % 2) return G.u16[G.u16.length - 1]();
+      return { q: `넓이가 ${A} cm²이고 밑변이 ${a} cm인 삼각형의 높이는 몇 cm일까요?`, ...numChoices(h, [A / a, A - a, h * 2 > 30 ? h + 3 : h * 2], ' cm'), txt: true }; },
+    () => { const a = R(6, 15), h = R(3, 10), A = a * h;
+      return { q: `넓이가 ${A} cm²이고 높이가 ${h} cm인 평행사변형의 밑변은 몇 cm일까요?`, ...numChoices(a, [A - h, a + 2, a * 2 > 30 ? a + 3 : a * 2], ' cm'), txt: true }; },
+    () => { const a = R(8, 15), b = R(7, 14), c = R(2, 5), d = R(2, 5); const ans = a * b - c * d;
+      return { q: `가로 ${a} cm, 세로 ${b} cm인 직사각형 모양의 색종이에서 가로 ${c} cm, 세로 ${d} cm인 직사각형 모양을 오려 냈어요. 남은 색종이의 넓이는 몇 cm²일까요?`, ...numChoices(ans, [a * b + c * d, a * b - c - d, ans + c], ' cm²'), txt: true }; },
+    () => { const m = R(2, 9), toKm = Math.random() < .5;
+      return toKm ? { q: `${m} km²는 몇 m²일까요?`, ...numChoices(m * 1000000, [m * 1000, m * 100000, m * 10000000], ' m²') }
+        : { q: `${(m * 10000).toLocaleString()} cm²는 몇 m²일까요?`, ...numChoices(m, [m * 10, m + 1, m * 100], ' m²') }; }
+  );
+
+  G.u21.push(
+    () => { const lo = R(10, 60), hi = lo + R(3, 9);
+      const kind = pick([['이상', '미만', 0, 0], ['이상', '이하', 0, 1], ['초과', '이하', 1, 1], ['초과', '미만', 1, 0]]);
+      const ans = (hi - lo + 1) - kind[2] - (1 - kind[3]);
+      return { q: `${lo} ${kind[0]} ${hi} ${kind[1]}인 자연수는 모두 몇 개일까요?`, ...numChoices(ans, [ans + 1, ans - 1 > 0 ? ans - 1 : ans + 2, hi - lo], '개'), txt: true }; },
+    () => { const P = R(10, 90) * 100, k = pick([1, -1]) * R(0, 49), good = P + k;
+      const wrong = shuffle([P + R(51, 99), P - R(51, 99), P + R(100, 149), P - R(100, 149)]); const ch = [good]; wrong.forEach(w => { if (!ch.includes(w) && ch.length < 4 && w > 0) ch.push(w); });
+      return { q: `반올림하여 백의 자리까지 나타내면 ${jo(P.toLocaleString(), '이')} 되는 수는?`, ans: good.toLocaleString(), choices: ch.map(x => x.toLocaleString()) }; },
+    () => { let a, b; do { a = R(101, 989); b = R(101, 989); } while (a % 10 === 5 || b % 10 === 5 || a % 10 === 0 || b % 10 === 0);
+      const rd = (x) => Math.round(x / 10) * 10; const ans = rd(a) + rd(b);
+      return { q: `${jo(String(a), '과')} ${jo(String(b), '를')} 각각 반올림하여 십의 자리까지 나타낸 뒤 더하면?`, ...numChoices(ans, [a + b, Math.floor(a / 10) * 10 + Math.floor(b / 10) * 10, Math.ceil(a / 10) * 10 + Math.ceil(b / 10) * 10], ''), txt: true }; },
+    () => { const k = pick([6, 8, 12, 5]); let n; do { n = R(30, 99); } while (n % k === 0 || Math.floor(n / k) === 0); const ans = Math.floor(n / k);
+      const [it, bag] = pick([['사과', '봉지'], ['귤', '상자'], ['구슬', '주머니']]);
+      return { q: `${it} ${n}개를 한 ${bag}에 ${k}개씩 담으면 ${it}이 꽉 찬 ${bag}는 최대 몇 개일까요?`.replace(`${it}이 꽉`, `${jo(it, '이')} 꽉`), ...numChoices(ans, [ans + 1, ans - 1 > 0 ? ans - 1 : ans + 2, n - k], '개'), txt: true }; },
+    () => { const lo = R(20, 60), hi = lo + R(4, 9), kind = pick([['초과', '이하'], ['이상', '미만']]);
+      const mx = kind[1] === '이하' ? hi : hi - 1, mn = kind[0] === '초과' ? lo + 1 : lo; const big = Math.random() < .5; const ans = big ? mx : mn;
+      return { q: `${lo} ${kind[0]} ${hi} ${kind[1]}인 자연수 중에서 가장 ${big ? '큰' : '작은'} 수는?`, ...numChoices(ans, [big ? hi + 1 : lo - 1, big ? hi - 2 : lo + 2, big ? lo : hi]), txt: true }; }
+  );
+
+  G.u22.push(
+    () => { const a = properRand(3, 9), k = R(2, 9), n = a.d * k; const ans = a.n * k;
+      return { q: `${n}개의 ${fh(a)}은 몇 개일까요?`.replace('개의 ', '개의 '), ...numChoices(ans, [n * a.n, k, ans + a.n].filter(x => x !== ans), '개'), txt: true }; },
+    () => { const a = properRand(3, 9), n = R(2, 9); const ans = fmul(a, { n, d: 1 }); const [x, u, t, dn] = pick([['물', 'L', '하루에 마시는', '일'], ['우유', 'L', '하루에 먹는', '일'], ['끈', 'm', '한 개를 묶는 데 쓰는', '개']]);
+      return { q: `${t} ${jo(x, '이')} ${fh(a)} ${u}예요. ${n}${dn}${dn === '일' ? ' 동안' : '를 묶을 때'} 필요한 ${jo(x, '은')} 모두 몇 ${u}일까요?`, ...fracChoices(ans, [{ n: a.n, d: a.d * n }, { n: a.n + n, d: a.d }, { n: a.n * n, d: a.d * n + 1 }]), txt: true }; },
+    () => { const a = properRand(2, 6), b = properRand(2, 6), w1 = R(1, 2), w2 = R(1, 2); const A = mixedF(w1, a.n, a.d), B = mixedF(w2, b.n, b.d); const ans = fmul(A, B);
+      return { q: `${mh(w1, a.n, a.d)} ${op('×')} ${mh(w2, b.n, b.d)} = ?`, ...fracChoices(ans, [mixedF(w1 * w2, a.n * b.n, a.d * b.d), fmul(a, b), fadd(ans, { n: 1, d: a.d * b.d })]) }; },
+    () => { const a = properRand(2, 6), b = properRand(2, 6), c = properRand(2, 6); const ans = fmul(fmul(a, b), c);
+      return { q: `${fh(a)} ${op('×')} ${fh(b)} ${op('×')} ${fh(c)} = ?`, ...fracChoices(ans, [fmul(a, b), { n: a.n * b.n * c.n, d: a.d + b.d + c.d }, fmul(ans, { n: 2, d: 1 })]) }; },
+    () => { const a = properRand(2, 9), small = Math.random() < .5; const m = small ? properRand(2, 9) : mixedF(R(1, 3), R(1, 3), 4);
+      if (!small && m.n <= m.d) return G.u22[G.u22.length - 1]();
+      return { q: `${fh(a)}에 ${small ? fh(m) : fh(m)}을 곱하면 그 곱은 ${fh(a)}보다 어떻게 될까요?`.replace(/(을) 곱하면/, (x) => `${hasBatchim(fh(m)) ? '을' : '를'} 곱하면`), ans: small ? '작아져요' : '커져요', choices: ['작아져요', '커져요', '같아요'], txt: true }; },
+    () => { const a = properRand(2, 9), b = properRand(2, 9); const ans = fmul(a, b);
+      return { q: `가로 ${fh(a)} m, 세로 ${fh(b)} m인 직사각형의 넓이는 몇 m²일까요?`, ...fracChoices(ans, [{ n: a.n + b.n, d: a.d + b.d }, fadd(a, b), { n: a.n * b.n, d: a.d + b.d }]), txt: true }; }
+  );
+
+  const oddPoly = [['정삼각형', 3], ['정오각형', 5], ['정칠각형', 7], ['정구각형', 9]];
+  const evenPoly = [['정사각형', 4], ['정육각형', 6], ['정팔각형', 8]];
+  G.u23.push(
+    () => { const n = pick([3, 4, 5, 6, 7, 8, 9, 10]); const nm = { 3: '정삼각형', 4: '정사각형', 5: '정오각형', 6: '정육각형', 7: '정칠각형', 8: '정팔각형', 9: '정구각형', 10: '정십각형' }[n];
+      return { q: `${nm}의 대칭축은 모두 몇 개일까요?`, ...numChoices(n, [n - 1, n + 1, n * 2 > 20 ? n + 2 : n * 2], '개'), txt: true }; },
+    () => { const yes = Math.random() < .5;
+      if (yes) { const e = pick(evenPoly), od = shuffle(oddPoly).slice(0, 3).map(x => x[0]); return { q: '다음 중 점대칭도형인 것은?', ans: e[0], choices: [e[0], ...od], txt: true }; }
+      const o = pick(oddPoly), ev = shuffle(evenPoly).map(x => x[0]); return { q: '다음 중 점대칭도형이 아닌 것은?', ans: o[0], choices: [o[0], ...ev], txt: true }; },
+    () => { const x = R(3, 14) * 5, y = R(3, 14) * 5; if (x + y >= 150) return G.u23[G.u23.length - 1]();
+      return { q: `서로 합동인 두 삼각형이 있어요. 한 삼각형의 두 각이 ${x}°, ${y}°일 때 다른 삼각형의 나머지 한 각은 몇 도일까요?`, ...numChoices(180 - x - y, [x + y, 360 - x - y > 300 ? 90 : 360 - x - y, 180 - x], '°'), txt: true }; },
+    () => { const a = R(3, 12), b = R(3, 12), A = a * b;
+      return { q: `서로 합동인 두 직사각형 중 하나는 가로 ${a} cm, 세로 ${b} cm예요. 다른 직사각형의 넓이는 몇 cm²일까요?`, ...numChoices(A, [2 * (a + b), a + b, A + a], ' cm²'), txt: true }; },
+    () => { const d = R(3, 12);
+      return { q: `점대칭도형에서 대칭의 중심에서 한 점까지의 거리가 ${d} cm예요. 그 점의 대응점에서 대칭의 중심까지의 거리는 몇 cm일까요?`, ...numChoices(d, [d * 2, d + 2, d - 1], ' cm'), txt: true }; },
+    () => { const a = R(4, 12), b = R(4, 12), c = R(4, 12), s = a + b + c;
+      return { q: `서로 합동인 두 삼각형이 있어요. 한 삼각형의 세 변이 ${a} cm, ${b} cm, ${c} cm이면, 다른 삼각형에서 가장 긴 변은 몇 cm일까요?`, ...numChoices(Math.max(a, b, c), [s, Math.min(a, b, c), Math.max(a, b, c) + 2], ' cm'), txt: true }; }
+  );
+
+  G.u24.push(
+    () => { let a, b; do { a = Dn(11, 49, 1); b = Dn(11, 39, 1); } while ((a.v * b.v) % 10 === 0);
+      const ans = dmul(a, b);
+      return { q: `${dstr(a)} ${op('×')} ${dstr(b)} = ?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(ans.v + 10, ans.s)]) }; },
+    () => { let a, b; do { a = R(12, 48); b = R(12, 48); } while ((a * b) % 10 === 0);
+      const ans = D(a * b, 2);
+      return { q: `${a} ${op('×')} ${b} = ${a * b}일 때, ${dstr(D(a, 1))} ${op('×')} ${dstr(D(b, 1))}의 값은?`, ...decChoices(ans, [D(a * b, 1), D(a * b, 3), D(a * b, 0)]), txt: true }; },
+    () => { const sp = R(3, 9) * 10, t = Dn(11, 39, 1); const ans = dmul(D(sp, 0), t);
+      return { q: `한 시간에 ${sp} km를 가는 자동차가 ${dstr(t)}시간 동안 달리면 모두 몇 km를 갈까요?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(ans.v + 5, ans.s)], ' km'), txt: true }; },
+    () => { const s = Dn(11, 99, 1); const ans = dmul(s, s);
+      return { q: `한 변이 ${dstr(s)} m인 정사각형의 넓이는 몇 m²일까요?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(s.v * 2, s.s)], ' m²'), txt: true }; },
+    () => { const x = Dn(11, 99, 1), small = Math.random() < .5; const m = small ? Dn(1, 9, 1) : Dn(11, 39, 1);
+      return { q: `${dstr(x)} ${op('×')} ${dstr(m)}의 값은 ${dstr(x)}보다 어떻게 될까요?`.replace('의 값은', '의 값은'), ans: dval(m) < 1 ? '작아져요' : '커져요', choices: ['작아져요', '커져요', '같아요'], txt: true }; },
+    () => { let a, b; do { a = Dn(21, 99, 1); b = Dn(11, 59, 1); } while ((a.v * b.v) % 10 === 0);
+      const ans = dmul(a, b);
+      return { q: `가로 ${dstr(a)} m, 세로 ${dstr(b)} m인 직사각형 모양의 꽃밭의 넓이는 몇 m²일까요?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(a.v + b.v, 1)], ' m²'), txt: true }; }
+  );
+
+  G.u25.push(
+    () => { const a = R(3, 10); let c; do { c = R(3, 10); } while (c === a); const x = Math.random() < .5 ? a : c; const ans = x === a ? 8 : 4;
+      return { q: `밑면이 한 변 ${a} cm인 정사각형이고 높이가 ${c} cm인 직육면체에서 길이가 ${x} cm인 모서리는 모두 몇 개일까요?`, ...numChoices(ans, [4, 8, 12, 6].filter(v => v !== ans), '개'), txt: true }; },
+    () => { const a = R(3, 10), b = R(3, 10), c = R(3, 10), S = 4 * (a + b + c);
+      return { q: `모든 모서리 길이의 합이 ${S} cm인 직육면체의 가로가 ${a} cm, 세로가 ${b} cm예요. 높이는 몇 cm일까요?`, ...numChoices(c, [S / 4, S / 4 - a, c + 2], ' cm'), txt: true }; },
+    () => { const a = R(10, 25), b = R(5, 15), c = R(5, 15), m = R(8, 15);
+      return { q: `가로 ${a} cm, 세로 ${b} cm, 높이 ${c} cm인 상자를 가로와 높이를 지나도록 한 바퀴 둘러 끈으로 묶었어요. 매듭에 ${m} cm를 썼다면 필요한 끈은 모두 몇 cm일까요?`, ...numChoices(2 * (a + c) + m, [2 * (a + b) + m, a + b + c + m, 4 * (a + b + c)], ' cm'), txt: true }; },
+    () => { const a = R(3, 12), b = R(3, 12), c = R(3, 12), s = a + b + c;
+      return { q: `가로 ${a} cm, 세로 ${b} cm, 높이 ${c} cm인 직육면체의 겨냥도에서 보이지 않는 모서리의 길이의 합은 몇 cm일까요?`, ...numChoices(s, [2 * s, 4 * s, s - a], ' cm'), txt: true }; },
+    () => { const a = R(3, 12), S = 12 * a;
+      return { q: `모든 모서리 길이의 합이 ${S} cm인 정육면체의 한 면의 둘레는 몇 cm일까요?`, ...numChoices(4 * a, [a, 12 * a / 2, 3 * a], ' cm'), txt: true }; },
+    () => pick([
+      { q: '직육면체에서 한 꼭짓점에서 만나는 모서리는 몇 개일까요?', ...numChoices(3, [2, 4, 6], '개'), txt: true },
+      { q: '직육면체에서 한 꼭짓점에서 만나는 면은 몇 개일까요?', ...numChoices(3, [2, 4, 6], '개'), txt: true },
+      { q: '직육면체에서 한 모서리와 평행한 모서리는 모두 몇 개일까요?', ...numChoices(3, [1, 2, 4], '개'), txt: true },
+      { q: '직육면체에서 길이가 같은 모서리는 몇 개씩 모여 있을까요?', ...numChoices(4, [2, 3, 6], '개'), txt: true },
+      { q: '직사각형 6개로 둘러싸인 입체도형의 이름은?', ans: '직육면체', choices: ['직육면체', '삼각기둥', '사각뿔', '원기둥'], txt: true }
+    ])
+  );
+
+  const colors = ['빨간', '파란', '노란', '초록'];
+  G.u26.push(
+    () => { const n = pick([4, 5, 6]), m = R(30, 150); let v; do { v = Array.from({ length: n - 1 }, () => m + R(-9, 9)); v.push(n * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[n - 1] - m) > 9 || v[n - 1] <= 0 || new Set(v).size < 2);
+      v = shuffle(v); const sum = v.reduce((s, x) => s + x, 0);
+      return { q: `${v.join(', ')}의 평균은 얼마일까요?`, ...numChoices(m, [m + 1, m - 1, sum]) }; },
+    () => { const n = R(3, 8), m = R(8, 60), S = n * m;
+      return Math.random() < .5
+        ? { q: `${n}명의 몸무게의 합이 ${S} kg이에요. 평균 몸무게는 몇 kg일까요?`, ...numChoices(m, [S - n, m + 1, S / n + n > 200 ? m + 2 : S / n + n], ' kg'), txt: true }
+        : { q: `${n}명의 평균 몸무게가 ${m} kg이에요. 몸무게의 합은 몇 kg일까요?`, ...numChoices(S, [S + n, m + n, S - m], ' kg'), txt: true }; },
+    () => { const n1 = R(3, 6), n2 = R(3, 6); let m1, m2; do { m1 = R(20, 60); m2 = R(20, 60); } while (m1 === m2);
+      const ans = m1 > m2 ? 'A모둠' : 'B모둠';
+      return { q: `A모둠은 ${n1}명의 평균 점수가 ${m1}점이고, B모둠은 ${n2}명의 평균 점수가 ${m2}점이에요. 평균 점수가 더 높은 모둠은?`, ans, choices: ['A모둠', 'B모둠', '같아요'], txt: true }; },
+    () => { const m = R(70, 90), d = pick([1, 2, 3, 4]) * pick([1, -1]), m2 = m + d, x = 5 * m2 - 4 * m;
+      return { q: `수학 점수가 4번 평균 ${m}점이었어요. 다섯 번째 시험에서 ${x}점을 받으면 5번의 평균은 몇 점일까요?`, ...numChoices(m2, [m, (m + x) / 2 % 1 ? m2 + 2 : (m + x) / 2, m2 + 1].filter(v => v !== m2), '점'), txt: true }; },
+    () => { let c; do { c = Array.from({ length: 3 }, () => R(1, 9)); } while (new Set(c).size < 3);
+      const idx = c.indexOf(Math.max(...c)); const cs = colors.slice(0, 3);
+      return { q: `주머니에 ${cs.map((k, i) => `${k} 공 ${c[i]}개`).join(', ')}가 들어 있어요. 하나를 꺼낼 때 가장 많이 나올 것 같은 공은?`, ans: cs[idx] + ' 공', choices: [...cs.map(k => k + ' 공'), '모두 같아요'], txt: true }; },
+    () => { const kind = pick(['이하', '이상']), k = R(1, 6);
+      const cnt = kind === '이하' ? k : 7 - k; const lv = cnt === 0 ? 0 : cnt <= 2 ? 1 : cnt === 3 ? 2 : cnt <= 5 ? 3 : 4;
+      const others = shuffle([0, 1, 2, 3, 4].filter(x => x !== lv)).slice(0, 3);
+      return { q: `주사위를 굴렸을 때 눈의 수가 ${k} ${kind}일 가능성은?`, ans: prob[lv], choices: [lv, ...others].map(i => prob[i]), txt: true }; }
+  );
+
   const UNITS = {
     u11: { sem: 1, name: '자연수의 혼합 계산' }, u13: { sem: 1, name: '규칙과 대응' }, u14: { sem: 1, name: '약분과 통분' },
     u15: { sem: 1, name: '분수의 덧셈과 뺄셈' }, u16: { sem: 1, name: '다각형의 둘레와 넓이' },
