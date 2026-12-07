@@ -370,7 +370,7 @@ const Prob = (() => {
       return { q: `${e[0]}을 수로 나타내면?`, ans: ansH, choices: vals }; }
   ];
 
-  // ── 변형 문제 추가 (v1.161) ─────────────────────────────────────────────
+  // ── 변형 문제 추가 (v1.162) ─────────────────────────────────────────────
   // 저장된 유형 번호가 어긋나지 않도록 각 단원 배열의 맨 뒤에만 덧붙인다.
   // 숫자 범위·분모·소수 자릿수 등 5학년 제한은 기존 문제와 같게 유지한다.
   G.u11.push(
@@ -638,6 +638,53 @@ const Prob = (() => {
       ])
     ]
   };
+  // ── 이웃·공방 문제 변형 추가 (v1.162) ── 매번 무작위로 뽑으므로 뒤에 덧붙여도 안전
+  STORY_GEN.squirrel.push(
+    () => { const m = R(8, 30), n = pick([5, 6]); let v; do { v = Array.from({ length: n - 1 }, () => m + R(-5, 5)); v.push(n * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[n - 1] - m) > 5 || v[n - 1] <= 0 || new Set(v).size < 2);
+      return { q: `${n}일 동안 주운 도토리가 ${v.join('개, ')}개야. 하루에 평균 몇 개를 주운 걸까?`, ...numChoices(m, [m + 1, m - 1, m * n], '개'), unit: 'u26' }; },
+    () => { const c = R(2, 6), k = R(3, 9), s = c * k, a = R(2, s - 2), b = s - a;
+      return { q: `내가 도토리 ${a}개, 동생이 ${b}개를 주웠어. ${c}마리가 똑같이 나눠 가지면 한 마리에 몇 개씩일까?`, ...numChoices(k, [a + b, k + 1, k - 1 > 0 ? k - 1 : k + 2], '개'), unit: 'u11' }; },
+    () => { const k = pick([4, 5, 6, 8]); let n; do { n = R(30, 90); } while (n % k === 0);
+      return { q: `도토리 ${n}개를 한 주머니에 ${k}개씩 담고 있어. 꽉 찬 주머니는 몇 개나 될까?`, ...numChoices(Math.floor(n / k), [Math.ceil(n / k), Math.floor(n / k) - 1, n - k], '개'), unit: 'u21' }; },
+    () => { const a = properRand(2, 9), b = properRand(2, 9); const ans = fmul(a, b);
+      return { q: `도토리 빵 ${fh(a)}개 중에서 ${fh(b)}만큼을 먹었어. 내가 먹은 빵은 몇 개일까?`, ...fracChoices(ans, [fadd(a, b), { n: a.n + b.n, d: a.d + b.d }, { n: a.n * b.d, d: a.d * b.n }]), unit: 'u22' }; }
+  );
+  STORY_GEN.penguin.push(
+    () => { let a, b; do { a = properRand(2, 9); b = properRand(2, 9); } while (a.d === b.d || a.n * b.d <= b.n * a.d); const ans = fsub(a, b);
+      return { q: `물고기 ${fh(a)} 바구니 중에서 ${fh(b)} 바구니를 친구에게 줬어. 남은 물고기는 몇 바구니일까?`, ...fracChoices(ans, [{ n: Math.abs(a.n - b.n) || 1, d: Math.abs(a.d - b.d) || 1 }, fadd(ans, { n: 1, d: lcm(a.d, b.d) }), fadd(a, b)]), unit: 'u15' }; },
+    () => { const s = R(4, 15), sq = Math.random() < .5;
+      return sq ? { q: `우리 집 얼음판은 한 변이 ${s} m인 정사각형이야. 얼음판의 넓이는 몇 m²일까?`, ...numChoices(s * s, [4 * s, 2 * s, s * s + s], ' m²'), unit: 'u16' }
+        : { q: `한 변이 ${s} m인 정사각형 얼음판 둘레에 줄을 치려고 해. 줄은 몇 m 필요할까?`, ...numChoices(4 * s, [s * s, 2 * s, 3 * s], ' m'), unit: 'u16' }; },
+    () => { let c; do { c = Array.from({ length: 3 }, () => R(1, 9)); } while (new Set(c).size < 3); const f = ['고등어', '멸치', '연어'];
+      return { q: `통에 ${f.map((k, i) => `${k} ${c[i]}마리`).join(', ')}가 들어 있어. 눈을 감고 한 마리를 꺼낼 때 가장 많이 나올 것 같은 건?`, ans: f[c.indexOf(Math.max(...c))], choices: [...f, '모두 같아'], txt: true, unit: 'u26' }; },
+    () => { const a = R(3, 9), b = R(2, 9);
+      return { q: `펭귄 ${a}마리가 한 줄로 서 있어. 한 마리마다 물고기를 ${b}마리씩 먹는다면 모두 몇 마리를 먹을까?`, ...numChoices(a * b, [a + b, a * (b - 1), a * b + a], '마리'), unit: 'u13' }; }
+  );
+  STORY_GEN.hedgehog.push(
+    () => { let a, b; do { a = Dn(21, 99, 1); b = Dn(11, 59, 1); } while ((a.v * b.v) % 10 === 0); const ans = dmul(a, b);
+      return { q: `딸기밭이 가로 ${dstr(a)} m, 세로 ${dstr(b)} m야. 넓이는 몇 m²일까?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(a.v + b.v, 1)], ' m²'), unit: 'u24' }; },
+    () => { const a = properRand(2, 9), n = R(2, 9); const ans = fmul(a, { n, d: 1 });
+      return { q: `딸기잼을 하루에 ${fh(a)} 병씩 먹어. ${n}일 동안 먹으면 모두 몇 병일까?`, ...fracChoices(ans, [{ n: a.n, d: a.d * n }, { n: a.n + n, d: a.d }, fadd(ans, { n: 1, d: a.d })]), unit: 'u22' }; },
+    () => { const d = pick([2, 4, 5]); let n = R(1, d - 1); while (gcd(n, d) !== 1) n = R(1, d - 1);
+      const fv = n / d; let x; do { x = D(R(1, 9), 1); } while (Math.abs(dval(x) - fv) < 1e-9);
+      return { q: `딸기가 ${fh({ n, d })} 바구니와 ${dstr(x)} 바구니가 있어. 어느 쪽이 더 많을까?`, ans: fv > dval(x) ? fh({ n, d }) + ' 바구니' : dstr(x) + ' 바구니', choices: [fh({ n, d }) + ' 바구니', dstr(x) + ' 바구니', '똑같아'], txt: true, unit: 'u14' }; },
+    () => { const a = R(6, 15), h = R(3, 10);
+      return { q: `내 딸기밭은 밑변 ${a} m, 높이 ${h} m인 평행사변형 모양이야. 넓이는 몇 m²일까?`, ...numChoices(a * h, [2 * (a + h), a + h, a * h + h], ' m²'), unit: 'u16' }; }
+  );
+  STORY_GEN.owl.push(
+    () => { const lo = R(10, 60), hi = lo + R(3, 9), kind = pick([['이상', '미만', 0, 0], ['이상', '이하', 0, 1], ['초과', '이하', 1, 1], ['초과', '미만', 1, 0]]);
+      const ans = (hi - lo + 1) - kind[2] - (1 - kind[3]);
+      return { q: `밤하늘에서 별을 ${lo}개 ${kind[0]} ${hi}개 ${kind[1]} 세었어. 센 별이 될 수 있는 개수는 모두 몇 가지일까?`, ...numChoices(ans, [ans + 1, ans - 1 > 0 ? ans - 1 : ans + 2, hi - lo], '가지'), unit: 'u21' }; },
+    () => { const a = R(3, 10), b = R(3, 10), c = R(3, 10), S = 4 * (a + b + c);
+      return { q: `내 망원경 상자는 모든 모서리 길이의 합이 ${S} cm야. 가로 ${a} cm, 세로 ${b} cm라면 높이는 몇 cm일까?`, ...numChoices(c, [S / 4, S / 4 - a, c + 2], ' cm'), unit: 'u25' }; },
+    () => { const x = R(3, 14) * 5, y = R(3, 14) * 5; if (x + y >= 150) return STORY_GEN.owl[STORY_GEN.owl.length - 1]();
+      return { q: `별 모양 조각 두 개가 서로 합동이야. 한 삼각형 조각의 두 각이 ${x}°, ${y}°라면 다른 조각의 나머지 한 각은 몇 도일까?`, ...numChoices(180 - x - y, [x + y, 180 - x, 90], '°'), unit: 'u23' }; },
+    () => { const m = R(20, 80); let v; do { v = Array.from({ length: 4 }, () => m + R(-6, 6)); v.push(5 * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[4] - m) > 6 || v[4] <= 0 || new Set(v).size < 2);
+      return { q: `닷새 동안 본 별똥별이 ${v.join('개, ')}개야. 하루 평균 몇 개를 본 걸까?`, ...numChoices(m, [m + 1, m - 1, 5 * m], '개'), unit: 'u26' }; },
+    () => { const a = R(3, 9), b = R(2, 9), c = R(2, 9), d = R(2, 9);
+      return { q: `별자리 책이 ${a}권씩 ${b}줄, ${c}권씩 ${d}줄 있어. 모두 몇 권일까?`, ...numChoices(a * b + c * d, [(a + c) * (b + d), a * b * c * d > 500 ? a * b + c : a * b * c * d, a * b + c + d], '권'), unit: 'u11' }; }
+  );
+
   function story(nid) {
     for (let tries = 0; tries < 20; tries++) {
       const p = pick(STORY_GEN[nid])(); const uniq = [...new Set(p.choices)];
@@ -683,6 +730,45 @@ const Prob = (() => {
         return { q: `한 번 칠할 때 물감을 ${fh(a)} 통씩 써요. ${n}번 칠하면 물감은 모두 몇 통일까요?`, ...fracChoices(ans, [{ n: a.n, d: a.d * n }, { n: a.n + n, d: a.d }]), unit: 'u22' }; }
     ]
   };
+  // ── 공방 문제 변형 추가 (v1.162) ──
+  SEW_GEN.area.push(
+    () => { const s = R(4, 14); return { fig: shapeSVG('rect', s, s), q: `한 변이 ${s} cm인 정사각형 천의 넓이는 몇 cm²일까요?`, ...numChoices(s * s, [4 * s, 2 * s, s * s + s], ' cm²'), unit: 'u16' }; },
+    () => { const a = R(6, 14), h = R(3, 10); return { fig: shapeSVG('para', a, 0, h), q: `밑변 ${a} cm, 높이 ${h} cm인 평행사변형 천의 넓이는 몇 cm²일까요?`, ...numChoices(a * h, [2 * (a + h), a + h, a * h + h], ' cm²'), unit: 'u16' }; },
+    () => { let a, b, h; do { a = R(3, 9); b = R(a + 2, 14); h = R(3, 10); } while (((a + b) * h) % 2); return { fig: shapeSVG('trap', a, b, h), q: `윗변 ${a} cm, 아랫변 ${b} cm, 높이 ${h} cm인 사다리꼴 천의 넓이는 몇 cm²일까요?`, ...numChoices((a + b) * h / 2, [(a + b) * h, a + b + h, (a + b) * h / 2 + a], ' cm²'), unit: 'u16' }; },
+    () => { const a = R(5, 14), b = R(3, 10); return { q: `넓이가 ${a * b} cm²이고 가로가 ${a} cm인 직사각형 천이 있어요. 세로는 몇 cm일까요?`, ...numChoices(b, [a * b - a, a + b, b + 2], ' cm'), txt: true, unit: 'u16' }; },
+    () => { let a, b; do { a = R(6, 16); b = R(4, 14); } while ((a * b) % 2); return { fig: shapeSVG('rhom', a, b), q: `두 대각선이 ${a} cm, ${b} cm인 마름모 모양 천의 넓이는 몇 cm²일까요?`, ...numChoices(a * b / 2, [a * b, a + b, 2 * (a + b)], ' cm²'), unit: 'u16' }; }
+  );
+  SEW_GEN.rule.push(
+    () => { const k = R(2, 6), n = R(3, 9); return { q: `단추를 한 줄에 ${k}개씩 달았더니 모두 ${k * n}개가 됐어요. 몇 줄을 달았을까요?`, ...numChoices(n, [k * n - k, k + n, n + 1], '줄'), txt: true, unit: 'u13' }; },
+    () => { const k = R(2, 5); const n = R(5, 12); const tbl = `<table class="tbl"><tr><th>옷(벌)</th><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>필요한 천(m)</th><td>${k}</td><td>${2 * k}</td><td>${3 * k}</td><td>${4 * k}</td></tr></table>`;
+      return { fig: tbl, q: `옷을 ${n}벌 만들려면 천은 몇 m 필요할까요?`, ...numChoices(n * k, [n + k, n * k - k, n * k + k], ' m'), unit: 'u13' }; },
+    () => { const k = R(2, 8); const tbl = `<table class="tbl"><tr><th>□</th><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>△</th><td>${1 + k}</td><td>${2 + k}</td><td>${3 + k}</td><td>${4 + k}</td></tr></table>`;
+      const right = `△ = □ + ${k}`; return { fig: tbl, q: '□와 △ 사이의 대응 관계를 식으로 나타내면?', ans: right, choices: [right, `△ = □ × ${k}`, `△ = □ + ${k + 1}`, `△ = □ × ${k + 1}`], txt: true, unit: 'u13' }; },
+    () => { const k = R(3, 9), n = R(6, 14); return { q: `리본을 한 번 묶는 데 ${k} cm가 필요해요. ${n}번 묶으면 리본은 모두 몇 cm일까요?`, ...numChoices(k * n, [k + n, k * (n - 1), k * n + k], ' cm'), txt: true, unit: 'u13' }; }
+  );
+  SEW_GEN.sym.push(
+    () => { const a = R(3, 12), b = R(3, 12); return { q: `서로 합동인 천 조각 두 장을 만들려고 해요. 한 장이 가로 ${a} cm, 세로 ${b} cm인 직사각형이면 다른 한 장의 넓이는 몇 cm²일까요?`, ...numChoices(a * b, [2 * (a + b), a + b, a * b + a], ' cm²'), txt: true, unit: 'u23' }; },
+    () => { const d = R(3, 12); return { q: `점대칭 무늬에서 대칭의 중심에서 한 단추까지의 거리가 ${d} cm예요. 그 단추의 대응점은 대칭의 중심에서 몇 cm 떨어져 있을까요?`, ...numChoices(d, [d * 2, d + 2, d - 1], ' cm'), txt: true, unit: 'u23' }; },
+    () => { const p = pick([['정삼각형', 3], ['정사각형', 4], ['정오각형', 5], ['정육각형', 6], ['정팔각형', 8]]); return { fig: symFig(p[0]), q: `이 ${p[0]} 모양 무늬 조각의 대칭축은 모두 몇 개일까요?`, ...numChoices(p[1], [p[1] - 1, p[1] + 1, p[1] * 2], '개'), txt: true, unit: 'u23' }; },
+    () => { const L = R(4, 15) * 2; return { q: `점대칭 무늬에서 대응점끼리 이은 선분의 길이가 ${L} cm예요. 대칭의 중심에서 한 대응점까지는 몇 cm일까요?`, ...numChoices(L / 2, [L, L * 2, L / 2 + 1], ' cm'), txt: true, unit: 'u23' }; }
+  );
+  SEW_GEN.frac.push(
+    () => { const a = properRand(2, 9), n = R(2, 9); const ans = fmul(a, { n, d: 1 }); return { q: `치마 한 벌에 레이스가 ${fh(a)} m씩 들어가요. ${n}벌을 만들면 레이스는 모두 몇 m일까요?`, ...fracChoices(ans, [{ n: a.n, d: a.d * n }, { n: a.n + n, d: a.d }, fadd(ans, { n: 1, d: a.d })]), unit: 'u22' }; },
+    () => { let a, b; do { a = Dn(21, 99, 1); b = Dn(11, 49, 1); } while ((a.v * b.v) % 10 === 0); const ans = dmul(a, b); return { q: `가로 ${dstr(a)} m, 세로 ${dstr(b)} m인 직사각형 모양 천의 넓이는 몇 m²일까요?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(a.v + b.v, 1)], ' m²'), txt: true, unit: 'u24' }; },
+    () => { let a, b; do { a = properRand(2, 8); b = properRand(2, 8); } while (a.d === b.d || a.n * b.d <= b.n * a.d); const ans = fsub(a, b);
+      return { q: `끈이 ${fh(a)} m 있었는데 ${fh(b)} m를 잘라 썼어요. 남은 끈은 몇 m일까요?`, ...fracChoices(ans, [{ n: Math.abs(a.n - b.n) || 1, d: Math.abs(a.d - b.d) || 1 }, fadd(ans, { n: 1, d: lcm(a.d, b.d) }), fadd(a, b)]), unit: 'u15' }; },
+    () => { const p = R(3, 9) * 500, w = D(R(2, 9), 1); const ans = p * w.v / 10; return { q: `1 m에 ${p.toLocaleString()}원인 천을 ${dstr(w)} m 샀어요. 천값은 얼마일까요?`, ...numChoices(ans, [ans * 10, p - ans > 0 ? p - ans : ans + 100, ans + 100], '원'), txt: true, unit: 'u24' }; }
+  );
+  SEW_GEN.paint.push(
+    () => { const w = D(R(11, 49), 1), n = R(2, 6); const ans = dmul(w, D(n, 0)); return { q: `물감 한 통에 ${dstr(w)} g이 들어 있어요. ${n}통이면 물감은 모두 몇 g일까요?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1)], ' g'), txt: true, unit: 'u24' }; },
+    () => { const m = R(8, 40); let v; do { v = Array.from({ length: 4 }, () => m + R(-5, 5)); v.push(5 * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[4] - m) > 5 || v[4] <= 0 || new Set(v).size < 2);
+      return { q: `닷새 동안 쓴 물감이 ${v.join('mL, ')}mL예요. 하루 평균 몇 mL를 썼을까요?`, ...numChoices(m, [m + 2, m - 2, 5 * m], 'mL'), txt: true, unit: 'u26' }; },
+    () => { let c; do { c = Array.from({ length: 3 }, () => R(1, 9)); } while (new Set(c).size < 3); const cs = ['빨간', '파란', '노란'];
+      return { q: `통에 ${cs.map((k, i) => `${k} 구슬 ${c[i]}개`).join(', ')}가 들어 있어요. 눈을 감고 하나를 꺼낼 때 가장 많이 나올 것 같은 색은?`, ans: cs[c.indexOf(Math.max(...c))] + ' 구슬', choices: [...cs.map(k => k + ' 구슬'), '모두 같아요'], txt: true, unit: 'u26' }; },
+    () => { const b = properRand(2, 9), k = R(2, 6), n = b.n * k, d = b.d * k; const ans = F(n, d);
+      return { q: `물감 ${fraw(n, d)} 통을 더 간단한 분수(기약분수)로 나타내면?`, ...fracChoices(ans, [{ n: b.n + 1, d: b.d }, { n: b.n, d: b.d + 1 }, { n: n - 1 || 1, d }], false), txt: true, unit: 'u14' }; }
+  );
+
   function themed(kind) {
     for (let tries = 0; tries < 20; tries++) {
       const p = pick(SEW_GEN[kind])(); const uniq = [...new Set(p.choices)];
