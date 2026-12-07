@@ -1664,6 +1664,7 @@
   if (/[?&]dev/.test(location.search)) window.__objPlay = (id) => { lastTouch = 0; lastObj = null; objBusy = 0; return objPlay(id); };
   if (/[?&]dev/.test(location.search)) window.__makeUp = () => { sulking = true; makeUp(); };
   if (/[?&]dev/.test(location.search)) window.__head = () => headSpot();
+  if (/[?&]dev/.test(location.search)) window.__diaryAs = (kind, pers, log, day) => { const o = [S.kind, S.pers, S.day]; S.kind = kind; S.pers = pers; S.day = day; try { return diaryText(log); } finally { [S.kind, S.pers, S.day] = o; } };
   if (/[?&]dev/.test(location.search)) window.__petNo = (k) => petNo(k);
   if (/[?&]dev/.test(location.search)) window.__emoOf = (t) => emoOf(t);
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
@@ -4915,6 +4916,7 @@
   // 일기: 5단계부터는 캐릭터마다 다른 말투로, 하루를 이야기처럼 풀어 쓴다 (같은 날은 항상 같은 글이 나오게 날짜로 문장을 고른다)
   const DIARY_SEED = (str) => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
   const euro = (w) => { const c = w.charCodeAt(w.length - 1), j = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
+const cq = (c) => c.replace(/[.!?…]+$/, '');
   const eun = (w) => w + (bat(w) ? '은' : '는'), iga = (w) => w + (bat(w) ? '이' : '가'), gwa = (w) => w + (bat(w) ? '과' : '와');
   const DV = {
     // 구름: 느긋하고 몽글몽글, 말줄임표가 많다
@@ -4929,7 +4931,7 @@
       allwish: '내 바람이 전부 이루어졌어. 오늘은 하늘 끝까지 맑았어…', wish: '내 바람을 하나 들어줬어. 고마워, 마음이 몽글몽글해졌어.',
       party: '오늘은 내 생일이었어! 케이크도 풍선도… 오래오래 간직할래.',
       help: (N) => `${N}의 부탁을 들어줬어. 이제 우리한테 이웃이 생겼어, 기뻐…`,
-      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어. ${c}`,
+      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어… 읽고 나서도 ‘${cq(c)}’ 하는 생각이 둥실 떠다녔어.`,
       sew: (I) => `너랑 ${obj(I)} 만들었어. 내 옷이 생겼어… 포근해.`,
       tint: '물감 공방에서 새 색을 만들어 몸 색을 바꿨어. 하늘빛이 살짝 번진 것 같아.', plant: '텃밭에 씨앗을 심었어. 천천히, 천천히 자라겠지…', water: '물도 줬어. 비가 되어 내려 주는 기분이었어.',
       harvest: (I) => `${obj(I)} 거뒀어. 우리가 같이 키운 거야, 신기해…`, grow: '오늘은 내가 쑥 자랐어. 하늘이 조금 가까워졌어.',
@@ -4941,7 +4943,7 @@
     bunny: {
       open: ['오늘은 일어나자마자 깡총깡총!', '앗, 오늘 있었던 일 다 쓸 거야!', '오늘 하루, 귀가 쫑긋 섰던 일들을 적어 보자!'],
       conn: ['그리고 또! ', '아, 맞다! ', '그다음엔 ', ''],
-      walk: (P) => [`너랑 ${P}에 산책 갔다 왔어! 깡총깡총 뛰어서 갔더니 금방이었어!`, `${P}에 놀러 갔어! 풀냄새가 너무 좋아서 귀가 쫑긋했어!`],
+      walk: (P) => [`너랑 ${P}에 산책 갔다 왔어! 깡총깡총 뛰어서 갔더니 금방이었어!`, `${P}에 놀러 갔어! 구경할 게 많아서 귀가 쫑긋쫑긋했어!`],
       lost: (P) => `${P}에 가다가 길을 잃었어! 귀를 쫑긋 세워도 모르겠더라… 다음엔 꼭 도착할 거야!`,
       find: (I) => [`가다가 ${obj(I)} 주웠어! 보물 발견이야!`, `짠! 길에서 ${obj(I)} 찾았어! 나 눈이 좋지?`],
       cook: (F) => [`너랑 ${obj(F)} 만들었어! 반죽이 튀어서 코에 묻었지만 괜찮아!`, `${obj(F)} 만들었어! 냄새만 맡아도 발이 동동 굴러졌어!`],
@@ -4949,7 +4951,7 @@
       allwish: '내 바람을 전부 들어줬어! 오늘은 세상에서 제일 행복한 토끼야!!', wish: '내 바람을 들어줬어! 고마워, 하이파이브!',
       party: '오늘은 내 생일이었어! 케이크도, 풍선도, 고깔모자도! 평생 못 잊을 거야!',
       help: (N) => `${N}의 부탁을 들어줬어! 이제 이웃이 생겼어, 야호!`,
-      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어! ${c}`,
+      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어! 다 읽고도 ‘${cq(c)}’ 하는 생각에 귀가 쫑긋쫑긋!`,
       sew: (I) => `너랑 ${obj(I)} 만들었어! 내 새 옷이야, 어때 어때?`,
       tint: '새 색 물감을 만들어서 몸 색을 바꿨어! 거울 보고 한참 빙글빙글 돌았어!', plant: '텃밭에 씨앗을 심었어! 얼른 자라라, 얼른!', water: '물도 줬어! 내일 쑥 자라 있을까?',
       harvest: (I) => `${obj(I)} 거뒀어! 우리가 키운 거야, 대단하지!`, grow: '나 오늘 쑥 자랐어! 키가 커졌다!',
@@ -4960,7 +4962,7 @@
     // 강아지: 신나고 충직하고 꼬리 이야기가 많다
     puppy: {
       open: ['멍! 오늘도 너랑 함께라서 좋았어!', '꼬리를 붕붕 흔들면서 오늘을 적어 볼게!', '오늘 일기 쓸 거리가 엄청 많아, 멍!'],
-      conn: ['그리고 또 ', '그리고 있잖아, ', '아 참, ', ''],
+      conn: ['그리고 또 ', '있잖아, ', '아 참, ', ''],
       walk: (P) => [`너랑 ${P}에 산책 갔어! 킁킁, 신나는 냄새가 가득했어. 꼬리가 멈추질 않았어!`, `${P}까지 같이 걸었어! 네 옆에서 걸으면 발걸음이 저절로 빨라져.`],
       lost: (P) => `${P}에 가다가 길을 잃었어… 코로 냄새를 따라가 봤는데 모르겠더라. 그래도 너랑 함께라서 무섭진 않았어!`,
       find: (I) => [`킁킁, 길에서 ${obj(I)} 찾았어! 내 코는 대단해!`, `땅에서 ${obj(I)} 주웠어! 너한테 제일 먼저 보여 줬어, 멍!`],
@@ -4969,7 +4971,7 @@
       allwish: '내 바람을 전부 들어줬어! 오늘은 세상에서 제일 행복한 강아지야, 멍멍!', wish: '내 바람을 들어줬어. 고마워! 오늘 꼬리가 두 배로 흔들렸어.',
       party: '오늘은 내 생일이었어! 케이크, 풍선, 고깔모자까지! 평생 잊지 않을 거야, 멍!',
       help: (N) => `${N}의 부탁을 들어줬어! 이제 이웃 친구가 생겼어, 멍멍!`,
-      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어. ${c}`,
+      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었어. 끝나고도 ‘${cq(c)}’ 하는 생각이 졸졸 따라다녔어, 멍!`,
       sew: (I) => `너랑 ${obj(I)} 만들었어! 내 새 옷이야, 냄새도 좋아!`,
       tint: '새 색 물감으로 몸 색을 바꿨어! 어때, 멋지지?', plant: '텃밭에 씨앗을 심었어! 잘 자라라고 옆에서 지켜봤어.', water: '텃밭에 물도 줬어! 내일 얼마나 자랐을까, 벌써 궁금해!',
       harvest: (I) => `${obj(I)} 거뒀어! 우리가 키운 거라 더 특별해!`, grow: '나 오늘 쑥 자랐어! 너한테 제일 먼저 말해 주고 싶었어!',
@@ -4989,7 +4991,7 @@
       allwish: '내 바람을 전부 들어줬다. …오늘만큼은 인정할게. 아주 행복한 하루였어.', wish: '내 바람을 들어줬다. 고맙다는 말은 한 번만 할 거야. 고마워.',
       party: '오늘은 내 생일이었다. 케이크도 풍선도 고깔모자도… 흠, 나쁘지 않았어. 아니, 아주 좋았어.',
       help: (N) => `${N}의 부탁을 들어줬다. 귀찮았지만… 이웃이 생겨서 나쁘지 않아.`,
-      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었다. ${c}`,
+      read: (T, c) => `같이 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었다. 읽고 나서도 ‘${cq(c)}’ 하는 생각이 맴돌았다. …딱히 궁금한 건 아니고.`,
       sew: (I) => `너랑 ${obj(I)} 만들었다. 내 옷이 생겼다. 어울리는 건 당연하고.`,
       tint: '새 색 물감으로 몸 색을 바꿨다. 거울 앞에서 한참 봤다. …꽤 잘 어울렸어.', plant: '텃밭에 씨앗을 심었다. 잘 자랄지는 두고 볼 일이지.', water: '물도 줬다. 내일 얼마나 자랐는지, 궁금해서가 아니라 확인하는 거야.',
       harvest: (I) => `${obj(I)} 거뒀다. 우리가 키운 거라고 생각하면 조금 뿌듯하다.`, grow: '오늘 내가 자랐다. 당연한 일이지만 기분은 나쁘지 않아.',
@@ -4999,7 +5001,7 @@
     },
     // 용: 의젓하고 당당하며 모험담처럼 쓴다
     dragon: {
-      open: ['크앙! 오늘의 모험을 기록하겠다!', '용의 일기장을 연다. 오늘도 꽤 굉장한 하루였어.', '날개를 접고 앉아서 오늘을 되돌아본다.'],
+      open: ['크앙! 오늘의 모험을 기록하겠다!', '용의 일기장을 연다. 오늘도 꽤 굉장한 하루였다.', '날개를 접고 앉아서 오늘을 되돌아본다.'],
       conn: ['그리고 ', '곧이어 ', '또한 ', ''],
       walk: (P) => [`너와 함께 ${euro(P)} 원정을 떠났다! 하늘에서 내려다보면 더 빨랐겠지만, 같이 걷는 것도 나쁘지 않았다.`, `${P}에 다녀왔다. 용의 눈으로 보니 풍경이 한층 선명했다.`],
       lost: (P) => `${euro(P)} 가던 중 길을 잃었다. 용도 길을 잃을 때가 있는 법이다. 다음엔 반드시 도착하겠다!`,
@@ -5009,7 +5011,7 @@
       allwish: '내 바람을 전부 들어줬다! 오늘은 하늘 끝까지 날아오를 만큼 행복했다!', wish: '내 바람을 들어줬다. 용은 은혜를 잊지 않는다. 고맙다!',
       party: '오늘은 내 생일이었다! 케이크와 풍선과 고깔모자… 이날은 영원히 기억하겠다!',
       help: (N) => `${N}의 부탁을 들어주었다. 용은 약속을 지킨다! 이웃이 생겼다.`,
-      read: (T, c) => `함께 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었다. ${c}`,
+      read: (T, c) => `함께 「${T}」${Prob.hasBatchim(T) ? '을' : '를'} 읽었다. 다 읽고도 ‘${cq(c)}’ 하는 생각이 머리를 떠나지 않았다.`,
       sew: (I) => `너와 ${obj(I)} 만들었다. 내 새 갑옷… 아니, 새 옷이다! 멋지다.`,
       tint: '새 색 물감으로 비늘 색을 바꿨다. 한결 위풍당당해졌다!', plant: '텃밭에 씨앗을 심었다. 용의 정성으로 키워 보겠다.', water: '물도 주었다. 내일 얼마나 자랐을지 기대된다!',
       harvest: (I) => `${obj(I)} 거뒀다. 우리가 키운 보물이다!`, grow: '오늘은 내가 한 뼘 더 자랐다! 날개도 조금 커졌다.',
@@ -5026,7 +5028,7 @@
       tail: { cloud: '내일은 뭘 먹을까… 벌써 배가 몽글몽글해.', bunny: '내일 간식은 뭘까? 벌써부터 입에 침이 고여!', puppy: '자기 전에도 간식 생각이 나… 쩝쩝. 내일 또 먹자, 멍!', kitty: '내일 메뉴가 궁금하다. 궁금해서 잠이 안 올 지경이야.', dragon: '내일의 만찬을 기대하며 잠든다. 크앙!' }
     },
     play: {
-      act: { cloud: '오늘은 신나게 놀았어… 둥실둥실 뛰어다니다 살짝 숨이 찼어.', bunny: '오늘은 정말정말 신나게 놀았어! 깡총깡총 뛰다가 발이 아플 지경이야!', puppy: '오늘은 놀고 또 놀았어! 아무리 놀아도 안 지치는 건 비밀이 아니야, 멍!', kitty: '놀아 준 건 아니고, 내가 놀아 준 거다. …그래도 재밌었어.', dragon: '오늘은 신나게 놀았다! 놀이도 훌륭한 수련이다!' },
+      act: { cloud: '오늘은 신나게 놀았어… 둥실둥실 뛰어다니다 살짝 숨이 찼어.', bunny: '오늘은 정말정말 신나게 놀았어! 깡총깡총 뛰다가 발이 아플 지경이야!', puppy: '오늘은 놀고 또 놀았어! 아무리 놀아도 하나도 안 지쳐! 진짜야, 멍!', kitty: '놀아 준 게 아니라, 내가 놀아 준 거다. …그래도 재밌었어.', dragon: '오늘은 신나게 놀았다! 놀이도 훌륭한 수련이다!' },
       tail: { cloud: '내일은 어떤 장난을 칠까… 생각만 해도 몸이 간질간질해.', bunny: '내일은 뭘 하고 놀까? 잠이 안 올 만큼 두근거려!', puppy: '내일도 놀자! 자는 척하지만 사실 지금도 놀고 싶어, 멍!', kitty: '내일은 뭘 하고 놀지 슬슬 생각해 두는 중이다. 딱히 기대하는 건 아니고.', dragon: '내일은 어떤 장난으로 모두를 놀라게 해 줄까? 크앙!' }
     },
     cuddle: {
@@ -5066,7 +5068,7 @@
       if (log.some(e => e.e === 'allwish')) out.push(V.allwish); else if (log.some(e => e.e === 'wish')) out.push(V.wish);
       if (log.some(e => e.e === 'party')) out.push('\u0001' + V.party);
       [...new Set(log.filter(e => e.e === 'help').map(e => e.id))].forEach(id => { const N = Object.values(NEIGH).find(x => x.id === id); if (N) out.push(V.help(N.name)); });
-      [...new Set(log.filter(e => e.e === 'read').map(e => e.id))].forEach(id => out.push(V.read(BOOKS[id].title, BOOKS[id].chat[1])));
+      [...new Set(log.filter(e => e.e === 'read').map(e => e.id))].forEach((id, i) => out.push(i ? `「${BOOKS[id].title}」도 읽었${S.kind === 'kitty' || S.kind === 'dragon' ? '다.' : '어.'}` : V.read(BOOKS[id].title, BOOKS[id].chat[1]))); // 같은 날 책을 여러 권 읽으면 첫 권만 길게
       iBook = out.length;
       [...new Set(log.filter(e => e.e === 'sew').map(e => e.id))].forEach(id => out.push(V.sew(ITEMS[id].name)));
       if (log.some(e => e.e === 'tint')) out.push(V.tint);
@@ -5081,7 +5083,7 @@
       const endL = dp ? (seed % 2 ? [dp.tail[S.kind], pk(V.close)] : [dp.tail[S.kind]]) : [pk(V.close)]; // 성격 맺음말이 있으면 날에 따라 캐릭터 맺음말은 생략
       if (!out.length) return [pk(V.quiet), ...endL].join(' ');
       // 첫 문장은 그대로, 뒤 문장은 말투에 맞는 이음말로 이어서 하루가 이야기처럼 흐르게
-      const body = out.map((t, i) => (t[0] === '\u0001' ? t.slice(1) : i % 2 === 0 ? t : V.conn[(seed + i * 3) % V.conn.length] + t));
+      const body = out.map((t, i) => (t[0] === '\u0001' ? t.slice(1) : i % 2 === 0 || t.startsWith('오늘') ? t : V.conn[(seed + i * 3) % V.conn.length] + t));
       return [pk(V.open), ...body, ...endL].join(' ');
     }
     const out = [];
