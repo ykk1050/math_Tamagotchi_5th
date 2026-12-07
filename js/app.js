@@ -206,9 +206,17 @@
     const hit = (star == null ? order[0] : order.find(o => o[1] === star)) || order[0];
     a.splice(hit[0], 1); S.foods[id]--; return Math.max(1, hit[1]);
   }
+  // ---------- 놀잇감·소품 도트 그림 (?nopix=1 이면 예전 SVG) ----------
+  const PX = Art.pixelOn, PXV = VERSION.slice(1);
+  if (PX) document.documentElement.classList.add('px');
+  const pimgx = (path, x, y, w, h) => `<image href="img/${path}.webp?v=${PXV}" x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" width="${+w.toFixed(2)}" height="${+h.toFixed(2)}"/>`;
+  // W×H 칸 안에 비율 그대로 (ay: 0 위, .5 가운데, 1 아래)
+  const pfit = (n, W, H, ay = .5) => { const [w, h] = PIXPROPS[n], k = Math.min(W / w, H / h); return pimgx('props/' + n, (W - w * k) / 2, (H - h * k) * ay, w * k, h * k); };
+  const psvg = (n, W, H, ay) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${pfit(n, W, H, ay)}</svg>`;
+  const prects = (list) => list.map(([x, y, w, h, f]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`).join('');
   const STARS = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-  const FQ_SPARK = '<i class="fq-spark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1 L12.2 7.8 L19 10 L12.2 12.2 L10 19 L7.8 12.2 L1 10 L7.8 7.8Z" fill="#FFD36E" stroke="#fff" stroke-width="1.2"/></svg></i>';
-  const TRASH_ART = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="4" fill="#000" opacity=".08"/><path d="M14 22 h36 l-4 34 h-28z" fill="#B7C9A8" stroke="#6F8A5E" stroke-width="2.6" stroke-linejoin="round"/><rect x="11" y="16" width="42" height="7" rx="3" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.6"/><rect x="27" y="11" width="10" height="6" rx="2" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.2"/><path d="M24 30 v20 M32 30 v20 M40 30 v20" stroke="#6F8A5E" stroke-width="2.2" stroke-linecap="round"/><path d="M18 8 q-3 -4 0 -7 M46 9 q3 -4 0 -7" stroke="#A3B88F" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>';
+  const FQ_SPARK = PX ? `<i class="fq-spark" aria-hidden="true"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">${prects([[3, 0, 4, 10, '#fff'], [0, 3, 10, 4, '#fff'], [4, 1, 2, 8, '#FFD36E'], [1, 4, 8, 2, '#FFD36E'], [3, 3, 4, 4, '#FFD36E']])}</svg></i>` : '<i class="fq-spark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1 L12.2 7.8 L19 10 L12.2 12.2 L10 19 L7.8 12.2 L1 10 L7.8 7.8Z" fill="#FFD36E" stroke="#fff" stroke-width="1.2"/></svg></i>';
+  const TRASH_ART = PX ? psvg('trash', 64, 64, 1) : '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="4" fill="#000" opacity=".08"/><path d="M14 22 h36 l-4 34 h-28z" fill="#B7C9A8" stroke="#6F8A5E" stroke-width="2.6" stroke-linejoin="round"/><rect x="11" y="16" width="42" height="7" rx="3" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.6"/><rect x="27" y="11" width="10" height="6" rx="2" fill="#9BB58A" stroke="#6F8A5E" stroke-width="2.2"/><path d="M24 30 v20 M32 30 v20 M40 30 v20" stroke="#6F8A5E" stroke-width="2.2" stroke-linecap="round"/><path d="M18 8 q-3 -4 0 -7 M46 9 q3 -4 0 -7" stroke="#A3B88F" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>';
   let feedStar = 2;
   // 알 단계에는 쓰다듬기 바람만, 알을 깨고 나오면 그날 바람을 새로 만든다
   function fixWishes() {
@@ -255,7 +263,8 @@
   }
   // 기운이 25보다 낮으면 스르르 잠들고, 자는 동안 기운이 차서 가득 차면 깬다
   function syncSleep() {
-    if (!S.asleep && S.stage >= 3 && S.needs.energy < 25) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
+    if (S.asleep && noMed()) S.asleep = false;
+    if (!S.asleep && S.stage >= 3 && S.needs.energy < 25 && !noMed()) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
     if (S.asleep && S.napEnd && Date.now() >= S.napEnd) { S.needs.energy = 100; S.napEnd = 0; }
     if (S.asleep && (S.needs.energy >= 100 || S.stage < 3)) { if (S.stage >= 3) ensureDream(); S.asleep = false; }
     // 다락방에는 침대가 없어서 자지 않는다: 졸리면 내 방 침대로 내려가서 잔다
@@ -487,7 +496,7 @@
         const wk = $('walker'); wk.classList.add('fast'); wk.style.left = '64%'; drawPet('wide'); speak('home', '(창밖을 보며 기다리고 있었어요)', { silent: true, noEmo: true });
         setTimeout(() => { wk.classList.remove('fast'); goTo(46, () => { react('happy', 'hop'); heartAtPet(); speak('home', callYou(.7) + lineFrom(LINES[S.kind].talk.back, 'back')); }, true); }, 1800);
       }
-      else { const h = new Date().getHours(), g = LINES[S.kind].talk.greet; speak('home', callYou(.5) + pick(h < 12 ? g.morning : h < 17 ? g.day : g.evening)); }
+      else { const h = new Date().getHours(), g = LINES[S.kind].talk.greet; speak('home', S.sick && S.stage >= 3 ? pick(['콜록… 왔어? 나 몸이 너무 안 좋아.', '으슬으슬 추워… 나 좀 돌봐 줘.', '머리가 뜨거워… 콜록콜록.']) : callYou(.5) + pick(h < 12 ? g.morning : h < 17 ? g.day : g.evening)); }
     }, 350);
     S.last = Date.now(); save();
     startWander(); poked();
@@ -511,17 +520,41 @@
     if (on) g.setAttribute('transform', 'scale(-1 1)'); else g.removeAttribute('transform');
   }
   const flipPet = () => flipSvg($('pet').querySelector('svg'), $('walker').classList.contains('flip'));
-  // 산책길: 오른쪽으로 걸으니 오른쪽을 본다(구름·알(유모차)·이웃을 만나 이야기할 때는 그대로)
-  const flipOut = () => { const o = $('opet'), st = $('stage'); flipSvg(o.querySelector(':scope > svg'), st.classList.contains('walking-scene') && !st.classList.contains('meeting') && S.stage >= 3 && S.kind !== 'cloud'); };
+  // 산책길은 걸어가는 오른쪽, 요리·바느질은 조리대가 있는 오른쪽을 본다(알·이웃을 만나 이야기할 때는 그대로)
+  const flipOut = () => { const o = $('opet'), st = $('stage'), side = st.classList.contains('cooking') || (st.classList.contains('walking-scene') && !st.classList.contains('meeting')); flipSvg(o.querySelector(':scope > svg'), side && S.stage >= 3); };
   new MutationObserver(flipOut).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
   function drawPet(mood) {
     if (mood) emoLock.home = Date.now();
-    mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
+    mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : (S.sick && S.stage >= 3) || S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
     const p = $('pet'); p.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc());
     if (drawPet.m && drawPet.m !== mood && !S.lowfx) { p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
     drawPet.m = mood; flipPet();
     $('walker').classList.toggle('sleep', sleeping); $('walker').classList.toggle('sick', !!S.sick && S.stage >= 3);
+    drawFever();
   }
+  // 감기 온도계: 친구 왼쪽 위에 떠 있고(오른쪽은 사진·꾸미기 단추 자리), 나을수록 빨간 기둥과 온도가 내려간다
+  const feverTemp = () => 37.6 + S.sick.lv * .3;
+  const noMed = () => !!S.sick && !S.sick.med && S.stage >= 3; // 약을 먹기 전에는 잠들지 못한다
+  function drawFever() {
+    const wk = $('walker'); let el = wk.querySelector(':scope > .fever');
+    if (!S.sick || S.stage < 3) { if (el) el.remove(); return; }
+    const t = feverTemp().toFixed(1); if (el && el.dataset.t === t) return;
+    if (!el) { el = document.createElement('div'); el.className = 'fever'; wk.appendChild(el); }
+    el.dataset.t = t;
+    const h = Math.max(3, Math.min(13, Math.round((t - 37) * 8.5))), K = '#7A3B63';
+    el.innerHTML = `<svg viewBox="0 0 10 24" shape-rendering="crispEdges" aria-hidden="true">${prects([[3, 0, 4, 1, K], [2, 1, 1, 15, K], [7, 1, 1, 15, K], [3, 1, 4, 15, '#fff'], [1, 16, 8, 6, K], [2, 15, 6, 8, K], [2, 17, 6, 4, '#F2506E'], [3, 16, 4, 6, '#F2506E'], [3, 18, 1, 2, '#FFB3C1'], [8, 4, 2, 1, K], [8, 8, 2, 1, K], [8, 12, 2, 1, K]])}<g class="hg">${prects([[4, 16 - h, 2, h, '#F2506E']])}</g></svg><b>${t}°</b>`;
+  }
+  // 감기에 걸리면 이따금 몸을 들썩이며 기침한다
+  const coughLater = () => setTimeout(() => { coughNow(); coughLater(); }, 12000 + Math.random() * 8000); // 12~20초마다
+  function coughNow() {
+    if (!S || !S.sick || S.stage < 3 || sleeping || toyOn || hiding || editing || sulking || document.hidden) return;
+    if (!$('scr-home').classList.contains('on') || document.querySelector('.overlay.on,.mecard,.hscard') || Date.now() - (emoLock.home || 0) < 3500) return;
+    const p = $('pet'), wk = $('walker');
+    drawPet('cry'); emoLock.home = 0; p.classList.remove('cough'); void p.offsetWidth; p.classList.add('cough'); if (Snd.sneeze && Math.random() < .5) Snd.sneeze(); // 교실에서 시끄럽지 않게 가끔만 소리
+    const c = document.createElement('i'); c.className = 'coughfx'; c.textContent = pick(['콜록!', '콜록콜록!', '에취!']); wk.appendChild(c);
+    setTimeout(() => { c.remove(); p.classList.remove('cough'); if (Date.now() - (emoLock.home || 0) > 1000) { drawPet(); emoLock.home = 0; } }, 1100);
+  }
+  coughLater();
   // 눈이 손가락을 따라본다 (기본 눈일 때)
   function lookAt(petEl, x, y) {
     if (!petEl) return; const r = petEl.getBoundingClientRect(); if (!r.width) return;
@@ -547,7 +580,7 @@
     if (S.stage <= 2) {
       const t = S.temp == null ? 50 : S.temp, cls = t < 30 ? 't-cold' : t > 70 ? 't-hot' : 't-good';
       $('needs').innerHTML = `<div class="need ${S.needs.mood < 35 ? 'low' : ''}" title="기분">${Scene.need('mood')}<span class="nb"><i style="width:${S.needs.mood}%"></i></span></div>
-        <div class="need eggtemp ${cls}" title="따뜻함"><span class="thermo"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="13" rx="3" fill="#fff" stroke="#E5679A" stroke-width="1.8"/><circle cx="12" cy="18" r="4" fill="${cls === 't-cold' ? '#7FB0EA' : cls === 't-hot' ? '#F2678F' : '#8FE0C9'}" stroke="#E5679A" stroke-width="1.8"/></svg></span><span class="nb tb"><i style="left:${t}%"></i></span><b>${cls === 't-cold' ? '추워요' : cls === 't-hot' ? '더워요' : '딱 좋아요'}</b></div>`;
+        <div class="need eggtemp ${cls}" title="따뜻함"><span class="thermo">${PX ? `<svg viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">${prects([[4, 0, 4, 10, '#B8537F'], [3, 8, 6, 6, '#B8537F'], [2, 9, 8, 4, '#B8537F'], [5, 1, 2, 8, '#fff'], [4, 9, 4, 4, cls === 't-cold' ? '#7FB0EA' : cls === 't-hot' ? '#F2678F' : '#8FE0C9'], [3, 10, 6, 2, cls === 't-cold' ? '#7FB0EA' : cls === 't-hot' ? '#F2678F' : '#8FE0C9'], [5, cls === 't-cold' ? 7 : cls === 't-hot' ? 2 : 5, 2, cls === 't-cold' ? 2 : cls === 't-hot' ? 7 : 4, cls === 't-cold' ? '#7FB0EA' : cls === 't-hot' ? '#F2678F' : '#8FE0C9'], [4, 10, 1, 1, '#fff']])}</svg>` : `<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="13" rx="3" fill="#fff" stroke="#E5679A" stroke-width="1.8"/><circle cx="12" cy="18" r="4" fill="${cls === 't-cold' ? '#7FB0EA' : cls === 't-hot' ? '#F2678F' : '#8FE0C9'}" stroke="#E5679A" stroke-width="1.8"/></svg>`}</span><span class="nb tb"><i style="left:${t}%"></i></span><b>${cls === 't-cold' ? '추워요' : cls === 't-hot' ? '더워요' : '딱 좋아요'}</b></div>`;
       return;
     }
     const L = { full: '배부름', mood: '기분', clean: '깨끗함', energy: '기운' };
@@ -562,8 +595,9 @@
   }
   function renderCare() {
     const items = S.stage <= 2 ? [['warm', '담요 덮기'], ['cool', '부채질'], ['sing', '노래 불러 주기']] : [['feed', '먹이기'], ['bath', '목욕'], ['play', '놀이'], ['nap', '재우기']].concat(S.brushDue ? [['brush', '양치']] : [], S.sick ? [['sick', '감기 돌보기']] : []);
-    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40 || !!S.ink, nap: S.needs.energy < 35, play: S.needs.mood < 45 };
+    const want = { brush: !!S.brushDue, sick: !!S.sick, warm: S.temp != null && S.temp < 35, cool: S.temp != null && S.temp > 65, feed: S.needs.full < 40 || S.wishes.some(w => !w.done && w.t === 'food' && S.foods[w.id]), bath: S.needs.clean < 40 || !!S.ink, nap: S.needs.energy < 35 && !noMed(), play: S.needs.mood < 45 };
     S.wishes.forEach(w => { if (!w.done && w.t === 'care' && (w.id !== 'pet' || S.stage <= 2)) want[w.id] = true; });
+    if (noMed()) want.nap = false;
     $('care-row').classList.toggle('egg', S.stage <= 2);
     $('care-row').innerHTML = items.map(([k, n]) => `<button class="care ${want[k] ? 'want' : ''} ${S.stage <= 2 && (k === 'warm' || k === 'cool') && !want[k] ? 'rest' : ''}" data-care="${k}">${k === 'play' ? SC('+6') : ''}<span class="ci">${ICON[k]}</span>${n}</button>`).join('');
     $('care-row').querySelectorAll('.care').forEach(b => b.onclick = () => { Snd.tap(); poked(); doCare(b.dataset.care); });
@@ -574,11 +608,11 @@
     if (w.t === 'food') { if (S.foods[w.id]) doCare('feed'); else $('btn-cook').click(); } else if (w.t === 'place') $('btn-walk').click(); else doCare(w.id);
   };
 
-  // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전(구름은 앞뒤 구분이 없어 그대로)
+  // 걸어가는 쪽을 본다: 그림은 왼쪽을 보고 있으니 오른쪽으로 갈 때만 좌우반전
   const canFly = () => S.kind === 'cloud' || S.kind === 'dragon';
   function faceTo(wk, pct) {
     const cur = parseFloat(wk.style.left) || 55;
-    if (S.stage >= 3 && S.kind !== 'cloud' && Math.abs(pct - cur) > 1) { wk.classList.toggle('flip', pct > cur); flipPet(); }
+    if (S.stage >= 3 && Math.abs(pct - cur) > 1) { wk.classList.toggle('flip', pct > cur); flipPet(); }
   }
   function startWander() {
     clearTimeout(wanderT);
@@ -589,6 +623,7 @@
       if (sulking) { /* 구석에서 삐쳐 있음 */ }
       else if (sleeping) { sleepSpot(); wk.classList.remove('flying'); }
       else if (Date.now() < objBusy) { wanderT = setTimeout(step, objBusy - Date.now() + 300); return; }
+      else if (S.sick && S.stage >= 3) { /* 아파서 웅크리고 있어요 */ }
       else if (S.stage >= 3 && Math.random() < .4 && objPlay()) { /* 물건 가지고 노는 중 */ }
       else if (S.stage >= 3) {
         const cur = parseFloat(wk.style.left) || 55; let nx = R(30, 80); if (Math.abs(nx - cur) < 8) nx = cur > 55 ? cur - 20 : cur + 20;
@@ -607,7 +642,7 @@
   }
   // 잠은 침대에서: 큰 방이면 침대 위로 올라가고, 이불을 끌어다 덮어 주면 더 푹 잔다
   // 산책 전에 날씨를 보고 우산·목도리를 챙겨 달라고 한다
-  // 감기: 콧물·재채기, 산책·놀이는 쉬고 싶어 한다. 이마 짚기 → 따뜻한 꿀차 → 이불 덮고 푹 자기로 낫는다
+  // 감기: 떨고 기침하며 온도계가 뜬다. 산책·놀이는 쉬고 싶어 하고, 약을 먹기 전에는 못 잔다. 이마 짚기 → 감기약 → 푹 자기(이불)·꿀차로 낫는다
   function checkWell() {
     if (!S.sick || S.sick.lv > 0) { save(); renderCare(); return; }
     S.sick = null; save(); renderHome();
@@ -620,29 +655,32 @@
     if (!S.sick.felt) {
       const h = eggHint('친구 이마에 손을 살짝 대 보세요'); const pet = $('pet');
       const f = (e) => { if (sleeping || S.asleep) return; pet.removeEventListener('pointerdown', f, true); h.remove(); e.stopPropagation(); S.sick.felt = true; save();
-        const t = document.createElement('div'); t.className = 'thermo-pop'; t.innerHTML = `<svg viewBox="0 0 24 40"><rect x="8" y="2" width="8" height="28" rx="4" fill="#fff" stroke="#E5679A" stroke-width="2"/><rect x="10" y="12" width="4" height="18" fill="#F2678F"/><circle cx="12" cy="32" r="6" fill="#F2678F" stroke="#E5679A" stroke-width="2"/></svg><b>${(37.6 + S.sick.lv * .3).toFixed(1)}도</b>`;
-        const r = room.getBoundingClientRect(), p = pet.getBoundingClientRect(); Object.assign(t.style, { left: (p.left - r.left + p.width * .8) + 'px', top: (p.top - r.top) + 'px' }); room.appendChild(t); setTimeout(() => t.remove(), 3200);
-        speak('home', talk ? '이마가 뜨끈뜨끈하지? 열이 나… 따뜻한 차 마시고 싶어.' : '(이마가 뜨끈뜨끈해요)'); renderCare(); };
+        const fv = $('walker').querySelector(':scope > .fever'); if (fv) { fv.classList.add('check'); Snd.pop(); setTimeout(() => fv.classList.remove('check'), 3200); } // 떠 있는 온도계가 커지며 열을 알려 준다
+        speak('home', talk ? '이마가 뜨끈뜨끈하지? 열이 나… 약 먹고 싶어.' : '(이마가 뜨끈뜨끈해요)'); renderCare(); };
       pet.addEventListener('pointerdown', f, true); return;
     }
-    // 따뜻한 꿀차: 끌어다 입에
-    const honey = (S.pantry || {}).honey > 0, cup = document.createElement('div'); cup.className = 'dragprop teacup';
-    cup.innerHTML = `<svg viewBox="0 0 60 60"><g class="steam" fill="none" stroke="#C9B6C2" stroke-width="2" stroke-linecap="round"><path class="s0" d="M24 14 q-4 -5 0 -10"/><path class="s1" d="M34 14 q-4 -5 0 -10"/></g><path d="M12 20 h34 v12 a17 17 0 0 1 -34 0z" fill="#fff" stroke="#E5679A" stroke-width="2.4"/><path d="M46 24 a7 7 0 0 1 0 13" fill="none" stroke="#E5679A" stroke-width="2.4"/><ellipse cx="29" cy="21" rx="15" ry="3.4" fill="${honey ? '#F2C27B' : '#E8C9A0'}"/><ellipse cx="29" cy="54" rx="22" ry="3" fill="#F3D3E2"/></svg>`;
+    // 먼저 감기약, 약을 먹은 뒤에는 따뜻한 꿀차: 끌어다 입에
+    const med = !S.sick.med, honey = !med && (S.pantry || {}).honey > 0, cup = document.createElement('div'); cup.className = 'dragprop teacup';
+    cup.innerHTML = `<svg viewBox="0 0 60 60"><g class="steam" fill="none" stroke="#C9B6C2" stroke-width="2" stroke-linecap="round"><path class="s0" d="M24 14 q-4 -5 0 -10"/><path class="s1" d="M34 14 q-4 -5 0 -10"/></g>${PX ? pimgx('props/tea', 5, 13, 52, 52 * PIXPROPS.tea[1] / PIXPROPS.tea[0]) : `<path d="M12 20 h34 v12 a17 17 0 0 1 -34 0z" fill="#fff" stroke="#E5679A" stroke-width="2.4"/><path d="M46 24 a7 7 0 0 1 0 13" fill="none" stroke="#E5679A" stroke-width="2.4"/><ellipse cx="29" cy="21" rx="15" ry="3.4" fill="${honey ? '#F2C27B' : '#E8C9A0'}"/><ellipse cx="29" cy="54" rx="22" ry="3" fill="#F3D3E2"/>`}</svg>`;
+    if (med) { cup.innerHTML = MED_ART; cup.setAttribute('aria-label', '감기약'); }
     const E = eggBox(), w = E.w * .5; Object.assign(cup.style, { width: w + 'px', height: w + 'px', left: (E.x + E.w * .6) + 'px', top: (E.y - w * .2) + 'px' }); room.appendChild(cup);
-    const hint = eggHint(honey ? '따뜻한 꿀차를 끌어다 입에 대 주세요' : '따뜻한 보리차를 끌어다 입에 대 주세요');
+    const hint = eggHint(med ? '감기약을 끌어다 입에 대 주세요' : honey ? '따뜻한 꿀차를 끌어다 입에 대 주세요' : '따뜻한 보리차를 끌어다 입에 대 주세요');
     let drag = null;
     cup.addEventListener('pointerdown', (e) => { const [x, y] = roomPt(e); drag = { dx: x - cup.offsetLeft, dy: y - cup.offsetTop }; cup.classList.add('held'); try { cup.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
     cup.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = roomPt(e); cup.style.left = (x - drag.dx) + 'px'; cup.style.top = (y - drag.dy) + 'px'; });
-    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); if (S.stage >= 3 && (sleeping || S.asleep)) { cup.remove(); hint.remove(); speak('home', '(자고 있어서 차를 못 마셔요. 깨어나면 다시 줘요)', { silent: true }); return; } const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
+    const up = () => { if (!drag) return; drag = null; cup.classList.remove('held'); if (S.stage >= 3 && (sleeping || S.asleep)) { cup.remove(); hint.remove(); speak('home', '(자고 있어서 못 먹어요. 깨어나면 다시 줘요)', { silent: true }); return; } const p = $('pet').getBoundingClientRect(), r = room.getBoundingClientRect(), cx = cup.offsetLeft + cup.offsetWidth / 2 + r.left, cy = cup.offsetTop + cup.offsetHeight / 2 + r.top;
       if (Math.abs(cx - (p.left + p.width / 2)) < p.width * .4 && Math.abs(cy - (p.top + p.height * .55)) < p.height * .35) {
-        cup.remove(); hint.remove(); if (honey) S.pantry.honey--; S.sick.lv--; Snd.heart(); drawPet('sip'); setTimeout(() => drawPet(), 1600);
-        speak('home', talk ? (honey ? '후루룩… 달콤하고 따뜻해. 목이 덜 아파!' : '후루룩… 따뜻하다. 고마워!') : '(후루룩…)'); petFx('warm', $('pet'));
+        cup.remove(); hint.remove(); if (honey) S.pantry.honey--; S.sick.lv--; if (med) S.sick.med = true; Snd.heart(); drawPet('sip'); setTimeout(() => drawPet(), 1600);
+        speak('home', med ? (talk ? '꿀꺽… 으, 써! 그래도 이제 잠이 올 것 같아.' : '(꿀꺽… 으, 써!)') : talk ? (honey ? '후루룩… 달콤하고 따뜻해. 목이 덜 아파!' : '후루룩… 따뜻하다. 고마워!') : '(후루룩…)'); petFx('warm', $('pet'));
+        save(); renderCare();
         if (S.sick.lv > 0) setTimeout(() => toast(isNight() ? '이제 <b>불을 끄고 이불을 덮어</b> 푹 재워 주면 나아요' : '<b>낮잠을 재우고 이불을 덮어</b> 주면 빨리 나아요'), 1800);
         checkWell();
       } else { Snd.tap(); hint.textContent = '조금 더 입 가까이!'; } };
     cup.addEventListener('pointerup', up); cup.addEventListener('pointercancel', up);
     setTimeout(() => { if (cup.isConnected) { cup.remove(); hint.remove(); } }, 25000);
   }
+  // 감기약 병과 숟가락(코드로 찍은 도트)
+  const MED_ART = `<svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">${[[5, 1, 6, 3, '#7A3B63'], [6, 2, 4, 1, '#fff'], [6, 4, 4, 2, '#7A3B63'], [3, 6, 10, 13, '#7A3B63'], [4, 7, 8, 11, '#F28DB2'], [4, 10, 8, 6, '#fff'], [7, 11, 2, 4, '#E0476C'], [6, 12, 4, 2, '#E0476C'], [5, 7, 1, 3, '#FFD1E0'], [14, 9, 5, 4, '#7A3B63'], [15, 10, 3, 2, '#F28DB2'], [16, 13, 1, 6, '#7A3B63']].map(([x, y, w, h, f]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`).join('')}</svg>`;
   // ================= 4. 양치하기: 얼굴을 크게 보며 치약 짜기 → 이 닦기 → 헹구기 =================
   function brushPlay() {
     if (!S.brushDue || S.stage < 3 || toyOn || editing || hiding) return;
@@ -654,16 +692,23 @@
       const up = i < TOP, k = up ? i : i - TOP, w = up ? 46 : 31, x = up ? 27 + k * 46.5 : 57 + k * 31.5, y = up ? 13 : 70, h = up ? 40 : 32;
       const d = up ? `M${x} ${y} h${w} v${h - 12} q0 12 -12 12 h${-(w - 24)} q-12 0 -12 -12z` : `M${x} ${y + h} v${-(h - 10)} q0 -10 10 -10 h${w - 20} q10 0 10 10 v${h - 10}z`;
       const foam = [[.2, .3], [.5, .2], [.8, .35], [.3, .7], [.65, .65], [.5, .48]].map(([a, b], j) => `<circle cx="${x + w * a}" cy="${y + h * b}" r="${(5 + j % 3 * 1.6) * w / 46}" fill="#fff" stroke="#CFE6FF" stroke-width="1"/>`).join('');
+      if (PX) {
+        // 계단 모양 도트 이: 윗니는 아래가, 아랫니는 위가 둥글다
+        const side = h - 12, flat = w - 18;
+        const pd = up ? `M${x} ${y}h${w}v${side}h-3v6h-3v3h-3v3h-${flat}v-3h-3v-3h-3v-6h-3z` : `M${x} ${y + h}v-${side}h3v-6h3v-3h3v-3h${flat}v3h3v3h3v6h3v${side}z`;
+        const pf = [[.2, .3], [.5, .2], [.8, .35], [.3, .7], [.65, .65], [.5, .48]].map(([a, b], j) => { const r = (6 + j % 3 * 1.6) * w / 46; return pimgx('props/foam', x + w * a - r, y + h * b - r, r * 2, r * 2); }).join('');
+        return `<g class="tooth" data-i="${i}"><path class="tb" d="${pd}" fill="#fff" stroke="#B98DA3" stroke-width="2.4"/><path class="yel" d="${pd}" fill="#F2D98A" opacity=".7"/><rect x="${x + 5}" y="${y + 6}" width="4" height="${h - 18}" fill="#fff" opacity=".8"/><g class="bfo" opacity="0">${pf}</g><path class="ring" d="${pd}" fill="none"/></g>`;
+      }
       return `<g class="tooth" data-i="${i}"><path class="tb" d="${d}" fill="#fff" stroke="#E6CFD8" stroke-width="2"/><path class="yel" d="${d}" fill="#F2D98A" opacity=".7"/><g class="bfo" opacity="0">${foam}</g><path class="ring" d="${d}" fill="none"/></g>`;
     };
     const order = [...Array(ALL).keys()];
     const card = mk('bcard', `<div class="bc-face"></div>
-      <svg class="bc-mouth" viewBox="0 0 240 120" aria-hidden="true"><path d="M8 12 Q120 -4 232 12 Q238 66 190 104 Q120 128 50 104 Q2 66 8 12Z" fill="#B23A62" stroke="#8E2A4C" stroke-width="4"/><path d="M62 98 Q120 58 178 98 Q120 124 62 98Z" fill="#F28DB2"/>${order.map(tooth).join('')}</svg>
+      <svg class="bc-mouth" viewBox="0 0 240 120" aria-hidden="true"${PX ? ' shape-rendering="crispEdges"' : ''}>${PX ? '<path d="M68 4h104v4h-104zM20 8h196v4h-196zM8 12h224v4h-224zM8 16h224v4h-224zM8 20h224v4h-224zM8 24h224v4h-224zM8 28h224v4h-224zM8 32h224v4h-224zM8 36h224v4h-224zM8 40h224v4h-224zM8 44h224v4h-224zM12 48h216v4h-216zM12 52h216v4h-216zM12 56h216v4h-216zM16 60h208v4h-208zM16 64h208v4h-208zM20 68h200v4h-200zM20 72h200v4h-200zM24 76h192v4h-192zM28 80h184v4h-184zM32 84h176v4h-176zM36 88h168v4h-168zM40 92h160v4h-160zM44 96h152v4h-152zM48 100h144v4h-144zM56 104h128v4h-128zM72 108h96v4h-96zM92 112h56v4h-56z" fill="none" stroke="#7A2442" stroke-width="8"/><path d="M68 4h104v4h-104zM20 8h196v4h-196zM8 12h224v4h-224zM8 16h224v4h-224zM8 20h224v4h-224zM8 24h224v4h-224zM8 28h224v4h-224zM8 32h224v4h-224zM8 36h224v4h-224zM8 40h224v4h-224zM8 44h224v4h-224zM12 48h216v4h-216zM12 52h216v4h-216zM12 56h216v4h-216zM16 60h208v4h-208zM16 64h208v4h-208zM20 68h200v4h-200zM20 72h200v4h-200zM24 76h192v4h-192zM28 80h184v4h-184zM32 84h176v4h-176zM36 88h168v4h-168zM40 92h160v4h-160zM44 96h152v4h-152zM48 100h144v4h-144zM56 104h128v4h-128zM72 108h96v4h-96zM92 112h56v4h-56z" fill="#B23A62"/><path d="M96 80h48v4h-48zM84 84h72v4h-72zM76 88h88v4h-88zM68 92h104v4h-104zM64 96h112v4h-112zM72 100h96v4h-96zM84 104h72v4h-72zM104 108h32v4h-32z" fill="#F28DB2"/>' : `<path d="M8 12 Q120 -4 232 12 Q238 66 190 104 Q120 128 50 104 Q2 66 8 12Z" fill="#B23A62" stroke="#8E2A4C" stroke-width="4"/><path d="M62 98 Q120 58 178 98 Q120 124 62 98Z" fill="#F28DB2"/>`}${order.map(tooth).join('')}</svg>
       <div class="bc-top"><span class="bc-dots"><i></i><i></i><i></i></span><b class="bc-hint"></b></div>
       <div class="bc-say"></div>
-      <button class="bc-tube" aria-label="치약"><svg viewBox="0 0 120 60"><path d="M8 8 L14 52 L84 44 V16Z" fill="#8FE0C9" stroke="#4FB79A" stroke-width="3" stroke-linejoin="round"/><path d="M6 6 h8 l4 48 h-8z" fill="#D9F5EC" stroke="#4FB79A" stroke-width="2.4"/><rect x="84" y="20" width="18" height="20" rx="4" fill="#fff" stroke="#4FB79A" stroke-width="3"/><path d="M36 22 c-6 -6 -14 1 -6 8 l7 7 7 -7 c8 -7 0 -14 -8 -8z" fill="#fff"/></svg><span>치약</span></button>
-      <button class="bc-cup" aria-label="물컵"><svg viewBox="0 0 60 70"><path d="M10 8 H50 L45 64 H15Z" fill="#EAF6FF" stroke="#5D8FD0" stroke-width="3" stroke-linejoin="round"/><path d="M12.4 26 H47.6 L44 62 H16Z" fill="#9CD0FF"/><path d="M14 26 q8 -6 16 0 t16 0" stroke="#fff" stroke-width="3" fill="none"/></svg><span>물컵</span></button>
-      <div class="bc-brush"><svg viewBox="0 0 230 70"><rect x="56" y="24" width="170" height="17" rx="8.5" fill="#9CC8FF" stroke="#5D8FD0" stroke-width="3"/><rect x="4" y="20" width="62" height="17" rx="8" fill="#fff" stroke="#5D8FD0" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${9 + i * 9}" y="36" width="7" height="22" rx="2.4" fill="${i % 2 ? '#8FE0C9' : '#BDEFE0'}" stroke="#4FB79A" stroke-width="1.4"/>`).join('')}<g class="paste">${[0, 1, 2, 3, 4, 5].map(i => `<ellipse class="pb" cx="${12.5 + i * 9}" cy="${61 - (i % 2) * 1.5}" rx="6.8" ry="5.4" fill="#fff" stroke="#8FE0C9" stroke-width="2"/>`).join('')}</g></svg></div>
+      <button class="bc-tube" aria-label="치약"><svg viewBox="0 0 120 60">${PX ? pfit('paste', 120, 60) : `<path d="M8 8 L14 52 L84 44 V16Z" fill="#8FE0C9" stroke="#4FB79A" stroke-width="3" stroke-linejoin="round"/><path d="M6 6 h8 l4 48 h-8z" fill="#D9F5EC" stroke="#4FB79A" stroke-width="2.4"/><rect x="84" y="20" width="18" height="20" rx="4" fill="#fff" stroke="#4FB79A" stroke-width="3"/><path d="M36 22 c-6 -6 -14 1 -6 8 l7 7 7 -7 c8 -7 0 -14 -8 -8z" fill="#fff"/>`}</svg><span>치약</span></button>
+      <button class="bc-cup" aria-label="물컵"><svg viewBox="0 0 60 70">${PX ? pfit('cup', 60, 70) : `<path d="M10 8 H50 L45 64 H15Z" fill="#EAF6FF" stroke="#5D8FD0" stroke-width="3" stroke-linejoin="round"/><path d="M12.4 26 H47.6 L44 62 H16Z" fill="#9CD0FF"/><path d="M14 26 q8 -6 16 0 t16 0" stroke="#fff" stroke-width="3" fill="none"/>`}</svg><span>물컵</span></button>
+      <div class="bc-brush"><svg viewBox="0 0 230 70">${PX ? pimgx('props/brush', 3, 54 - 222 * PIXPROPS.brush[1] / PIXPROPS.brush[0], 222, 222 * PIXPROPS.brush[1] / PIXPROPS.brush[0]) + `<g class="paste" shape-rendering="crispEdges">${[0, 1, 2, 3, 4, 5].map(i => `<g class="pb">${prects([[7 + i * 7, 54, 8, 12, '#5FBF9F'], [5 + i * 7, 56, 12, 8, '#5FBF9F'], [7 + i * 7, 56, 8, 8, '#fff'], [9 + i * 7, 62, 4, 2, '#BDEFE0']])}</g>`).join('')}</g>` : `<rect x="56" y="24" width="170" height="17" rx="8.5" fill="#9CC8FF" stroke="#5D8FD0" stroke-width="3"/><rect x="4" y="20" width="62" height="17" rx="8" fill="#fff" stroke="#5D8FD0" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${9 + i * 9}" y="36" width="7" height="22" rx="2.4" fill="${i % 2 ? '#8FE0C9' : '#BDEFE0'}" stroke="#4FB79A" stroke-width="1.4"/>`).join('')}<g class="paste">${[0, 1, 2, 3, 4, 5].map(i => `<ellipse class="pb" cx="${12.5 + i * 9}" cy="${61 - (i % 2) * 1.5}" rx="6.8" ry="5.4" fill="#fff" stroke="#8FE0C9" stroke-width="2"/>`).join('')}</g>`}</svg></div>
       <button class="btn small bc-quit">그만할래요</button>`);
     const q = (s) => card.querySelector(s), face = q('.bc-face'), mouth = q('.bc-mouth'), brush = q('.bc-brush'), teeth = [...card.querySelectorAll('.tooth')], clean = Array(ALL).fill(0);
     let step = 0, alive = true, unit = 1, held = false, lx = 0, ly = 0, sndT = 0, sayT = 0, saidHalf = false;
@@ -882,7 +927,7 @@
       else if (S.stage <= 2 && S.temp != null && S.temp < 30) speak('home', pick(['(알이 바들바들 떨어요… 추운가 봐요)', '(알이 오들오들… 담요가 필요해 보여요)']), { silent: true });
       else if (S.stage <= 2 && S.temp != null && S.temp > 70) speak('home', pick(['(알이 땀을 뻘뻘… 너무 더운가 봐요)', '(알이 뜨끈뜨끈해요. 시원한 바람이 필요해 보여요)']), { silent: true });
       else if (sulking) speak('home', L3('sulk'), { silent: true });
-      else if (S.sick && !sleeping && S.stage >= 3 && Math.random() < .6) { Snd.sneeze && Snd.sneeze(); speak('home', pick(['에취! 콜록콜록…', '훌쩍… 콧물이 나와.', '으슬으슬 추워… 콜록.'])); }
+      else if (S.sick && !sleeping && S.stage >= 3 && Math.random() < .6) { Snd.sneeze && Snd.sneeze(); speak('home', pick(['에취! 콜록콜록…', '훌쩍… 콧물이 나와.', '으슬으슬 추워… 콜록.'].concat(noMed() ? ['머리가 뜨거워… 약 먹고 싶어.', '아파서 잠도 안 와… 약 주세요.'] : ['약 먹었으니까… 푹 자고 싶어.']))); }
       else if (S.brushDue && !sleeping && S.stage >= 3 && Date.now() - S.brushDue > 60000 && Math.random() < .5) comeSay(() => speak('home', level() === 'talk' ? pick(['이 닦아 줘! 입에 간식이 남았어.', '치카치카 할 시간이야!']) : '(입을 아~ 벌려요)'));
       else if (askNameReady()) askName();
       else if (S.dream && !S.dream.told && !sleeping && !sulking && level() === 'talk' && Date.now() - (S.dream.at || 0) > 30000) tellDream();
@@ -1167,6 +1212,7 @@
     if (d.k === 'nb' && NB_ART[d.id]) return NB_ART[d.id];
     if (d.k === 'wear' && ITEMS[d.id]) return Art.wearIcon(d.id, S.kind);
     if (d.k === 'book') return ICON.book;
+    if (d.k === 'heart' && Art.uiHas('heart')) return Art.uiIcon('heart');
     if (d.k === 'heart') return '<svg viewBox="0 0 32 32"><path d="M16 27 C4 19 3 11 8 7.5 C11.5 5 14.5 6.5 16 9.5 C17.5 6.5 20.5 5 24 7.5 C29 11 28 19 16 27Z" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/></svg>';
     return Art.icon(d.k === 'candy' ? 'candy' : d.k === 'bubble' ? 'bubble' : 'moon');
   }
@@ -1203,16 +1249,16 @@
   // ---------- 숨바꼭질 ----------
   let hiding = null;
   const HS_SVG = {
-    box: '<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M8 26 L2 12 L44 12 L50 26Z M92 26 L98 12 L56 12 L50 26Z" fill="#F2CA9C" stroke="#B9875A" stroke-width="3" stroke-linejoin="round"/><path d="M8 26 L92 26 L88 76 L12 76Z" fill="#E7B98A" stroke="#B9875A" stroke-width="3" stroke-linejoin="round"/><path d="M34 46 h32" stroke="#B9875A" stroke-width="3" stroke-linecap="round" opacity=".45"/></svg>',
-    quilt: '<svg viewBox="0 0 160 70" aria-hidden="true"><path d="M6 66 C10 30 40 10 80 12 C120 10 150 30 154 66 Z" fill="#FFC7D9" stroke="#E5679A" stroke-width="3"/><path d="M30 42 q20 -8 40 0 q20 8 40 0 q10 -4 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="4 5"/><circle cx="48" cy="54" r="3" fill="#fff"/><circle cx="112" cy="54" r="3" fill="#fff"/></svg>',
-    curtain: () => { const [f, k] = Scene.kcol(S.kind).bed; return `<svg viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M8 2 C2 60 14 120 4 196 Q30 188 56 196 C50 130 58 60 52 2Z" fill="${f}" stroke="${k}" stroke-width="2.4" opacity=".97"/><path d="M22 6 C18 70 26 130 20 190 M38 6 C42 70 34 130 40 190" stroke="${k}" stroke-width="1.6" fill="none" opacity=".35"/></svg>`; }
+    box: Art.pixelOn ? `<svg viewBox="0 0 100 80" aria-hidden="true"><image href="img/props/box.webp?v=${VERSION.slice(1)}" width="100" height="80"/></svg>` : '<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M8 26 L2 12 L44 12 L50 26Z M92 26 L98 12 L56 12 L50 26Z" fill="#F2CA9C" stroke="#B9875A" stroke-width="3" stroke-linejoin="round"/><path d="M8 26 L92 26 L88 76 L12 76Z" fill="#E7B98A" stroke="#B9875A" stroke-width="3" stroke-linejoin="round"/><path d="M34 46 h32" stroke="#B9875A" stroke-width="3" stroke-linecap="round" opacity=".45"/></svg>',
+    get quilt() { return PX ? quiltH() : '<svg viewBox="0 0 160 70" aria-hidden="true"><path d="M6 66 C10 30 40 10 80 12 C120 10 150 30 154 66 Z" fill="#FFC7D9" stroke="#E5679A" stroke-width="3"/><path d="M30 42 q20 -8 40 0 q20 8 40 0 q10 -4 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="4 5"/><circle cx="48" cy="54" r="3" fill="#fff"/><circle cx="112" cy="54" r="3" fill="#fff"/></svg>'; },
+    curtain: () => { if (PX) return psvg('curtain_' + (PIXPROPS['curtain_' + S.kind] ? S.kind : 'cloud'), 60, 200, 1); const [f, k] = Scene.kcol(S.kind).bed; return `<svg viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M8 2 C2 60 14 120 4 196 Q30 188 56 196 C50 130 58 60 52 2Z" fill="${f}" stroke="${k}" stroke-width="2.4" opacity=".97"/><path d="M22 6 C18 70 26 130 20 190 M38 6 C42 70 34 130 40 190" stroke="${k}" stroke-width="1.6" fill="none" opacity=".35"/></svg>`; }
   };
-  const canHide = () => level() === 'talk' && S.stage >= 5 && S.flv >= 2 && !sleeping && !S.sick && !sulking && !toyOn && !editing && !hiding && (S.roomId || 'main') === 'main' && !(S.hs && S.hs.day === S.day && S.hs.n >= 3) && !document.querySelector('.prepcard');
+  const canHide = () => !(S.hs && S.hs.no === S.day) && level() === 'talk' && S.stage >= 5 && S.flv >= 2 && !sleeping && !S.sick && !sulking && !toyOn && !editing && !hiding && (S.roomId || 'main') === 'main' && !(S.hs && S.hs.day === S.day && S.hs.n >= 3) && !document.querySelector('.prepcard');
   function hideAsk() {
     S.hs = S.hs && S.hs.day === S.day ? S.hs : { day: S.day, n: 0 }; S.hs.n++; save();
     comeSay(() => {
       react('happy', 'hop'); speak('home', pick(['우리 숨바꼭질 하자! 내가 숨을게. 열까지 세어 줘!', '심심해~ 숨바꼭질 할래? 내가 꼭꼭 숨을게!']));
-      const c = mkEl('div', 'prepcard hscard', '<b>숨바꼭질 할까요?</b><span>눈을 감고 열까지 세면 친구가 방 어딘가에 숨어요</span><div><button class="btn primary" data-h="go">좋아! 열 세기</button><button class="btn" data-h="no">다음에</button></div>');
+      const c = mkEl('div', 'prepcard hscard', '<b>숨바꼭질 할까요?</b><span>버튼을 눌러 천천히 열까지 세면 친구가 방 어딘가에 숨어요</span><div><button class="btn primary" data-h="go">좋아! 열 세기</button><button class="btn" data-h="no">다음에</button></div>');
       $('room').appendChild(c); setTimeout(() => { if (!c.isConnected) return; c.classList.add('show'); $('bubble').classList.add('hide'); }, 2200);
       c.querySelector('[data-h="go"]').onclick = () => { Snd.tap(); c.remove(); hideStart(); };
       c.querySelector('[data-h="no"]').onclick = () => { Snd.tap(); c.remove(); drawPet('sad'); speak('home', '힝, 알았어. 다음에 꼭 하자!'); };
@@ -1222,11 +1268,10 @@
   function hideStart() {
     if (hiding) return; const room = $('room'), wk = $('walker');
     hiding = { spots: [], at: null, ready: false, iv: [], to: [], miss: 0 };
+    S.hs = S.hs && S.hs.day === S.day ? S.hs : { day: S.day, n: 0 };
     clearTimeout(wanderT); clearTimeout(idleT); objBusy = Date.now() + 600000; $('bubble').classList.add('hide');
-    const veil = mkEl('div', 'hsveil', '<span>눈 감고 열까지 세는 중…</span><b>하나</b>'); room.appendChild(veil); hiding.veil = veil;
-    const NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
-    let n = 0; const iv = setInterval(() => { n++; if (n >= NUM.length) { clearInterval(iv); veil.remove(); hideReady(); return; } veil.querySelector('b').textContent = NUM[n]; Snd.tap(); }, 340); hiding.iv.push(iv);
-    setTimeout(() => wk.classList.add('hs-hidden'), 150);
+    hideCount();
+    setTimeout(() => hiding && wk.classList.add('hs-hidden'), 150);
     const W = room.clientWidth;
     const defs = [{ k: 'box', b: roomBox(680, 440, 780, 520) }, { k: 'quilt', b: roomBox(205, 402, 365, 472) }, { k: 'curtain', b: roomBox(572, 60, 628, 478) }];
     defs.forEach(d => {
@@ -1241,6 +1286,66 @@
       const w = at.b.width, pk = mkEl('div', 'hs-peek', `<div>${Art.draw(S.kind, S.stage, 'happy', showAcc())}</div>`), h = w * .62;
       Object.assign(pk.style, { left: (at.left + w * .1) + 'px', width: w * .8 + 'px', height: h + 'px', top: (at.b.top + at.b.height * .33 - h) + 'px' }); room.appendChild(pk); hiding.peek = pk;
     }
+  }
+  // 열까지 세기: 버튼을 한 번 누를 때마다 하나씩, 꾹 누르면 천천히 센다. 너무 빨리 세면 친구가 튀어나와 다시 세라고 하고,
+  // 세 번 잇달아 그러면 화가 나서 우정이 줄고 삐져 오늘은 숨바꼭질을 하지 않는다.
+  const HS_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  const HS_LONG = ['하~나', '두~울', '세~엣', '네~엣', '다~섯', '여~섯', '일~곱', '여~덟', '아~홉', '여~얼'];
+  const HS_HOLD = 450, HS_GAP = 520, HS_FAST = 3; // 이만큼 눌렀거나 앞 숫자와 이만큼 떨어지면 천천히 센 것, 빠른 숫자가 잇달아 3개면 다시
+  function hideCount() {
+    let veil = hiding.veil;
+    if (!veil) { veil = hiding.veil = mkEl('div', 'hsveil'); $('scr-home').appendChild(veil); }
+    veil.className = 'hsveil';
+    veil.innerHTML = `<span>눈 감고 천천히 열까지 세어 주세요</span><b class="hs-said">…</b><div class="hs-dots">${'<i></i>'.repeat(10)}</div>
+      <button class="hs-count" type="button"><em></em><strong>${HS_NUM[0]}</strong><small>눌러서 세기 · 꾹 누르면 천천히</small></button><button class="btn hs-quit" type="button">그만할래</button>`;
+    const btn = veil.querySelector('.hs-count'), said = veil.querySelector('.hs-said'), dots = veil.querySelectorAll('.hs-dots i');
+    let n = 0, down = 0, last = 0, fast = 0, longT = 0;
+    const press = () => { if (down || n >= 10) return; down = Date.now(); btn.classList.add('on'); Snd.tap(); longT = setTimeout(() => { said.textContent = HS_LONG[n]; btn.classList.add('long'); }, HS_HOLD); };
+    const cancel = () => { down = 0; clearTimeout(longT); btn.classList.remove('on', 'long'); };
+    const release = () => {
+      if (!down || !hiding) return; const now = Date.now(), held = now - down; cancel(); poked();
+      fast = last && held < HS_HOLD && now - last < HS_GAP ? fast + 1 : 0; // 천천히 한 번 세면 처음부터
+      last = now; said.textContent = held >= HS_HOLD ? HS_LONG[n] : HS_NUM[n]; said.classList.remove('pop'); void said.offsetWidth; said.classList.add('pop');
+      dots[n].classList.add('on'); n++;
+      if (fast >= HS_FAST) { hideTooFast(); return; }
+      if (n < 10) { btn.querySelector('strong').textContent = HS_NUM[n]; return; }
+      btn.disabled = true; S.hs.fail = 0; save();
+      hiding.to.push(setTimeout(() => { if (!hiding) return; hiding.veil.remove(); hiding.veil = null; hideReady(); }, 700));
+    };
+    btn.onpointerdown = (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (x) { } press(); };
+    btn.onpointerup = release; btn.onpointercancel = cancel; btn.oncontextmenu = (e) => e.preventDefault();
+    btn.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } };
+    btn.onkeyup = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } };
+    veil.querySelector('.hs-quit').onclick = () => { Snd.tap(); hideEnd('quit'); };
+  }
+  function hideTooFast() {
+    const veil = hiding.veil, fail = S.hs.fail = (S.hs.fail || 0) + 1, mad = fail >= 3;
+    const text = mad ? '흥! 자꾸 엉터리로 세고! 이제 너랑 숨바꼭질 안 해!' : fail === 2 ? '또 빨리 셌지! 한 번만 더 그러면 나 정말 삐질 거야!' : '너무 빨라! 아직 숨지도 못했어. 천천히 다시 세어 줘!';
+    veil.className = 'hsveil mad' + (mad ? ' angry' : '');
+    veil.innerHTML = `<div class="hs-say">${text}</div><div class="hs-pet"><div class="hs-face">${Art.draw(S.kind, S.stage, 'pout', showAcc())}</div>
+      <svg class="hs-vein" viewBox="0 0 40 40" aria-hidden="true"><path d="M16 3 Q18 17 3 17 M24 3 Q22 17 37 17 M16 37 Q18 23 3 23 M24 37 Q22 23 37 23" fill="none" stroke="#FF4F6D" stroke-width="5" stroke-linecap="round"/></svg></div>
+      <button class="btn primary hs-ok" type="button" disabled>${mad ? '미안해…' : '다시 천천히 셀게'}</button>`;
+    Snd.ouch(); if (mad) setTimeout(() => Snd.ouch(), 260);
+    const ok = veil.querySelector('.hs-ok');
+    hiding.to.push(setTimeout(() => { ok.disabled = false; }, 1200)); // 마구 누르다가 그냥 넘기지 않게
+    if (mad) { S.hs.no = S.day; S.hs.fail = 0; ok.onclick = () => { Snd.tap(); hideSulk(); }; hideAngry(); }
+    else ok.onclick = () => { Snd.tap(); hideCount(); };
+    save();
+  }
+  // 화가 난 순간 벌을 매긴다(창을 그냥 닫거나 다른 화면으로 가도 남게)
+  function hideAngry() {
+    const down = loseFriend(8); addNeed('mood', -12); S.log.push({ e: 'sulk' }); renderNeeds(); save();
+    hiding.mad = true;
+    setTimeout(() => toast(`친구가 단단히 삐졌어요. <b>${down ? '우정이 줄었어요' : '친구가 속상해해요'}</b>`), 900);
+  }
+  const HS_SULK = ['흥! 말 걸지 마.', '숫자도 제대로 안 세고… 흥!', '오늘은 숨바꼭질 안 해!'];
+  function hideSulk() { hideEnd('angry'); }
+  function sulkNow() {
+    sulking = true; sulkWhy = 'count'; taps = []; clearTimeout(sulkT); clearTimeout(moodT); clearTimeout(wanderT);
+    drawPet('pout'); runAway(); $('walker').classList.add('sulk');
+    speak('home', pick(HS_SULK), { silent: true });
+    setTimeout(() => toast('삐졌어요. <b>살살 문질러서</b> 달래 주세요. 숨바꼭질은 내일 다시!'), 2600);
+    sulkT = setTimeout(sulkEnd, 60000);
   }
   function hideTell(strong) {
     if (!hiding || !hiding.ready) return; const d = hiding.spots.find(s => s.k === hiding.at);
@@ -1267,6 +1372,8 @@
     H.iv.forEach(clearInterval); H.to.forEach(clearTimeout); H.veil && H.veil.remove(); H.peek && H.peek.remove();
     const d = H.spots.find(s => s.k === H.at); H.spots.forEach(s => s.el && s.el.remove());
     const wk = $('walker'); objBusy = 0;
+    if (H.mad && how === 'angry') { wk.classList.remove('hs-hidden'); sulkNow(); return; }
+    if (how === 'quit') { wk.classList.remove('hs-hidden'); react('sad'); speak('home', '힝, 벌써 그만해? 다음에 또 하자!'); poked(); startWander(); return; }
     if (d && how !== 'abort') { wk.classList.add('fast'); wk.style.left = d.cx + '%'; wk.style.bottom = ''; setTimeout(() => wk.classList.remove('fast'), 700); }
     wk.classList.remove('hs-hidden');
     if (how === 'found') {
@@ -1281,8 +1388,8 @@
   // ---------- 누르기 · 쓰다듬기 · 마구 두드리기 ----------
   // 한 번 누르면 반가워하고, 문지르면 좋아하고, 짧은 시간에 여러 번 두드리면 아파서 울며 도망간다.
   // 울고 나면 한동안 삐쳐 있고, 살살 문질러 달래 주면 화해한다(벌은 기분이 조금 떨어지는 것뿐).
-  let lastPoke = 0, taps = [], sulking = false, sulkT = null, sulkHint = false, ouchAt = 0, madeAt = 0;
-  const L3 = (cat) => lineFrom(LINES3[S.kind][level()][cat], 'l3' + cat);
+  let lastPoke = 0, taps = [], sulking = false, sulkWhy = '', sulkT = null, sulkHint = false, ouchAt = 0, madeAt = 0;
+  const L3 = (cat) => (cat === 'sulk' && sulkWhy === 'count' ? pick(HS_SULK) : lineFrom(LINES3[S.kind][level()][cat], 'l3' + cat));
   function runAway(fromX) {
     const wk = $('walker'), cur = parseFloat(wk.style.left) || 55;
     wk.classList.remove('flying'); wk.style.bottom = ''; wk.classList.add('run'); wk.classList.toggle('egg', S.stage <= 2);
@@ -1293,7 +1400,7 @@
     ouchAt = Date.now(); Snd.ouch(); react('sad', 'ouch'); speak('home', L3('ouch'), { silent: true }); addNeed('mood', -2); renderNeeds();
   }
   function cry(fromX) {
-    sulking = true; taps = []; clearTimeout(sulkT); clearTimeout(moodT);
+    sulking = true; sulkWhy = ''; taps = []; clearTimeout(sulkT); clearTimeout(moodT);
     Snd.cry(S.kind); drawPet('cry'); runAway(fromX);
     $('walker').classList.add('sulk');
     speak('home', L3('cry'), { silent: true });
@@ -1423,6 +1530,7 @@
     if (!S.light) {
       if (sleeping || S.asleep) { speak('home', S.stage <= 2 ? '(알이 어둠 속에서 새근새근)' : '(불을 꺼 주니 더 푹 자요… 새근새근)', { silent: true }); return; }
       if (S.stage <= 2) { speak('home', night ? '(깜깜해지니 알이 새근새근 잠들어요)' : '(알이 깜짝! 낮인데 어두워졌어요)', { silent: true }); return; }
+      if (noMed()) { speak('home', talk ? '콜록… 불을 꺼도 잠이 안 와. 약 먹고 싶어.' : '(콜록콜록… 뒤척뒤척)'); return; }
       if (night && S.needs.energy < 70) { speak('home', talk ? pick(['불 끄니까 스르르 졸려… 잘 자!', '하암… 깜깜하니까 눈이 감겨. 잘 자!']) : '(하암… 스르르)'); setTimeout(() => { if (S.light === false) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; save(); renderHome(); } }, 2200); return; }
       speak('home', night ? (talk ? '아직 안 졸린데… 깜깜해서 아무것도 안 보여!' : '(두리번두리번)') : (talk ? (S.kind === 'cloud' ? '어? 낮인데 깜깜해! 깜짝 놀랐잖아.' : '깜짝이야! 낮인데 왜 불을 꺼?') : '(깜짝!)'));
     } else {
@@ -1784,7 +1892,7 @@
   // ---- 1. 깃털 낚싯대: 손가락으로 흔들면 친구가 쫓아와 폴짝 뛰어 잡는다 ----
   function featherPlay(tok, e, el) {
     $('room-bg').innerHTML = roomSVG('feather');
-    const f = mk('tfeather', `<svg viewBox="0 0 60 110" aria-hidden="true"><path d="M30 0 V56" stroke="#A8A3B8" stroke-width="1.6"/><g class="fsw"><path d="M30 56 c-13 4 -17 24 -10 42 c11 -5 17 -22 10 -42z" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M30 58 l-8 36" stroke="#E5679A" stroke-width="1.4"/><path d="M30 56 c9 6 11 20 6 32 c-4 -6 -6 -18 -6 -32z" fill="#FFD3E4" stroke="#E5679A" stroke-width="1.4"/></g></svg>`);
+    const f = mk('tfeather', `<svg viewBox="0 0 60 110" aria-hidden="true"><path d="M30 0 V56" stroke="#A8A3B8" stroke-width="1.6"/><g class="fsw">${PX ? pimgx('props/feather', 17, 53, 26, 26 * PIXPROPS.feather[1] / PIXPROPS.feather[0]) : `<path d="M30 56 c-13 4 -17 24 -10 42 c11 -5 17 -22 10 -42z" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M30 58 l-8 36" stroke="#E5679A" stroke-width="1.4"/><path d="M30 56 c9 6 11 20 6 32 c-4 -6 -6 -18 -6 -32z" fill="#FFD3E4" stroke="#E5679A" stroke-width="1.4"/>`}</g></svg>`);
     let px = 0, py = 0, lastX = 0, vx = 0, held = true, catches = 0, hopT = 0, chaseT = 0;
     const move = (ev) => { const r = rr(); px = ev.clientX - r.left; py = Math.min(ev.clientY - r.top, r.height * .8); };
     move(e); lastX = px; speak('home', TL('feather', 'go'));
@@ -1812,12 +1920,12 @@
 
   // ---- 2. 비눗방울: 막대를 휘두르면 방울이 퍼지고, 친구가 쫓아가 터뜨린다 ----
   function bubblePlay(tok, e, el) {
-    const wand = mk('twand', `<svg viewBox="0 0 40 80" aria-hidden="true"><circle cx="20" cy="14" r="11" fill="rgba(220,240,255,.4)" stroke="#F7A0C1" stroke-width="3.4"/><path d="M20 25 V78" stroke="#F7A0C1" stroke-width="4" stroke-linecap="round"/></svg>`);
+    const wand = mk('twand', PX ? psvg('wand', 40, 80) : `<svg viewBox="0 0 40 80" aria-hidden="true"><circle cx="20" cy="14" r="11" fill="rgba(220,240,255,.4)" stroke="#F7A0C1" stroke-width="3.4"/><path d="M20 25 V78" stroke="#F7A0C1" stroke-width="4" stroke-linecap="round"/></svg>`);
     const bubs = []; let px = 0, py = 0, lx = null, ly = null, held = true, pops = 0, last = performance.now(), lastSpawn = 0, chaseT = 0, hopT = 0, ended = false;
     const move = (ev) => { const r = rr(); px = ev.clientX - r.left; py = ev.clientY - r.top; };
     move(e); speak('home', TL('bubbles', 'go'));
     const spawn = (x, y) => {
-      if (bubs.length > 22) return; const s = R(26, 50), d = document.createElement('i'); d.className = 'tbub';
+      if (bubs.length > 22) return; const s = R(26, 50), d = document.createElement('i'); d.className = 'tbub'; if (PX) d.style.backgroundImage = `url(img/props/bubble.webp?v=${PXV})`;
       d.style.width = d.style.height = s + 'px'; $('room').appendChild(d);
       bubs.push({ el: d, x, y, s, vy: R(28, 56), ph: Math.random() * 6, age: 0 });
     };
@@ -1866,7 +1974,7 @@
   }
 
   // ---- 3. 종이비행기: 날린 뒤 화면을 톡톡 눌러 바람을 후~ 불어 띄우고, 공중의 별을 모은다 ----
-  const PLANE = `<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M98 30 L4 6 L30 30 Z" fill="#fff" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M98 30 L30 30 L18 54 Z" fill="#E3EEFF" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 22 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5z" fill="#FFD36E"/></svg>`;
+  const PLANE = PX ? psvg('plane', 100, 60) : `<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M98 30 L4 6 L30 30 Z" fill="#fff" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M98 30 L30 30 L18 54 Z" fill="#E3EEFF" stroke="#7FB0EA" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 22 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5z" fill="#FFD36E"/></svg>`;
   function planePlay(tok, e, el, b) {
     $('room-bg').innerHTML = roomSVG('plane'); $('room').classList.add('toyplay');
     const N = 6, pl = mk('tplane', PLANE), st = { x: 0, y: 0, vy: 0, a: 0, dir: 1 }, hist = [], stars = [];
@@ -1881,12 +1989,12 @@
       const r = rr(), z = hist[hist.length - 1], a = hist[0], vx = (z[0] - a[0]) / Math.max(16, z[2] - a[2]) * 1000;
       st.dir = Math.abs(vx) > 80 ? (vx < 0 ? -1 : 1) : st.x < r.width / 2 ? 1 : -1; st.vy = -260; Snd.wind();
       sky = mk('tsky', `<div class="tscore"><b>0</b> / ${N}</div>`); hint = eggHint('화면을 톡톡! 바람을 후~ 불어서 별을 모아요');
-      for (let i = 0; i < N; i++) { const d = mk('tstar', `<svg viewBox="-12 -12 24 24">${Art.star(0, 0, 1)}</svg>`), s = { el: d, x: r.width * (.12 + .76 * (i + .5) / N), y: r.height * (.18 + Math.random() * .36) }; d.style.left = s.x + 'px'; d.style.top = s.y + 'px'; stars.push(s); }
+      for (let i = 0; i < N; i++) { const d = mk('tstar', PX ? psvg('star', 24, 24) : `<svg viewBox="-12 -12 24 24">${Art.star(0, 0, 1)}</svg>`), s = { el: d, x: r.width * (.12 + .76 * (i + .5) / N), y: r.height * (.18 + Math.random() * .36) }; d.style.left = s.x + 'px'; d.style.top = s.y + 'px'; stars.push(s); }
       sky.addEventListener('pointerdown', (ev) => {
         if (!alive) return; ev.preventDefault(); poked(); const c = rr();
         st.vy = Math.max(-300, st.vy - 250); Snd.wind(); if (hint) { hint.remove(); hint = null; }
-        const p = mk('tpuff', '<svg viewBox="0 0 60 60"><path d="M8 34 q10 -10 20 0 t22 -2 M14 46 q8 -7 16 0 t16 -2 M18 20 q8 -8 15 0 t13 -2" stroke="#9CC8FF" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'); p.style.left = (ev.clientX - c.left) + 'px'; p.style.top = (ev.clientY - c.top) + 'px'; setTimeout(() => p.remove(), 600);
-        const w = mk('tpuff up', '<svg viewBox="0 0 60 60"><path d="M16 50 V22 M30 54 V14 M44 50 V22" stroke="#BFDCFF" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'); w.style.left = st.x + 'px'; w.style.top = (st.y + 34) + 'px'; setTimeout(() => w.remove(), 500);
+        const p = mk('tpuff', PX ? `<svg viewBox="0 0 60 60" shape-rendering="crispEdges">${prects([[8, 32, 8, 4], [16, 28, 8, 4], [24, 32, 8, 4], [32, 36, 18, 4], [14, 46, 8, 4], [22, 42, 8, 4], [30, 46, 16, 4], [18, 18, 8, 4], [26, 14, 8, 4], [34, 18, 14, 4]].map(r => [...r, '#9CC8FF']))}</svg>` : '<svg viewBox="0 0 60 60"><path d="M8 34 q10 -10 20 0 t22 -2 M14 46 q8 -7 16 0 t16 -2 M18 20 q8 -8 15 0 t13 -2" stroke="#9CC8FF" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'); p.style.left = (ev.clientX - c.left) + 'px'; p.style.top = (ev.clientY - c.top) + 'px'; setTimeout(() => p.remove(), 600);
+        const w = mk('tpuff up', PX ? `<svg viewBox="0 0 60 60" shape-rendering="crispEdges">${prects([[14, 22, 4, 28], [28, 14, 4, 40], [42, 24, 4, 26]].map(r => [...r, '#BFDCFF']))}</svg>` : '<svg viewBox="0 0 60 60"><path d="M16 50 V22 M30 54 V14 M44 50 V22" stroke="#BFDCFF" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'); w.style.left = st.x + 'px'; w.style.top = (st.y + 34) + 'px'; setTimeout(() => w.remove(), 500);
       });
       let last = performance.now(), chaseT = 0, hopT = 0; const t0 = last;
       const step = (t) => {
@@ -1936,12 +2044,25 @@
   function yarnPlay(tok, e, el, b) {
     $('room-bg').innerHTML = roomSVG('yarn'); $('room').classList.add('toyplay');
     const ys = Math.max(38, Math.min(60, rr().width * .045));
-    const yb = mk('tyarn', `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M5 14 q15 6 30 -2 M3 22 q17 8 34 -2 M9 32 q12 3 22 -6 M15 3 q-5 17 4 34" stroke="#E5679A" stroke-width="1.7" fill="none"/></svg>`);
+    const yb = mk('tyarn', PX ? psvg('yarn', 40, 40) : `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M5 14 q15 6 30 -2 M3 22 q17 8 34 -2 M9 32 q12 3 22 -6 M15 3 q-5 17 4 34" stroke="#E5679A" stroke-width="1.7" fill="none"/></svg>`);
     yb.style.width = yb.style.height = ys + 'px';
-    const th = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); th.setAttribute('class', 'tthread draw'); th.innerHTML = '<path d=""/>'; $('room').appendChild(th);
+    const th = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); th.setAttribute('class', 'tthread draw'); th.innerHTML = PX ? '<path class="yo"/><path class="ym"/><path class="yh"/><path class="ys"/>' : '<path d=""/>'; if (PX) th.setAttribute('shape-rendering', 'crispEdges'); $('room').appendChild(th);
     let alive = true, P = [], rot = 0, pad = null, idle = null, hint = eggHint('손가락으로 바닥에 실 그림을 그려 보세요');
     const at = (x, y) => { yb.style.transform = `translate(${x - ys / 2}px, ${y - ys / 2}px) rotate(${rot}deg)`; };
-    const line = (Q) => th.firstChild.setAttribute('d', Q.length < 2 ? '' : 'M' + Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
+    const line = (Q) => {
+      if (!PX) { th.firstChild.setAttribute('d', Q.length < 2 ? '' : 'M' + Q.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')); return; }
+      const c = 4, cells = [], seen = new Set();
+      const dot = (x, y) => { const k = x + ',' + y; if (!seen.has(k)) { seen.add(k); cells.push([x * c, y * c]); } };
+      for (let i = 1; i < Q.length; i++) {
+        let x = Math.round(Q[i - 1][0] / c), y = Math.round(Q[i - 1][1] / c); const X = Math.round(Q[i][0] / c), Y = Math.round(Q[i][1] / c), dx = Math.abs(X - x), dy = -Math.abs(Y - y), sx = x < X ? 1 : -1, sy = y < Y ? 1 : -1;
+        let err = dx + dy; dot(x, y);
+        while (x !== X || y !== Y) { const e2 = 2 * err; if (e2 >= dy) { err += dy; x += sx; } if (e2 <= dx) { err += dx; y += sy; } dot(x, y); }
+      }
+      const sq = (list, off, size) => list.map(([x, y]) => `M${x + off} ${y + off}h${size}v${size}h-${size}z`).join('');
+      const [yo, ym, yh, ys2] = th.children;
+      yo.setAttribute('d', sq(cells, -4, 12)); ym.setAttribute('d', sq(cells, -2, 8));
+      yh.setAttribute('d', sq(cells.filter((p, i) => i % 4 === 0), -2, 4)); ys2.setAttribute('d', sq(cells.filter((p, i) => i % 4 === 2), 2, 4));
+    };
     const clean = () => { alive = false; clearTimeout(idle); clearInterval(watch); yb.remove(); th.remove(); if (pad) pad.remove(); if (hint) hint.remove(); };
     toyAbort = () => { clean(); toyEnd(tok); };
     const watch = setInterval(() => { if (alive && !homeOn()) toyAbort && toyAbort(); }, 400);
@@ -1986,7 +2107,7 @@
     const lay = mk('tblocks', `<div class="ttray" style="left:${tx}px;top:${floor - th}px;width:${tw}px;height:${th}px"><i></i></div><div class="tghost"></div><button class="btn small tdone">그만할래요</button>`);
     const hint = eggHint(''), ghost = lay.querySelector('.tghost'); let alive = true, turn = 'busy', topB = null; const set = [];
     const blocks = [...Array(n)].map((_, i) => {
-      const wide = i % 2 === 0, d = document.createElement('div'); d.className = 'tblk' + (wide ? '' : ' cube'); Object.assign(d.style, { width: (wide ? 2 : 1) * u + 'px', height: u + 'px', background: COL[i] }); lay.appendChild(d);
+      const wide = i % 2 === 0, d = document.createElement('div'); d.className = 'tblk' + (wide ? '' : ' cube'); Object.assign(d.style, { width: (wide ? 2 : 1) * u + 'px', height: u + 'px', background: PX ? `url(img/props/${wide ? 'block' : 'cube'}${i}.webp?v=${PXV}) center / 100% 100% no-repeat` : COL[i] }); lay.appendChild(d);
       return { el: d, cube: !wide, w: (wide ? 2 : 1) * u, h: u, x: 0, y: 0, rot: 0, lv: 0 };
     });
     [0, 1].forEach(row => { let x = tx + gap; blocks.slice(row * per, (row + 1) * per).forEach(B => { B.hx = B.x = x; B.hy = B.y = floor - gap - u - row * (u + gap); x += B.w + gap; }); });
@@ -2372,7 +2493,7 @@
     });
     actClean.push(() => field.querySelectorAll('.balloon').forEach(e => e.remove()));
   }
-  const BALLOON = (c) => `<svg viewBox="0 0 60 110" aria-hidden="true"><path d="M30 70 q-6 14 4 24 q-8 8 -2 16" fill="none" stroke="#B9A7C4" stroke-width="2"/><ellipse cx="30" cy="34" rx="24" ry="30" fill="${c}"/><path d="M26 64 h8 l-4 6z" fill="${c}"/><ellipse cx="21" cy="22" rx="6" ry="9" fill="#fff" opacity=".5"/></svg>`;
+  const BALLOON = (c) => PX ? psvg('balloon' + Math.max(0, ['#F7A0C1', '#FFD36E', '#9EC2F2'].indexOf(c)), 60, 110, 0) : `<svg viewBox="0 0 60 110" aria-hidden="true"><path d="M30 70 q-6 14 4 24 q-8 8 -2 16" fill="none" stroke="#B9A7C4" stroke-width="2"/><ellipse cx="30" cy="34" rx="24" ry="30" fill="${c}"/><path d="M26 64 h8 l-4 6z" fill="${c}"/><ellipse cx="21" cy="22" rx="6" ry="9" fill="#fff" opacity=".5"/></svg>`;
 
   // =====================================================================
   // 산책길 이웃: 장소마다 사는 동물이 이야기 속 수학 부탁을 한다
@@ -2425,7 +2546,14 @@
     hedgehog: (F) => `<svg viewBox="0 0 100 100"><g class="nbflip" transform="translate(100 0) scale(-1 1)"><ellipse cx="42" cy="91" rx="7" ry="4" fill="#7A5440"/><ellipse cx="74" cy="91" rx="7" ry="4" fill="#7A5440"/><path d="M26.7 67.6 L16.0 62.4 L26.5 57.0 L19.0 48.1 L31.1 47.2 L27.8 36.0 L39.7 39.6 L41.2 27.9 L50.9 35.5 L57.0 25.0 L63.1 35.5 L72.8 27.9 L74.3 39.6 L86.2 36.0 L82.9 47.2 L95.0 48.1 L87.5 57.0 L98.0 62.4 L87.3 67.6 C92 80 82 90 62 90 C44 90 30 84 26.7 67.6Z" fill="#8A6248" stroke="#5A3E2E" stroke-width="3" stroke-linejoin="round"/><path d="M33.4 58.5 L27.2 51.8 L36.8 51.1 L34.1 42.4 L43.5 45.5 L44.6 36.2 L52.2 42.4 L57.0 34.0 L61.8 42.4 L69.4 36.2 L70.5 45.5 L79.9 42.4 L77.2 51.1 L86.8 51.8 L80.6 58.5 C80 68 68 72 57 72 C46 72 36 68 33.4 58.5Z" fill="#A98062"/><path d="M48 44 l3 -6 M60 40 l1 -7 M72 46 l4 -5 M40 52 l-4 -5" stroke="#C9A27E" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M40 86 Q62 94 86 82" stroke="#F6DEC0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M48 54 C38 48 25 52 19 61 C15 67 6 69 6 74 C6 79 13 82 22 82 C32 88 50 87 55 76 C58 66 55 58 48 54Z" fill="#F6DEC0" stroke="#C9A27E" stroke-width="2.6" stroke-linejoin="round"/><path d="M15 66 L17 55 L23 58 L24 47 L31 52 L35 41 L41 48 L47 39 L50 47 L57 42 L57 51 L63 52 L58 62 Q52 57 45 59 Q38 55 31 59 Q24 60 15 66Z" fill="#8A6248" stroke="#5A3E2E" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 52 l-1 -4 M37 47 l0 -4 M48 46 l1 -4" stroke="#C9A27E" stroke-width="1.8" stroke-linecap="round" opacity=".7"/><path d="M52 61 C50 54 55 50 60 52 C64 54 63 60 58 62Z" fill="#F6DEC0" stroke="#C9A27E" stroke-width="2.2"/><path d="M55 59 C55 56 58 55 60 56" stroke="#F7A0C1" stroke-width="2.4" fill="none" stroke-linecap="round"/>${F}<ellipse cx="7.6" cy="73.6" rx="3.6" ry="3.1" fill="#3A2A30"/><circle cx="6.6" cy="72.6" r="1" fill="#fff"/><ellipse cx="27" cy="74" rx="5" ry="3.2" fill="url(#cn-blush)"/><ellipse cx="46" cy="72" rx="5" ry="3.2" fill="url(#cn-blush)"/><path d="M60 34 Q68 28 76 34 Q76 42 68 49 Q60 42 60 34Z" fill="#F2678F" stroke="#C94775" stroke-width="1.6" stroke-linejoin="round"/><path d="M62 33 L64 28 L68 32 L72 28 L74 33Z" fill="#7CC48A" stroke="#4E9A60" stroke-width="1.2" stroke-linejoin="round"/><circle cx="65" cy="37" r=".9" fill="#FFE6A8"/><circle cx="71" cy="37" r=".9" fill="#FFE6A8"/><circle cx="68" cy="42" r=".9" fill="#FFE6A8"/></g></svg>`,
     owl: (F) => `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="30" ry="32" fill="#9C86C9" stroke="#6E5CA3" stroke-width="3"/><path d="M24 34 l-4 -16 l14 10z M76 34 l4 -16 l-14 10z" fill="#9C86C9" stroke="#6E5CA3" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="50" cy="70" rx="18" ry="16" fill="#E9E1FF"/><path d="M40 66 q4 4 8 0 M52 72 q4 4 8 0 M42 78 q4 4 8 0" stroke="#C9B8FF" stroke-width="2" fill="none"/><circle cx="38" cy="46" r="11" fill="#fff" stroke="#6E5CA3" stroke-width="2.4"/><circle cx="62" cy="46" r="11" fill="#fff" stroke="#6E5CA3" stroke-width="2.4"/><path d="M27 33 q4 -9 12 -11" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5"/>${F}<path d="M46 55 l4 6 l4 -6z" fill="#FFB25A"/><path d="M27 38 h22 M51 38 h22" stroke="#4A3552" stroke-width="2.4"/><circle cx="38" cy="46" r="12.5" fill="none" stroke="#4A3552" stroke-width="2"/><circle cx="62" cy="46" r="12.5" fill="none" stroke="#4A3552" stroke-width="2"/><path d="M50.5 46 h-0" stroke="#4A3552" stroke-width="2"/></svg>`
   };
-  const nbArt = (id, mood) => NB_SVG[id] ? NB_SVG[id](nbFace(id, mood || 'idle')) : '';
+  // 도트 이웃: 표정 그림 다섯 장(idle·happy·sad·wide·sleepy). 고슴도치는 다른 이웃처럼 오른쪽을 보게 뒤집는다
+  const NB_PX = { happy: 'happy', chew: 'happy', tickle: 'happy', smug: 'happy', full: 'happy', sad: 'sad', pout: 'sad', wide: 'wide', dizzy: 'wide', sleepy: 'sleepy', sleep: 'sleepy' };
+  const nbPix = (id, mood) => {
+    const [w, h] = PIXPROPS['nb_' + id], k = Math.min(92 / w, 88 / h), img = pimgx(`nb/${id}_${NB_PX[mood] || 'idle'}`, (100 - w * k) / 2, 96 - h * k, w * k, h * k);
+    return `<svg viewBox="0 0 100 100">${id === 'hedgehog' ? `<g transform="translate(100 0) scale(-1 1)">${img}</g>` : img}</svg>`;
+  };
+  const nbArt = (id, mood) => NB_SVG[id] ? (PX ? nbPix(id, mood) : NB_SVG[id](nbFace(id, mood || 'idle'))) : '';
+  if (PX) setTimeout(() => Object.keys(NB_SVG).forEach(id => ['idle', 'happy', 'sad', 'wide', 'sleepy'].forEach(m => { new Image().src = `img/nb/${id}_${m}.webp?v=${PXV}`; })), 4000);
   const NB_ART = Object.fromEntries(Object.keys(NB_SVG).map(k => [k, nbArt(k)]));
   let nq = null, nPlace = null;
   function openNeighbor(place) {
@@ -2667,7 +2795,7 @@
   // 맞히면 친구(와 손님)가 그 방향으로 춤을 춘다. 음악·화살표·춤 모두 코드로 직접 만듦
   const DIRS = [['l', '왼쪽'], ['d', '아래'], ['u', '위'], ['r', '오른쪽']];
   const DCOL = { l: '#F7A0C1', d: '#9EC2F2', u: '#8FE0C9', r: '#FFC94A' };
-  const ARW = (k, ghost) => `<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M20 3 L37 21 H27 V37 H13 V21 H3Z" fill="${ghost ? 'rgba(255,255,255,.75)' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#fff'}" stroke-width="${ghost ? 3.4 : 3}" stroke-linejoin="round"/></svg>`;
+  const ARW = (k, ghost) => PX ? `<svg viewBox="0 0 40 40" aria-hidden="true" shape-rendering="crispEdges" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M16 4h8v4h4v4h4v4h4v8h-8v12h-16v-12h-8v-8h4v-4h4v-4h4z" fill="${ghost ? 'none' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#4A3552'}" stroke-width="${ghost ? 4 : 2}"${ghost ? ' opacity=".6"' : ''}/>${ghost ? '' : '<path d="M16 8h4v4h-4v4h-4v-4h4z" fill="#fff" opacity=".75"/>'}</svg>` : `<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(${{ l: -90, d: 180, u: 0, r: 90 }[k]}deg)"><path d="M20 3 L37 21 H27 V37 H13 V21 H3Z" fill="${ghost ? 'rgba(255,255,255,.75)' : DCOL[k]}" stroke="${ghost ? DCOL[k] : '#fff'}" stroke-width="${ghost ? 3.4 : 3}" stroke-linejoin="round"/></svg>`;
   function rhythmDance(N, onEnd) {
     if (document.querySelector('.dcard') || cam) return;
     poked(); closeVisitMenu(); toyOn = 'dance'; const tok = ++toySeq; clearTimeout(wanderT); objBusy = Date.now() + 36e5; $('bubble').classList.add('hide');
@@ -3402,10 +3530,14 @@
   function wdSay(t) { if (wdAsleep()) t = '(쿨쿨… 자는 동안 옷을 입혀 줘요)'; const b = $('wd-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (!wdAsleep()) emoteText('wd', t); }
   // 자는 동안에는 옷을 갈아입혀도 깨어나 반응하지 않는다(자는 얼굴 그대로)
   const wdAsleep = () => S.stage >= 3 && (sleeping || !!S.asleep);
-  function wdPet(mood = 'idle') { if (wdAsleep()) mood = 'sleep'; else if (mood !== 'idle') emoLock.wd = Date.now(); $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); }
-  let wdFromEdit = false;
+  function wdPet(mood = 'idle') {
+    if (wdAsleep()) mood = 'sleep'; else if (mood !== 'idle') emoLock.wd = Date.now();
+    let a = showAcc(); if (a && tryOn && ITEMS[tryOn].kind === 'acc') a = Object.assign({}, a, { wear: Object.assign({}, a.wear, { [ITEMS[tryOn].slot]: tryOn }) }); // 사기 전 미리 입어 보기(저장하지 않음)
+    $('wd-pet').innerHTML = Art.draw(S.kind, S.stage, mood, a);
+  }
+  let wdFromEdit = false, tryOn = null; // tryOn: 상점에서 골라 둔(아직 사지 않은) 물건
   function openWardrobe(tab) {
-    initWear(); wdTab = tab || 'wear'; paintQ = null; wdPet('happy');
+    initWear(); wdTab = tab || 'wear'; paintQ = null; tryOn = null; wdPet('happy');
     wdSay(S.stage < 3 ? '(알에서 나오면 옷을 입을 수 있어요)' : level() === 'talk' ? pick(['오늘은 뭐 입을까?', '거울 앞에 서니까 두근두근!', '예쁘게 꾸며 줘!']) : L3('care'));
     renderWd(); overlay('ov-wd', true);
   }
@@ -3413,6 +3545,8 @@
     document.querySelectorAll('#wd-tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === wdTab));
     renderPresets();
     const body = $('wd-body'), own = (id) => S.items.includes(id);
+    if (tryOn && (wdTab !== 'shop' || own(tryOn))) { tryOn = null; wdPet(); } // 상점을 벗어나면 미리 입은 옷은 벗는다
+    renderBuyBar();
     if (wdTab === 'wear') {
       const ids = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'acc' && ITEMS[k].slot === wdSlot);
       body.innerHTML = `<div class="slot-row">${SLOTS.map(([k, n]) => `<button class="slot ${wdSlot === k ? 'on' : ''}" data-slot="${k}">${n}${S.wear[k] ? ' ●' : ''}</button>`).join('')}</div>
@@ -3432,7 +3566,7 @@
       body.querySelector('[data-off]').onclick = () => { Snd.tap(); delete S.wear[wdSlot]; save(); wdPet(); renderWd(); };
       body.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => {
         const k = b.dataset.wear;
-        if (!own(k)) { Snd.no(); if (ITEMS[k].sew) { wdTab = 'sew'; renderWd(); } else if (!ITEMS[k].gift) { wdTab = 'shop'; renderWd(); } return; }
+        if (!own(k)) { if (ITEMS[k].sew) { Snd.no(); wdTab = 'sew'; renderWd(); } else if (ITEMS[k].gift) Snd.no(); else { Snd.tap(); wdTab = 'shop'; renderWd(); shopPick(k); } return; }
         if (S.stage < 3) { toast('알에서 나오면 입을 수 있어요'); return; }
         if (S.wear[wdSlot] === k) { delete S.wear[wdSlot]; Snd.tap(); save(); wdPet(); wdSay(level() === 'talk' ? `${Prob.jo(ITEMS[k].name, '을')} 벗었어.` : L3('care')); renderWd(); return; }
         S.wear[wdSlot] = k; if (!wdAsleep()) Snd.pop();
@@ -3470,16 +3604,41 @@
     } else {
       const rank = (k) => k === 'partyballoon' && partyOn() ? -9 : (ITEMS[k].kind === 'acc' ? 0 : ITEMS[k].toy ? 1 : 2) * (wdFromEdit ? -1 : 1);
       const ids = Object.keys(ITEMS).filter(k => !own(k) && ITEMS[k].price && !ITEMS[k].sew && !ITEMS[k].gift).sort((a, b) => rank(a) - rank(b));
-      body.innerHTML = `<p class="sub">가진 별사탕 <b>${S.candy}</b>개</p><div class="wd-grid">${ids.map(k => `<button class="wd-item" data-buy="${k}"><span class="ia">${ITEMS[k].kind === 'acc' ? Art.wearIcon(k, S.kind) : Scene.item(k)}</span><b>${ITEMS[k].name}</b><small>${ITEMS[k].kind === 'acc' ? '옷' : ITEMS[k].toy ? '놀잇감' : '가구'} · 별사탕 ${ITEMS[k].price}</small></button>`).join('') || '<p class="sub">모두 모았어요!</p>'}</div>`;
-      body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-        const k = b.dataset.buy, I = ITEMS[k];
-        if (S.candy < I.price) { Snd.no(); toast(`별사탕이 ${I.price - S.candy}개 더 필요해요. 나들이에서 문제를 풀어 모아요!`); return; }
-        S.candy -= I.price; S.items.push(k); Snd.combo(); hud(); save();
-        toast(`<b>${I.name}</b>${Prob.jo(I.name, '이').slice(I.name.length)} 도착했어요!`);
-        if (k === 'partyballoon') { initRooms(); S.place.main[k] = Scene.clampPos(k, 500, 150); S.log.push({ e: 'decor', id: k }); syncDecor(); save(); overlay('ov-wd', false); renderHome(); return; }
-        if (I.kind === 'acc') { wdSlot = I.slot; wdTab = 'wear'; } else setTimeout(() => toast(I.toy ? `<b>꾸미기</b>에서 방에 놓으면 ${NM()}랑 같이 놀 수 있어요!` : '<b>꾸미기</b>에서 방에 놓을 수 있어요'), 2500); renderWd();
-      });
+      body.innerHTML = `<p class="sub">가진 별사탕 <b>${S.candy}</b>개 · 누르면 먼저 구경해요</p><div class="wd-grid">${ids.map(k => `<button class="wd-item ${tryOn === k ? 'sel' : ''}" data-buy="${k}"><span class="ia">${ITEMS[k].kind === 'acc' ? Art.wearIcon(k, S.kind) : Scene.item(k)}</span><b>${ITEMS[k].name}</b><small>${ITEMS[k].kind === 'acc' ? '옷' : ITEMS[k].toy ? '놀잇감' : '가구'} · 별사탕 ${ITEMS[k].price}</small></button>`).join('') || '<p class="sub">모두 모았어요!</p>'}</div>`;
+      body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { Snd.tap(); shopPick(tryOn === b.dataset.buy ? null : b.dataset.buy); });
     }
+  }
+  // 상점: 누르면 거울에서 입어 보고, 아래 '구입' 단추를 눌러야 산다
+  function shopPick(k) {
+    tryOn = k;
+    $('wd-body').querySelectorAll('[data-buy]').forEach(b => b.classList.toggle('sel', b.dataset.buy === k));
+    renderBuyBar();
+    const sel = $('wd-body').querySelector('[data-buy].sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+    const acc = k && ITEMS[k].kind === 'acc';
+    wdPet(acc ? 'happy' : 'idle');
+    if (!acc) return;
+    if (S.stage < 3) { wdSay('(알에서 나오면 입어 볼 수 있어요)'); return; }
+    const p = $('wd-pet'); p.classList.remove('hop'); if (!wdAsleep()) { void p.offsetWidth; p.classList.add('hop'); }
+    wdSay(level() === 'talk' ? pick(['이거 어때? 어울려?', '입어 보니까 두근두근!', '거울 좀 볼게… 어때?']) : L3('care'));
+  }
+  function renderBuyBar() {
+    const bar = $('wd-buy'), I = wdTab === 'shop' && tryOn ? ITEMS[tryOn] : null;
+    bar.hidden = !I; if (!I) { bar.innerHTML = ''; return; }
+    const lack = I.price - S.candy;
+    bar.innerHTML = `<span class="bi">${I.kind === 'acc' ? Art.wearIcon(tryOn, S.kind) : Scene.item(tryOn)}</span><span class="bt"><b>${I.name}</b><small>별사탕 ${I.price}${lack > 0 ? ` · ${lack}개 모자라요` : ''}</small></span><button class="btn ${lack > 0 ? '' : 'primary'}" id="wd-buy-go">구입</button>`;
+    $('wd-buy-go').onclick = () => buyPicked(tryOn);
+  }
+  function buyPicked(k) {
+    const I = ITEMS[k]; if (!I || S.items.includes(k)) return;
+    if (S.candy < I.price) { Snd.no(); toast(`별사탕이 ${I.price - S.candy}개 더 필요해요. 나들이에서 문제를 풀어 모아요!`); return; }
+    S.candy -= I.price; S.items.push(k); tryOn = null; Snd.combo(); hud(); save();
+    toast(`<b>${I.name}</b>${Prob.jo(I.name, '이').slice(I.name.length)} 도착했어요!`);
+    if (k === 'partyballoon') { initRooms(); S.place.main[k] = Scene.clampPos(k, 500, 150); S.log.push({ e: 'decor', id: k }); syncDecor(); save(); overlay('ov-wd', false); renderHome(); return; }
+    if (I.kind === 'acc') {
+      wdSlot = I.slot; wdTab = 'wear'; renderWd();
+      // 입어 보던 옷은 산 뒤에도 그대로 입고 있게(옷장에서 누른 것과 같은 반응)
+      const w = $('wd-body').querySelector(`[data-wear="${k}"]`); if (S.stage >= 3 && w) w.click(); else wdPet();
+    } else { setTimeout(() => toast(I.toy ? `<b>꾸미기</b>에서 방에 놓으면 ${NM()}랑 같이 놀 수 있어요!` : '<b>꾸미기</b>에서 방에 놓을 수 있어요'), 2500); renderWd(); }
   }
   const CAMERA = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // 사진 찍기: 거울이 번쩍 하고, 지금 모습이 앨범에 모인다
@@ -3540,7 +3699,7 @@
     renderWd();
   }
   document.querySelectorAll('#wd-tabs .tab').forEach(b => b.onclick = () => { Snd.tap(); wdTab = b.dataset.tab; paintQ = null; renderWd(); });
-  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } if (!wdAsleep()) react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
+  $('wd-close').onclick = () => { Snd.tap(); overlay('ov-wd', false); paintQ = null; tryOn = null; renderHome(); if (wdFromEdit) { wdFromEdit = false; setTimeout(enterEdit, 200); return; } if (!wdAsleep()) react('happy', 'hop'); if (canGrow()) setTimeout(() => levelUp(), 300); };
 
   // ---------- 재봉 공방 (나들이처럼 단계마다 문제) ----------
   const SEW_STEPS = [['천 자르기', 'cut', 'area'], ['바느질하기', 'stitch', 'rule'], ['무늬 넣기', 'pattern', 'sym'], ['리본·레이스 달기', 'ribbon', 'frac']];
@@ -3868,7 +4027,7 @@
   function careNo(id) {
     if (S.stage <= 2) return null;
     const N = S.needs, talk = level() === 'talk', now = Date.now();
-    if (wished('care', id)) return null;
+    if (wished('care', id) || (id === 'nap' && S.sick)) return null; // 아플 때는 기운이 있어도 재울 수 있다
     if (id === 'bath' && N.clean >= 70) return ['clean', talk ? pick(['아직 뽀송뽀송해! 목욕은 나중에 할래.', '나 지금 깨끗한걸? 냄새 맡아 봐!']) : '(고개를 절레절레)'];
     if (id === 'nap' && S.napT && now - S.napT < 10 * 60000 && N.energy >= 70) return ['awake', talk ? '방금 일어났는걸? 하나도 안 졸려!' : '(눈이 말똥말똥)'];
     if (id === 'nap' && N.energy >= 70) return ['awake', talk ? pick(['하나도 안 졸려! 더 놀고 싶어.', '아직 기운이 펄펄해!']) : '(눈이 말똥말똥)'];
@@ -3890,6 +4049,7 @@
     if (id === 'sick') return sickCare();
     if (S.stage <= 2) return eggCare(id);
     if (id === 'nap' && sleeping) { speak('home', '(벌써 새근새근 자고 있어요)', { silent: true }); return; }
+    if (id === 'nap' && noMed()) { speak('home', level() === 'talk' ? '콜록콜록… 아파서 잠이 안 와. 약 먹어야 잘 수 있어.' : '(콜록콜록… 뒤척뒤척)'); setTimeout(() => toast('<b>감기 돌보기</b>에서 <b>약</b>을 먼저 먹여 주세요'), 700); return; }
     if (id !== 'feed') { const no = careNo(id); if (no) { refuse('care-' + id, no[1], no[0]); if (id === 'nap') setTimeout(() => toast(`기운(달 막대)이 <b>${Math.round(S.needs.energy)}</b>이에요. <b>70보다 적을 때</b> 재울 수 있어요`), 700); return; } }
     if (id === 'feed') {
       fqSweep(); let own = Object.keys(S.foods).filter(k => S.foods[k] > 0);
@@ -3996,7 +4156,17 @@
     const L = pr.left - fr.left, T = pr.top - fr.top, W = pr.width, H = pr.height;
     const put = (cls, html, x, y, w, h, z) => { const d = document.createElement('div'); d.className = 'actprop ' + cls; d.innerHTML = html; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', zIndex: z }); field.appendChild(d); };
     put('floor', '', 0, T + H * .9, fr.width, fr.height, 0);
-    if (id === 'bath') {
+    // 도트 소품: 너비를 정하면 높이는 그림 비율로
+    const pbox = (n, w) => w * PIXPROPS[n][1] / PIXPROPS[n][0];
+    if (PX && id === 'bath') {
+      const br = bodyRect($('act-pet')), bw = br.width, bh = br.height, wt = br.bottom - fr.top - bh * .13;
+      const tw = bw * 1.55, k = tw / PIXPROPS.tubback[0], th = pbox('tubback', tw), tx = br.left - fr.left + bw / 2 - tw / 2, ty = wt - 29 * k;
+      put('tubback', psvg('tubback', ...PIXPROPS.tubback), tx, ty, tw, th, 0);
+      put('tubfront', psvg('tubfront', ...PIXPROPS.tubfront), tx, ty, tw, th, 3);
+    } else if (PX && (id === 'feed' || id === 'play')) {
+      const n = id === 'feed' ? 'cushion' : 'rug', w = W * (id === 'feed' ? .8 : 1.1), h = pbox(n, w);
+      put(n, psvg(n, ...PIXPROPS[n]), L + W / 2 - w / 2 + (id === 'feed' ? W * .05 : 0), T + H * .9 - h * .5, w, h, 0);
+    } else if (id === 'bath') {
       // 욕조는 몸 아래쪽 1/4만 물에 잠기게: 몸 전체가 보인다
       const br = bodyRect($('act-pet')), bx = br.left - fr.left, bw = br.width, bh = br.height, wt = br.bottom - fr.top - bh * .13;
       put('tubback', `<svg viewBox="0 0 200 60" preserveAspectRatio="none"><ellipse cx="100" cy="30" rx="98" ry="26" fill="#BFE0FF" stroke="#7FB0EA" stroke-width="4"/><ellipse cx="100" cy="30" rx="86" ry="18" fill="#DCEFFF"/></svg>`, bx - bw * .32, wt - bh * .1, bw * 1.64, bh * .22, 0);
@@ -4122,8 +4292,8 @@
   }
 
   // ---------- 뽀득뽀득 목욕: ① 샤워기로 적시기 → ② 비누로 문질러 거품 → ③ 샤워기로 헹구기 (모두 직접 끌어서) ----------
-  const SHOWER = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50 60 C50 40 46 30 34 26" fill="none" stroke="#A9B9D3" stroke-width="6" stroke-linecap="round"/><path d="M12 14 a20 20 0 0 1 36 6 l-4 6 h-28 z" fill="#DCE6F5" stroke="#8EA0BF" stroke-width="2.4" stroke-linejoin="round"/><g fill="#7FB0EA"><circle cx="20" cy="22" r="1.8"/><circle cx="27" cy="23" r="1.8"/><circle cx="34" cy="23" r="1.8"/><circle cx="41" cy="22" r="1.8"/></g></svg>`;
-  const SOAP = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="20" width="44" height="30" rx="12" fill="#FFC7D9" stroke="#E5679A" stroke-width="2.6"/><path d="M18 28 q6 -4 12 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#fff" stroke="#C9BDF3" stroke-width="1.4"><circle cx="46" cy="16" r="6"/><circle cx="54" cy="10" r="4"/><circle cx="38" cy="10" r="3.4"/></g></svg>`;
+  const SHOWER = PX ? psvg('shower', 64, 64) : `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50 60 C50 40 46 30 34 26" fill="none" stroke="#A9B9D3" stroke-width="6" stroke-linecap="round"/><path d="M12 14 a20 20 0 0 1 36 6 l-4 6 h-28 z" fill="#DCE6F5" stroke="#8EA0BF" stroke-width="2.4" stroke-linejoin="round"/><g fill="#7FB0EA"><circle cx="20" cy="22" r="1.8"/><circle cx="27" cy="23" r="1.8"/><circle cx="34" cy="23" r="1.8"/><circle cx="41" cy="22" r="1.8"/></g></svg>`;
+  const SOAP = PX ? psvg('soap', 64, 64) : `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="20" width="44" height="30" rx="12" fill="#FFC7D9" stroke="#E5679A" stroke-width="2.6"/><path d="M18 28 q6 -4 12 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#fff" stroke="#C9BDF3" stroke-width="1.4"><circle cx="46" cy="16" r="6"/><circle cx="54" cy="10" r="4"/><circle cx="38" cy="10" r="3.4"/></g></svg>`;
   function actBath(field, bottom, finish) {
     actPet('sad');
     const fr0 = field.getBoundingClientRect(), pr0 = bodyRect($('act-pet'));
@@ -4417,7 +4587,7 @@
   // 반짝 조각이 떠오르는 효과
   function shardFx(host) {
     if (!host) return; const s = document.createElement('div'); s.className = 'shardfx';
-    s.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 2 L27 15 L38 18 L29 27 L31 38 L20 32 L9 38 L11 27 L2 18 L13 15Z" fill="#FFF3B0" stroke="#F2C75C" stroke-width="2" stroke-linejoin="round"/><path d="M14 16 L20 8 L22 18Z" fill="#fff" opacity=".8"/></svg>';
+    s.innerHTML = PX ? psvg('star', 40, 40) : '<svg viewBox="0 0 40 40"><path d="M20 2 L27 15 L38 18 L29 27 L31 38 L20 32 L9 38 L11 27 L2 18 L13 15Z" fill="#FFF3B0" stroke="#F2C75C" stroke-width="2" stroke-linejoin="round"/><path d="M14 16 L20 8 L22 18Z" fill="#fff" opacity=".8"/></svg>';
     host.appendChild(s); setTimeout(() => s.remove(), 1600);
   }
   function oSay(t) { if (OUT.type === 'walk') { speak('out', t); return; } OUT.say = t; $('obubble').classList.add('hide'); }
@@ -4530,7 +4700,7 @@
       $('rb-home').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(); };
     } else {
       const P = PLACES[o.id]; const first = !S.known.place[o.id]; const ts = TASTE[S.kind].place[o.id]; S.known.place[o.id] = ts;
-      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
+      if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false, med: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
       const bareWalk = !!S.walkBare; S.walkBare = null;
       S.asleep = false; if (bareWalk) addNeed('mood', -10); addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
       S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() });
@@ -4636,9 +4806,11 @@
   };
 
   // ---------- 이야기 ----------
+  // 수첩에 보이는 순서(우정 단계 순). i는 STORY 배열 번호(저장용)
+  const storyOrder = () => STORY[S.kind].map((s, i) => i).sort((a, b) => STORY[S.kind][a].lv - STORY[S.kind][b].lv || a - b);
   function playStory(i) {
     const st = STORY[S.kind][i]; let k = 0;
-    $('story-title').textContent = `이야기 ${i + 1} · ${st.title}`;
+    $('story-title').textContent = `이야기 ${storyOrder().indexOf(i) + 1} · ${st.title}`;
     $('story-art').innerHTML = Art.draw(S.kind, S.stage, 'idle', showAcc());
     const showLine = () => { $('story-text').textContent = st.lines[k]; Snd.babble(1, S.kind); };
     showLine(); overlay('ov-story', true);
@@ -4665,9 +4837,10 @@
   function openBook() {
     const tn = { love: '좋아해', like: '괜찮아', hate: '별로래' };
     const sec = (title, type, ids, nameOf, artOf) => `<div class="book-sec"><h4>${title}</h4><div class="book-items">${ids.map(id => { const k = S.known[type][id]; return `<span class="bi ${k ? '' : 'unk'}"><span class="bic">${artOf(id)}</span>${k ? nameOf(id) : '???'}${k ? `<em class="${k}">${tn[k]}</em>` : ''}</span>`; }).join('')}</div></div>`;
-    const stories = STORY[S.kind].map((s, i) => {
+    const stories = storyOrder().map((i, n) => {
+      const s = STORY[S.kind][i];
       const open = S.flv >= s.lv && S.stage >= 5;
-      return `<button class="story-btn ${open ? '' : 'lock'}" data-i="${i}" ${open ? '' : 'disabled'}><span>이야기 ${i + 1} · ${open ? s.title : '???'}</span><small>${open ? (S.seen.includes(i) ? '다시 듣기' : '새 이야기!') : S.stage < 5 ? '말을 하게 되면' : `우정 ${s.lv}단계`}</small></button>`;
+      return `<button class="story-btn ${open ? '' : 'lock'}" data-i="${i}" ${open ? '' : 'disabled'}><span>이야기 ${n + 1} · ${open ? s.title : '???'}</span><small>${open ? (S.seen.includes(i) ? '다시 듣기' : '새 이야기!') : S.stage < 5 ? '말을 하게 되면' : `우정 ${s.lv}단계`}</small></button>`;
     }).join('');
     $('book-title').textContent = `${NM()}의 수첩`;
     $('book-body').innerHTML =

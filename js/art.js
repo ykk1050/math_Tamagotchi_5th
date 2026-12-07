@@ -101,11 +101,12 @@ const Art = (() => {
     const img = `<image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>`;
     if (cut === undefined) return shadow + img;
     // 몸옷을 입으면 옷 시작 줄 아래의 원래 몸은 그리지 않는다(옷 입은 몸 그림이 대신 들어감 → 팔다리가 겹치지 않음)
+    // 아랫몸 그림과 맞닿는 줄에 실금이 보이지 않게 1칸 겹쳐 그린다
     // cut = [줄] 또는 [줄, 꼬리 x, 꼬리 y]: 꼬리가 있는 오른쪽은 더 위에서부터 지운다
-    const u = S[2] / 128, h2 = S[1] + cut[0] * u + 92, part = (w, h) => { const id = 'pcut' + (++PCUT); return `<clipPath id="${id}"><rect x="-80" y="-92" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id})">${img}</g>`; }; // 안쪽 <svg>는 걷는 애니메이션 때 몸만 따로 흔들려서 clipPath로 자른다
+    const u = S[2] / 128, h2 = S[1] + (cut[0] + 1) * u + 92, part = (w, h) => { const id = 'pcut' + (++PCUT); return `<clipPath id="${id}"><rect x="-80" y="-92" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id})">${img}</g>`; }; // 안쪽 <svg>는 걷는 애니메이션 때 몸만 따로 흔들려서 clipPath로 자른다
     if (cut.length < 3) return shadow + part(160, h2);
     const w2 = S[0] + cut[1] * u + 80;
-    return shadow + part(w2, h2) + part(160, S[1] + cut[2] * u + 92);
+    return shadow + part(w2, h2) + part(160, S[1] + (cut[2] + 1) * u + 92);
   }
   // ---------- 도트 옷 ----------
   // 옷장 칸 그림(아이콘)의 크기: w·h(그림 칸 수), c(색 바꾸기 가능). 몸에 입은 모습은 캐릭터·단계별 맞춤 층(아래 pixWear)을 쓴다.
@@ -354,7 +355,15 @@ const Art = (() => {
   const fitRow = (kind, stage) => Object.assign({}, (PIX[kind].fit || {})[stage], ((typeof PIXFIT !== 'undefined' && PIXFIT[kind]) || {})[stage]);
   const pixCut = (kind, stage, wear) => { const F = fitRow(kind, stage); const e = Object.values(wear || {}).map(id => F[id]).filter(v => v && v[6] !== undefined)[0]; return e && e.slice(6); };
   const fitDir = (kind, stage) => (kind === 'dragon' ? `${stage}` : `${kind}/${stage}`);
-  function pixWear(kind, stage, wear, layer, col, tint) {
+  // 몸옷의 아랫몸(.skin) 그림에는 평소 얼굴의 아랫부분이 함께 들어 있어, 지금 표정의 눈·입·볼 위를 덮는다.
+  // 아랫몸을 그린 뒤 지금 표정의 얼굴 자리를 다시 얹고, 그 위에 옷감을 입힌다. [왼쪽, 오른쪽, 턱 줄] (128칸 기준)
+  const FACE_BOX = { cloud: [27, 86, 77], bunny: [27, 95, 84], puppy: [25, 95, 77], kitty: [24, 85, 77], dragon: [26, 81, 78] };
+  function pixFace(kind, stage, mood, tint, cut) {
+    const P = PIX[kind], S = P.stages[stage], B = FACE_BOX[kind]; if (!B || B[2] <= cut) return '';
+    const u = S[2] / 128, m = S[3].indexOf(mood) >= 0 ? mood : 'idle', h = P.hue[tint] || 0, id = 'pface' + (++PCUT);
+    return `<clipPath id="${id}"><rect x="${S[0] + B[0] * u}" y="${S[1] + 28 * u}" width="${(B[1] - B[0]) * u}" height="${(B[2] - 28) * u}" rx="${12 * u}"/></clipPath><g clip-path="url(#${id})"><image href="img/${kind}/${stage}/${m}.webp?v=${VERSION.slice(1)}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/></g>`;
+  }
+  function pixWear(kind, stage, wear, layer, col, tint, mood) {
     const S = PIX[kind].stages[stage], u = S[2] / 128, V = VERSION.slice(1), F = fitRow(kind, stage), ids = Object.values(wear || {});
     const ord = ['behind', 'back', 'body', 'neck', 'face', 'head', 'hand'], rank = (id) => (F[id][6] !== undefined ? 0 : ord.indexOf(F[id][5]) + 1);
     const fl = (id) => (F[id][5] === 'back' ? 'body' : F[id][5] === 'behind' ? 'back' : F[id][5]);
@@ -363,8 +372,10 @@ const Art = (() => {
       const [fx, fy, fw, fh, fc] = F[id], c = col && col[id], f = c && fc ? id + '@' + c : id;
       const at = `x="${S[0] + fx * u}" y="${S[1] + fy * u}" width="${fw * u}" height="${fh * u}"`, dir = `img/wear/fit/${fitDir(kind, stage)}`;
       // 몸옷은 털 부분을 따로 그려 몸과 같은 물감 색을 입힌다
-      const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>` : '';
-      return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>`;
+      const h = PIX[kind].hue[tint] || 0, skin = F[id][6] !== undefined ? `<image href="${dir}/${id}.skin.webp?v=${V}" ${at}${h ? ` style="filter:hue-rotate(${h}deg)"` : ''}/>${pixFace(kind, stage, mood, tint, F[id][6])}` : '';
+      // 장신구에 함께 그려진 털·뿔 조각은 몸 색 물감을 같이 입혀 위에 다시 얹는다 (js/pixfur.js)
+      const fur = h && PIXFUR.has(`${fitDir(kind, stage)}/${id}`) ? `<image href="${dir}/${id}.fur.webp?v=${V}" ${at} style="filter:hue-rotate(${h}deg)"/>` : '';
+      return `${skin}<image href="${dir}/${f}.webp?v=${V}" ${at}/>${fur}`;
     }).join('');
   }
   function pixIcon(id, col) {
@@ -536,9 +547,18 @@ const Art = (() => {
   // 깨끗함이 줄면 몸에 얼룩·먼지가 묻는다 (lv 0~1). 많이 더러우면 먼지 냄새 줄이 피어오른다
   const DIRT_AT = { cloud: [[-27, 12, 20], [24, 17, -15], [11, -21, 30], [-13, -19, -25], [-3, 25, 10], [29, 1, 40], [16, 25, -30], [-24, -4, 15]],
     bunny: [[-15, -13, 20], [16, -9, -20], [-9, 31, 10], [8, 35, -15], [-14, 8, 30], [6, -18, -30], [12, 24, 15], [-4, 37, 0]] };
+  // 도트 모드의 몸 무늬: 글자 그림(#)을 u 크기 네모로 찍는다
+  const dots = (rows, u, fill) => rows.map((row, j) => [...row].map((ch, i) => ch === '#' ? `<rect x="${+((i - row.length / 2) * u).toFixed(1)}" y="${+((j - rows.length / 2) * u).toFixed(1)}" width="${u}" height="${u}" fill="${fill}"/>` : '').join('')).join('');
   function dirt(kind, lv) {
     if (!lv) return '';
-    const n = Math.max(1, Math.round(lv * 8)), P = (DIRT_AT[kind] || DIRT_AT.bunny).slice(0, n);
+    const n = Math.max(1, Math.round(lv * 8));
+    // 도트는 얼굴에 점이 찍히면 어색해서 몸통 아래·옆에만 묻힌다
+    const P = (PIXEL_ON ? (kind === 'cloud' ? [[-24, 16], [23, 19], [-9, 27], [11, 29], [-18, 26], [18, 27], [0, 31], [29, 10]] : [[-12, 25], [13, 30], [-18, 35], [18, 37], [2, 40], [-4, 31], [8, 22], [-16, 20]]) : DIRT_AT[kind] || DIRT_AT.bunny).slice(0, n);
+    if (PIXEL_ON) {
+      let p = P.map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity="${(.35 + .35 * lv).toFixed(2)}">${dots(i % 2 ? ['.##..#', '#####.', '.###..'] : ['#.##..', '.#####', '..###.'], 2, '#8B6845')}</g>`).join('');
+      if (lv > .55) p += `<g class="dustfx">${[[-40, -10], [40, -16], [-34, -30]].map(([x, y], i) => `<g class="df d${i}"><g transform="translate(${x} ${y})">${dots(['.#', '#.', '#.', '.#', '.#', '#.', '#.', '.#'], 2, '#A8957F')}</g></g>`).join('')}</g>`;
+      return `<g class="dirt" shape-rendering="crispEdges">${p}</g>`;
+    }
     let s = P.map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})" opacity="${(.35 + .35 * lv).toFixed(2)}"><ellipse rx="${4 + (i % 3)}" ry="${2.6 + (i % 2)}" fill="#8B6845"/><circle cx="${3 + (i % 3)}" cy="2.6" r="1.1" fill="#8B6845"/><circle cx="-4" cy="-2" r=".8" fill="#8B6845"/></g>`).join('');
     if (lv > .55) s += `<g class="dustfx" fill="none" stroke="#A8957F" stroke-width="1.6" stroke-linecap="round">${[[-40, -6], [40, -12], [-34, -26]].map(([x, y], i) => `<path class="df d${i}" d="M${x} ${y} q3 -4 0 -8 q-3 -4 0 -8"/>`).join('')}</g>`;
     return `<g class="dirt">${s}</g>`;
@@ -549,6 +569,8 @@ const Art = (() => {
   function ink(kind, on) {
     if (!on) return '';
     const P = INK_AT[kind] || INK_AT.bunny;
+    // 도트는 얼굴을 가리면 그림이 깨진 것처럼 보여서 몸통 아래·옆에만 작게 묻힌다
+    if (PIXEL_ON) return `<g class="ink" shape-rendering="crispEdges">${(kind === 'cloud' ? [[-24, 16], [23, 19], [-9, 27], [11, 29], [29, 8]] : [[-13, 23], [14, 28], [-19, 34], [19, 36], [3, 39]]).map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity=".82">${dots(i % 2 ? ['.##..', '#####', '####.', '.##.#'] : ['..##.', '.####', '#####', '#.##.'], 1.5, '#3A3150')}${dots(['#'], 1.5, '#8A7FA8')}</g>`).join('')}</g>`;
     return `<g class="ink">${P.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${i * 47})"><path d="M0 -6 q3 -3 5 0 q4 -1 3 3 q4 2 0 4 q1 4 -3 3 q-2 4 -5 1 q-4 1 -3 -3 q-4 -2 0 -4 q-1 -4 3 -4z" fill="#2C2638" opacity=".86"/><circle cx="8" cy="-6" r="1.4" fill="#2C2638" opacity=".8"/><circle cx="-7" cy="6" r="1" fill="#2C2638" opacity=".8"/><ellipse cx="-1.5" cy="-2.5" rx="1.6" ry="1" fill="#fff" opacity=".35"/></g>`).join('')}</g>`;
   }
   // 6단계부터 생기는 특성 무늬: 많이 맞힌 영역에 따라 (수와 연산=별, 도형=세모·네모·동그라미, 규칙과 자료=막대)
@@ -557,6 +579,10 @@ const Art = (() => {
   function traitDeco(kind, trait) {
     if (!trait) return '';
     const P = TRAIT_AT[kind] || TRAIT_AT.bunny, C = ['#FFC24E', '#F28DB2', '#8FD3C0', '#9CC8FF', '#C9B8FF', '#FFB27A'];
+    if (PIXEL_ON) {
+      const R = trait === 'num' ? [['..#..', '.###.', '#####', '.###.', '.#.#.']] : trait === 'shape' ? [['..#..', '..#..', '.###.', '#####'], ['####', '####', '####', '####'], ['.##.', '####', '####', '.##.']] : [['....#', '..#.#', '#.#.#', '#.#.#']];
+      return `<g class="trait" shape-rendering="crispEdges">${P.map(([x, y], i) => `<g transform="translate(${x} ${y})" opacity=".92">${dots(R[i % R.length], 1.8, C[i])}</g>`).join('')}</g>`;
+    }
     const one = (x, y, r, i) => {
       if (trait === 'num') return `<g transform="translate(${x} ${y}) rotate(${r}) scale(.48)"><polygon points="0,-10 2.9,-3.4 10,-3.1 4.6,1.6 6.4,8.6 0,4.8 -6.4,8.6 -4.6,1.6 -10,-3.1 -2.9,-3.4" fill="${C[i]}" opacity=".9"/></g>`;
       if (trait === 'shape') return `<g transform="translate(${x} ${y}) rotate(${r}) scale(1.6)" fill="${C[i]}" opacity=".85">${i % 3 === 0 ? '<path d="M0 -3.4 L3.2 2.4 H-3.2Z"/>' : i % 3 === 1 ? '<rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx=".8"/>' : '<circle r="2.8"/>'}</g>`;
@@ -735,7 +761,7 @@ const Art = (() => {
     if (stage >= 7) extra += hTop ? moonMark(21, -2, .5) : moonMark(0, -16, .55);
     if (stage >= 10 && !L.wear.head) extra += crown(0, -26, .8);
     if (stage >= 7) extra += sparkle(-30, -8, .55) + sparkle(30, 20, .5);
-    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col, L.tint) : wearSVG(kind, L.wear, ly, L.col));
+    const ws = (ly) => (pixOn(kind, stage) ? pixWear(kind, stage, L.wear, ly, L.col, L.tint, mood) : wearSVG(kind, L.wear, ly, L.col));
     const ears = K ? K.ears(stage, mood) : bunnyEars(stage, mood), head = K ? K.head(mood, stage) : bunnyHead(mood);
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
