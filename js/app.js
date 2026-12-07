@@ -280,7 +280,42 @@
   }
   // ---------- 성장 조건 ----------
   // 단원별 최근 5문제 정답 기록 (1=맞힘)
-  function rec(u, ok) { if (!u || !Prob.UNITS[u]) return 0; if (ok) { S.du = S.du || {}; S.du[u] = (S.du[u] || 0) + 1; } setTimeout(() => badgeCheck(u), 0); S.ur = S.ur || {}; const a = S.ur[u] || (S.ur[u] = []); a.push(ok ? 1 : 0); if (a.length > 5) a.shift(); return 0; }
+  // 날짜·주 번호 (지역 시간 기준)
+  const dnum = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+  const wkey = () => Math.floor((dnum() + 3) / 7);
+  // 단원별 기록: 최근 5문제, 배지, 주간 정답률(성장 앨범), 간격 복습
+  function rec(u, ok, q) {
+    if (!u || !Prob.UNITS[u]) return 0;
+    if (ok) { S.du = S.du || {}; S.du[u] = (S.du[u] || 0) + 1; }
+    setTimeout(() => badgeCheck(u), 0);
+    S.ur = S.ur || {}; const a = S.ur[u] || (S.ur[u] = []); a.push(ok ? 1 : 0); if (a.length > 5) a.shift();
+    S.hist = S.hist || {}; const wk = wkey(), h = S.hist[wk] || (S.hist[wk] = {}), x = h[u] || (h[u] = [0, 0]); x[ok ? 0 : 1]++;
+    const ks = Object.keys(S.hist).map(Number).sort((p, r) => p - r); while (ks.length > 12) delete S.hist[ks.shift()];
+    if (q && q.type >= 0) spacedNote(q, ok);
+    return 0;
+  }
+  // ---------- 간격 복습: 틀린 문제를 1일 → 3일 → 7일 뒤에 다시 만난다 ----------
+  const SP_GAP = [1, 3, 7];
+  function spacedNote(q, ok) {
+    S.spaced = S.spaced || []; const today = dnum(), i = S.spaced.findIndex(s => s.u === q.unit && s.t === q.type), it = S.spaced[i];
+    if (ok) {
+      if (!it || !(q.sp || it.at <= today)) return;
+      if (it.step >= SP_GAP.length - 1) {
+        S.spaced.splice(i, 1); S.spDone = (S.spDone || 0) + 1; S.log.push({ e: 'spdone', u: q.unit });
+        setTimeout(() => { Snd.combo(); toast(`<b>${Prob.UNITS[q.unit].name}</b> 문제를 며칠이 지나도 기억했어요! <b>완전히 내 것</b>이 됐어요 ✦`); }, 1500);
+      } else {
+        it.step++; it.at = today + SP_GAP[it.step]; it.fed = 0;
+        setTimeout(() => toast(`기억하고 있었어요! <b>${SP_GAP[it.step]}일 뒤</b>에 한 번만 더 만나요 (${it.step}/${SP_GAP.length})`), 1500);
+      }
+    } else if (it) { it.step = 0; it.at = today + SP_GAP[0]; it.fed = 0; }
+    else { S.spaced.push({ u: q.unit, t: q.type, step: 0, at: today + SP_GAP[0], fed: 0 }); if (S.spaced.length > 24) S.spaced.shift(); }
+  }
+  // 정해진 날이 된 문제를 복습 줄에 넣는다 (한 번에 두 개까지, 같은 날 두 번 넣지 않는다)
+  function spacedFeed() {
+    const sp = S.spaced; if (!sp || !sp.length) return; const today = dnum(); let n = S.review.filter(r => r.sp).length;
+    sp.forEach(s => { if (n >= 2 || s.at > today || s.fed === today || S.review.some(r => r.unit === s.u && r.type === s.t)) return; S.review.push({ unit: s.u, type: s.t, due: S.total, sp: 1 }); s.fed = today; n++; });
+  }
+  const nextQ0 = () => { spacedFeed(); return Prob.next(S.rot, S.review, S.total, weakUnits()); };
   const unitGood = (u, n) => ((S.ur || {})[u] || []).reduce((a, b) => a + b, 0) >= n;
   // 약한 단원: 2번 넘게 풀었는데 최근 정답이 3개가 안 되는 단원 → 더 자주 낸다
   const weakUnits = () => Object.keys(Prob.UNITS).filter(u => { const a = (S.ur || {})[u] || []; return a.length >= 2 && a.reduce((x, y) => x + y, 0) < Math.min(3, a.length); });
@@ -322,7 +357,36 @@
     if (!u || !Prob.UNITS[u]) return; S.badges = S.badges || {};
     const t = badgeTier(u), old = S.badges[u] || 0; if (t <= old) return;
     S.badges[u] = t; S.log.push({ e: 'badge', u, t }); save();
-    setTimeout(() => { Snd.combo(); toast(`<b>${Prob.UNITS[u].name}</b> ${TIER[t]} 배지를 받았어요! ${t === 3 ? '최고 등급이에요 ✦' : ''}`); }, 1600);
+    setTimeout(() => { Snd.combo(); const pk = PERKS.find(p => p.us.includes(u) && perkLv(p.id) === t && p.d[t]); toast(`<b>${Prob.UNITS[u].name}</b> ${TIER[t]} 배지를 받았어요! ${t === 3 ? '최고 등급이에요 ✦' : ''}${pk ? `<br><small>특기 <b>${pk.name}</b>: ${pk.d[t]}</small>` : ''}`); }, 1600);
+  }
+  // ---------- 배지로 얻는 펫의 특기 (동 1 · 은 2 · 금 3) ----------
+  const PERKS = [
+    { id: 'blocks', name: '블록 건축가', us: ['u16'], from: '둘레와 넓이', ico: '▣', d: ['', '', '블록 놀이에서 블록이 한 줄 늘어요', '블록이 두 줄 늘어요 · 탑을 더 높이 쌓아요'] },
+    { id: 'cook', name: '분수 요리사', us: ['u15', 'u22'], from: '분수의 덧셈·뺄셈 또는 곱셈', ico: '½', d: ['', '간식을 만들면 별사탕 +1', '간식을 만들면 별사탕 +2', '간식을 만들면 별사탕 +3'] },
+    { id: 'walk', name: '눈썰미 탐험가', us: ['u21', 'u26'], from: '수의 범위 또는 평균과 가능성', ico: '≈', d: ['', '산책에서 반짝 발견이 더 잦아요 · 별사탕 +1', '발견이 더 잦아요 · 별사탕 +2', '발견이 아주 잦아요 · 별사탕 +3'] },
+    { id: 'sew', name: '대칭 재봉사', us: ['u23', 'u24'], from: '합동과 대칭 또는 소수의 곱셈', ico: '◇', d: ['', '옷을 완성하면 별사탕 +2', '옷을 완성하면 별사탕 +4', '옷을 완성하면 별사탕 +6'] }
+  ];
+  const perkLv = (id) => { const P = PERKS.find(p => p.id === id); return P ? Math.max(0, ...P.us.map(u => (S.badges || {})[u] || 0)) : 0; };
+  // 특기 목록 (수첩)
+  function perkHTML() {
+    return `<div class="perk-list">${PERKS.map(p => { const t = perkLv(p.id), nx = t < 3 ? p.d[t + 1] : ''; return `<div class="perk t${t}"><span class="pk-ico">${p.ico}</span><span class="pk-tx"><b>${p.name}</b> <small>${t ? TIER[t] + ' 배지' : '아직'}</small><br><span>${t ? p.d[t] : p.from + ' 단원의 동 배지를 받으면 시작돼요'}</span>${t && nx ? `<em>다음 ${TIER[t + 1]}: ${nx}</em>` : ''}</span></div>`; }).join('')}</div>`;
+  }
+  // ---------- 성장 앨범: 단원별 주간 정답률 ----------
+  function growthHTML() {
+    const wk = wkey(), H = S.hist || {}, rows = [];
+    Object.keys(Prob.UNITS).forEach(u => {
+      const ws = [wk - 3, wk - 2, wk - 1, wk].map(k => { const x = (H[k] || {})[u] || [0, 0], n = x[0] + x[1]; return { n, p: n >= 3 ? Math.round(x[0] / n * 100) : null }; });
+      if (!ws.some(w => w.n)) return; const have = ws.filter(w => w.p !== null);
+      rows.push({ u, ws, first: have.length ? have[0].p : null, last: have.length ? have[have.length - 1].p : null, n: ws.reduce((a, w) => a + w.n, 0), up: have.length >= 2 ? have[have.length - 1].p - have[0].p : 0 });
+    });
+    const tot = [wk - 3, wk - 2, wk - 1, wk].map(k => Object.values(H[k] || {}).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]));
+    const best = rows.filter(r => r.up >= 15).sort((a, b) => b.up - a.up)[0];
+    const kept = [`다시 이겨 낸 문제 ${S.shards || 0}개`, `며칠 뒤에도 기억한 문제 ${S.spDone || 0}개`, `다시 만날 약속 ${(S.spaced || []).length}개`, `친구를 가르쳐 준 횟수 ${S.teach || 0}번`];
+    return `<div class="book-sec grow-sec"><h4>함께 자란 기록 <small>최근 4주</small></h4>${rows.length ? `
+      ${best ? `<p class="grow-best">✦ <b>${Prob.UNITS[best.u].name}</b> ${best.first}% → ${best.last}% 로 쑥쑥 자랐어요!${level() === 'talk' ? ` <i>"${pick(['우리 같이 열심히 했지?', '나도 이제 좀 알 것 같아!', '네가 알려 준 덕분이야!'])}"</i>` : ''}</p>` : '<p class="sub">같은 단원을 몇 번 풀면 정답률 변화가 보여요</p>'}
+      <div class="grow-rows">${rows.sort((a, b) => b.n - a.n).slice(0, 8).map(r => `<div class="gr"><span class="gn">${Prob.UNITS[r.u].name}</span><span class="gbars">${r.ws.map((w, i) => `<i class="${w.p === null ? 'na' : w.p >= 80 ? 'hi' : w.p >= 50 ? 'mid' : 'lo'}${i === 3 ? ' now' : ''}" style="height:${w.p === null ? 14 : Math.max(14, w.p)}%"></i>`).join('')}</span><span class="gp">${r.first === null ? '기록 모으는 중' : r.first === r.last ? `${r.last}%` : `${r.first}% → ${r.last}%`}</span></div>`).join('')}</div>
+      <p class="sub grow-sum">이번 주 ${tot[3][0] + tot[3][1]}문제 중 ${tot[3][0]}개 맞힘 · 지난주 ${tot[2][0] + tot[2][1]}문제 중 ${tot[2][0]}개</p>` : '<p class="sub">문제를 풀면 단원별로 얼마나 자랐는지 여기에 쌓여요</p>'}
+      <div class="book-items">${kept.map(k => `<span class="bi">${k}</span>`).join('')}</div></div>`;
   }
   const AREAS = { num: ['u11', 'u14', 'u15', 'u21', 'u22', 'u24'], shape: ['u16', 'u23', 'u25'], data: ['u13', 'u26'] };
   const TRAIT_NAME = { num: '반짝 별 무늬', shape: '알록달록 도형 무늬', data: '무지개 막대 무늬' };
@@ -347,7 +411,7 @@
   }
   const RETRY_SAY = () => level() === 'talk' ? pick(['같이 다시 볼까? 비슷한 문제야!', '괜찮아, 한 번 더! 숫자만 바뀐 문제야.', '방금 그거, 우리 다시 해 보자!']) : '(다시 해 보자는 듯 고개를 끄덕여요)';
   const WIN_SAY = () => level() === 'talk' ? pick(['해냈다! 다시 해서 맞혔어!', '거봐, 할 수 있잖아! 반짝 조각 생겼다!', '우와, 이번엔 딱 맞혔어!']) : '(신나서 폴짝!)';
-  const REVIEW_SAY = () => level() === 'talk' ? pick(['어? 아까 틀렸던 문제랑 닮았어. 이번엔 맞힐 수 있어!', '다시 만난 문제다! 우리 기억하지?']) : '(눈을 반짝여요)';
+  const REVIEW_SAY = (q) => level() === 'talk' ? (q && q.sp ? pick(['며칠 전에 틀렸던 문제랑 닮았어! 이번엔 기억나?', '어제 배운 거 기억나? 다시 만난 문제야!', '이 문제 낯익다… 우리 예전에 풀었지? 이번엔 맞힐 수 있어!']) : pick(['어? 아까 틀렸던 문제랑 닮았어. 이번엔 맞힐 수 있어!', '다시 만난 문제다! 우리 기억하지?'])) : '(눈을 반짝여요)';
   function addNeed(k, v) { S.needs[k] = clamp(S.needs[k] + v, 0, 100); }
   function lowNeed() { const N = S.needs; if (N.full < 35) return 'hungry'; if (N.clean < 35) return 'dirty'; if (N.energy < 30) return 'sleepy'; return null; }
 
@@ -1670,6 +1734,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
+  if (/[?&]dev/.test(location.search)) window.__dev = { neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2101,17 +2166,17 @@
   // ---- 5. 블록 쌓기: 나 한 번, 친구 한 번 번갈아 쌓는다. 어디에 쌓아도 되고, 다 쌓으면 친구가 넘어뜨려도 되는지 묻는다 ----
   function blockPlay(tok, e, el, b) {
     $('room-bg').innerHTML = roomSVG('blocks'); $('room').classList.add('toyplay');
-    const r = rr(), small = r.width < 520, n = small ? 6 : 8, u = clamp(Math.min(r.width * .055, r.height * .085), 34, 58), floor = r.height * .93, talk = level() === 'talk', gap = 8;
+    const r = rr(), small = r.width < 520, per = small ? 3 : 4, rows = 2 + (perkLv('blocks') >= 2 ? 1 : 0) + (perkLv('blocks') >= 3 ? 1 : 0), n = per * rows, u = clamp(Math.min(r.width * .055, r.height * .085), 34, 58), floor = r.height * .93, talk = level() === 'talk', gap = 8;
     const COL = ['#F7A0C1', '#8FE0C9', '#9EC2F2', '#FFB9A6', '#C9B8FF', '#FFD36E', '#A8DDF5', '#F9C0D9'];
-    const right = b.left + b.width / 2 > r.width / 2, per = n / 2, tw = Math.max(...[0, 1].map(row => { let w = gap; for (let i = row * per; i < (row + 1) * per; i++) w += (i % 2 ? 1 : 2) * u + gap; return w; }));
-    const tx = right ? r.width - tw - 10 : 10, th = u * 2 + gap * 3, zone = right ? [8, tx - 8] : [tx + tw + 8, r.width - 8];
+    const right = b.left + b.width / 2 > r.width / 2, tw = Math.max(...Array.from({ length: rows }, (_, row) => { let w = gap; for (let i = row * per; i < (row + 1) * per; i++) w += (i % 2 ? 1 : 2) * u + gap; return w; }));
+    const tx = right ? r.width - tw - 10 : 10, th = u * rows + gap * (rows + 1), zone = right ? [8, tx - 8] : [tx + tw + 8, r.width - 8];
     const lay = mk('tblocks', `<div class="ttray" style="left:${tx}px;top:${floor - th}px;width:${tw}px;height:${th}px"><i></i></div><div class="tghost"></div><button class="btn small tdone">그만할래요</button>`);
     const hint = eggHint(''), ghost = lay.querySelector('.tghost'); let alive = true, turn = 'busy', topB = null; const set = [];
     const blocks = [...Array(n)].map((_, i) => {
-      const wide = i % 2 === 0, d = document.createElement('div'); d.className = 'tblk' + (wide ? '' : ' cube'); Object.assign(d.style, { width: (wide ? 2 : 1) * u + 'px', height: u + 'px', background: PX ? `url(img/props/${wide ? 'block' : 'cube'}${i}.webp?v=${PXV}) center / 100% 100% no-repeat` : COL[i] }); lay.appendChild(d);
+      const wide = i % 2 === 0, d = document.createElement('div'); d.className = 'tblk' + (wide ? '' : ' cube'); Object.assign(d.style, { width: (wide ? 2 : 1) * u + 'px', height: u + 'px', background: PX ? `url(img/props/${wide ? 'block' : 'cube'}${i % 8}.webp?v=${PXV}) center / 100% 100% no-repeat` : COL[i % 8] }); lay.appendChild(d);
       return { el: d, cube: !wide, w: (wide ? 2 : 1) * u, h: u, x: 0, y: 0, rot: 0, lv: 0 };
     });
-    [0, 1].forEach(row => { let x = tx + gap; blocks.slice(row * per, (row + 1) * per).forEach(B => { B.hx = B.x = x; B.hy = B.y = floor - gap - u - row * (u + gap); x += B.w + gap; }); });
+    Array.from({ length: rows }, (_, row) => row).forEach(row => { let x = tx + gap; blocks.slice(row * per, (row + 1) * per).forEach(B => { B.hx = B.x = x; B.hy = B.y = floor - gap - u - row * (u + gap); x += B.w + gap; }); });
     const put = (B) => { B.el.style.transform = `translate(${B.x}px, ${B.y}px) rotate(${B.rot}deg)`; };
     const fly = (B, x, y, rot = 0) => { B.el.classList.add('anim'); B.x = x; B.y = y; B.rot = rot; put(B); };
     blocks.forEach(put);
@@ -2214,25 +2279,39 @@
     nextRiddle(); overlay('ov-riddle', true);
   }
   function rsay(t) { const b = $('riddle-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); emoteText('riddle', t); }
+  // 친구가 틀린 답을 말하는 말투 / 아이가 고쳐 줬을 때 / 같이 틀렸을 때
+  const TEACH_SAY = {
+    bunny: (x) => `깡총! 내 생각엔 정답이 <b>${x}</b> 맞지? 확인해 줄래?`, cloud: (x) => `몽실몽실… 정답은 <b>${x}</b> 아닐까? 맞는지 봐 줘!`,
+    puppy: (x) => `멍! 나는 <b>${x}</b>라고 생각해! 맞아?`, kitty: (x) => `냥~ <b>${x}</b> 아닐까? 틀렸으면 알려 줘.`, dragon: (x) => `흠, 내 계산으로는 정답이 <b>${x}</b>인 것 같군. 틀렸다면 바로잡아 주겠나?`
+  };
+  const TEACH_OK = { bunny: '아하, 그렇구나! 가르쳐 줘서 고마워! 이제 안 헷갈릴래.', cloud: '아~ 그렇게 하는 거였구나! 고마워, 선생님!', puppy: '우와, 네가 맞아! 가르쳐 줘서 고마워, 멍!', kitty: '…그렇네. 네가 맞아. 가르쳐 줘서 고마워, 냥.', dragon: '과연, 내가 틀렸군. 가르쳐 줘서 고맙다. 다음엔 내가 맞히겠다!' };
+  const TEACH_NO = { bunny: '앗, 우리 둘 다 헷갈렸네! 정답은 <b>{a}</b>래. 같이 다시 해 보자!', cloud: '어머, 같이 틀렸네… 정답은 <b>{a}</b>래. 다음엔 같이 이기자!', puppy: '으앙, 같이 틀렸다! 정답은 <b>{a}</b>래. 다음엔 꼭 맞히자!', kitty: '…같이 틀렸네. 정답은 <b>{a}</b>래. 다음엔 안 틀려.', dragon: '크윽, 함께 틀렸군. 정답은 <b>{a}</b>라 한다. 다음엔 같이 이기자!' };
+  // 가끔 친구가 일부러 틀린 답을 말하고, 아이가 바로잡아 준다 (말하는 단계부터, 6문제 이상 간격)
+  function maybeTeach(q) {
+    q.teach = null;
+    if (level() === 'talk' && S.stage >= 5 && !S.sick && !q.review && !q.retry && q.type >= 0 && S.total - (S.teachAt || -99) >= 6 && Math.random() < (typeof window.__teachP === 'number' ? window.__teachP : .22)) { q.teach = pick(q.choices.filter(c => c !== q.ans)); S.teachAt = S.total; }
+    return q.teach;
+  }
   function nextRiddle() {
-    rq = Prob.next(S.rot, S.review, S.total, weakUnits()); const U = Prob.UNITS[rq.unit];
-    rsay(L4('read')); $('rq-more').style.display = 'none';
-    const tag = $('rq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+1')}`; tag.classList.toggle('s1', U.sem === 1);
+    rq = nextQ0(); const U = Prob.UNITS[rq.unit]; maybeTeach(rq);
+    rsay(rq.teach ? TEACH_SAY[S.kind](rq.teach) : L4('read')); $('rq-more').style.display = 'none';
+    const tag = $('rq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+1')}${rq.teach ? ' · 친구를 도와줘요' : ''}`; tag.classList.toggle('s1', U.sem === 1);
     $('rq-fig').innerHTML = rq.fig; $('rq-text').innerHTML = rq.q; $('rq-text').classList.toggle('long', rq.q.replace(/<[^>]+>/g, '').length > 34 || !!rq.fig);
     const box = $('rq-choices'); box.innerHTML = ''; box.className = 'choices' + (rq.choices.length === 3 ? ' three' : '');
     rq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (rq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => riddleAnswer(b, c); box.appendChild(b); });
     rq.lock = false; save();
   }
   function riddleAnswer(btn, c) {
-    if (rq.lock) return; rq.lock = true; const ok = c === rq.ans, st = S.stats[rq.unit] || (S.stats[rq.unit] = { c: 0, w: 0 }); S.total++; rec(rq.unit, ok);
+    if (rq.lock) return; rq.lock = true; const ok = c === rq.ans, st = S.stats[rq.unit] || (S.stats[rq.unit] = { c: 0, w: 0 }); S.total++; rec(rq.unit, ok, rq);
     const all = [...$('rq-choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.candy += 1; S.xp += 1;
-      Snd.ok(); rsay(L4('riddleOk')); $('riddle-pet').innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
+      Snd.ok(); rsay(rq.teach ? TEACH_OK[S.kind] + ' <small>(별사탕 +1 더!)</small>' : L4('riddleOk')); $('riddle-pet').innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
+      if (rq.teach) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: rq.unit }); if (dayCap('teach', 3)) addFriend(2); }
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === rq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
       if (!S.review.some(r => r.unit === rq.unit && r.type === rq.type)) S.review.push({ unit: rq.unit, type: rq.type, due: S.total + R(3, 6) });
-      Snd.no(); rsay(L4('riddleNo', { a: rq.ans })); $('riddle-pet').innerHTML = Art.draw(S.kind, S.stage, 'sad', showAcc());
+      Snd.no(); rsay(rq.teach && c === rq.teach ? TEACH_NO[S.kind].replace('{a}', rq.ans) : L4('riddleNo', { a: rq.ans })); $('riddle-pet').innerHTML = Art.draw(S.kind, S.stage, 'sad', showAcc());
     }
     $('rq-more').style.display = ''; hud(); save();
   }
@@ -2390,7 +2469,7 @@
     setTimeout(() => { if ($('ov-garden').classList.contains('on')) renderGarden(); }, 1800);
   }
   function nextGardenQ(q0) {
-    gq = q0 || Prob.next(S.rot, S.review, S.total, weakUnits()); renderGarden();
+    gq = q0 || nextQ0(); renderGarden();
     const U = Prob.UNITS[gq.unit]; const tag = $('gq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+1')}`; tag.classList.toggle('s1', U.sem === 1);
     $('gq-fig').innerHTML = gq.fig; $('gq-text').innerHTML = gq.q; $('gq-text').classList.toggle('long', gq.q.replace(/<[^>]+>/g, '').length > 34 || !!gq.fig);
     $('gq-msg').textContent = gq.retry ? '괜찮아요, 비슷한 문제로 한 번 더!' : gq.review ? '다시 만난 문제예요! 이번엔 맞힐 수 있어요' : '맞히면 물뿌리개에 물이 가득 차요!';
@@ -2400,7 +2479,7 @@
     gq.lock = false;
   }
   function gardenAnswer(btn, c) {
-    if (gq.lock) return; gq.lock = true; const ok = c === gq.ans, st = S.stats[gq.unit] || (S.stats[gq.unit] = { c: 0, w: 0 }); S.total++; rec(gq.unit, ok);
+    if (gq.lock) return; gq.lock = true; const ok = c === gq.ans, st = S.stats[gq.unit] || (S.stats[gq.unit] = { c: 0, w: 0 }); S.total++; rec(gq.unit, ok, gq);
     const all = [...$('gq-choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; S.candy++;
@@ -2557,14 +2636,37 @@
   if (PX) setTimeout(() => Object.keys(NB_SVG).forEach(id => ['idle', 'happy', 'sad', 'wide', 'sleepy'].forEach(m => { new Image().src = `img/nb/${id}_${m}.webp?v=${PXV}`; })), 4000);
   const NB_ART = Object.fromEntries(Object.keys(NB_SVG).map(k => [k, nbArt(k)]));
   let nq = null, nPlace = null;
+  // ---------- 이웃의 부탁 이야기: 문제 3개가 이어지는 짧은 이야기 ----------
+  function nbQuestion(N) {
+    S.nbq = S.nbq || {}; S.nbqLast = S.nbqLast || {};
+    let st = S.nbq[N.id];
+    if (!st && Math.random() >= .7) return Prob.story(N.id); // 이야기가 이어지는 중이 아니면 가끔은 한 문제짜리 부탁
+    if (!st) st = S.nbq[N.id] = Prob.questStart(N.id, S.nbqLast[N.id]);
+    const q = Prob.questAsk(N.id, st); if (!q) { delete S.nbq[N.id]; return Prob.story(N.id); }
+    return q;
+  }
+  const questTag = (q) => q.quest ? `「${q.quest.title}」 ${q.quest.step + 1}/${q.quest.n} · ` : '';
+  const questLead = (q) => !q.quest ? '' : q.quest.step === 0 ? q.quest.hi : Prob.QUEST[q.quest.nid][q.quest.c].mid[q.quest.step - 1];
+  const QUEST_DECOR = ['plant', 'lamp', 'cushion', 'rug', 'frame', 'shell'];
+  // 답을 낸 뒤: 이야기를 한 걸음 나아가게 하거나(맞힘), 같은 단계의 숫자를 새로 뽑게 한다(틀림). 끝나면 선물
+  function nbChain(N, q, ok) {
+    const st = q.quest && (S.nbq || {})[N.id]; if (!st) return null; const Q = q.quest;
+    if (!ok) { Prob.questReroll(N.id, st); return { say: '', small: `이야기 ${Q.step + 1}/${Q.n} · 다음에 이 단계를 새 숫자로 다시 해 봐요` }; }
+    st.step++;
+    if (st.step < Q.n) { const nx = Prob.QUEST[Q.nid][Q.c].mid[st.step - 1]; return { say: nx, small: `이야기 ${st.step}/${Q.n} · 다음에 또 와서 이어서 해요` }; }
+    S.nbqLast = S.nbqLast || {}; S.nbqLast[N.id] = st.c; delete S.nbq[N.id]; S.nbqN = S.nbqN || {}; S.nbqN[N.id] = (S.nbqN[N.id] || 0) + 1; S.quests = (S.quests || 0) + 1; S.log.push({ e: 'quest', id: N.id });
+    S.items = S.items || []; const id = QUEST_DECOR.find(k => !S.items.includes(k) && ITEMS[k]); S.candy += 5; if (id) S.items.push(id);
+    addFriend(4);
+    return { say: `「${Q.title}」 완성! ${Q.end}`, small: `이야기 끝! 별사탕 +5 · ${id ? `${ITEMS[id].name} 선물 (방 꾸미기에서 놓아요)` : '선물이 가득 쌓였어요'}` };
+  }
   function openNeighbor(place) {
     const N = NEIGH[place]; if (!N) return; nPlace = place;
     if (!S.nb) S.nb = {};
     $('nb-art').innerHTML = NB_ART[N.id]; $('nb-art').dataset.id = N.id; $('nb-name').textContent = N.name;
     const met = S.nb[N.id] || 0;
-    nq = Prob.story(N.id);
-    nsay(met ? `또 왔구나! ${pick(['이번에도 도와줄래?', '오늘도 부탁 하나 있어!', '기다리고 있었어!'])}` : N.hi);
-    const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' }; const tag = $('nq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name}${N.gift[0] === 'candy' ? ' ' + SC('+' + N.gift[1]) : ''}`; tag.classList.toggle('s1', U.sem === 1);
+    nq = nbQuestion(N); const lead = questLead(nq);
+    nsay(met ? (lead ? lead : `또 왔구나! ${pick(['이번에도 도와줄래?', '오늘도 부탁 하나 있어!', '기다리고 있었어!'])}`) : N.hi + (lead && nq.quest.step === 0 ? `<br>${lead}` : ''));
+    const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' }; const tag = $('nq-tag'); tag.innerHTML = `${questTag(nq)}${U.sem}학기 · ${U.name}${N.gift[0] === 'candy' ? ' ' + SC('+' + N.gift[1]) : ''}`; tag.classList.toggle('s1', U.sem === 1);
     $('nq-text').innerHTML = nq.q; $('nq-text').classList.add('long');
     const box = $('nq-choices'); box.innerHTML = ''; box.className = 'choices' + (nq.choices.length === 3 ? ' three' : '');
     nq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (nq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => nbAnswer(b, c); box.appendChild(b); });
@@ -2573,19 +2675,19 @@
   }
   function nsay(t) { const b = $('nb-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); emoteText('nbart', t); }
   function nbAnswer(btn, c) {
-    if (nq.lock) return; nq.lock = true; const N = NEIGH[nPlace], ok = c === nq.ans; S.total++; rec(nq.unit, ok);
-    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 });
+    if (nq.lock) return; nq.lock = true; const N = NEIGH[nPlace], ok = c === nq.ans; S.total++; rec(nq.unit, ok, nq);
+    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok);
     const all = [...$('nq-choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
       const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
-      Snd.combo(); nsay(N.thx + `<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`} · ${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요</small>`);
+      Snd.combo(); nsay((qx && qx.say ? qx.say : N.thx) + `<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`} · ${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요${qx ? `<br>${qx.small}` : ''}</small>`);
       S.log.push({ e: 'help', id: N.id });
       if (S.nb[N.id] === 3) setTimeout(() => toast(`<b>${N.name}</b>${Prob.jo(N.name, '이').slice(N.name.length)} 가끔 방에 놀러 온대요!`), 900);
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === nq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
-      Snd.no(); nsay(`${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}</small>`);
+      Snd.no(); nsay(`${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}</small>`);
     }
     $('nb-ok').style.display = ''; hud(); save();
   }
@@ -3362,14 +3464,15 @@
       const t = level() === 'talk' ? (rb.page === 1 ? B.chat[0] : rb.page === 2 ? B.chat[1] : rb.page === 0 ? pick(['이 책 재밌어 보여!', '같이 읽자!', '두근두근, 무슨 이야기일까?']) : '오, 그다음은?') : L3('care');
       readSay(t); Snd.pop();
     } else {
-      readQuiz(Prob.next(S.rot, S.review, S.total, weakUnits()));
+      readQuiz(nextQ0());
     }
   }
   function readQuiz(q) {
     {
       rq = q; const U = Prob.UNITS[rq.unit];
-      readSay(rq.retry ? RETRY_SAY() : rq.review ? REVIEW_SAY() : level() === 'talk' ? '마지막 장에 수수께끼가 있어! 같이 풀어 보자.' : L3('care'));
-      const tag = $('rd-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+2')}`; tag.classList.toggle('s1', U.sem === 1);
+      maybeTeach(rq);
+      readSay(rq.teach ? TEACH_SAY[S.kind](rq.teach) : rq.retry ? RETRY_SAY() : rq.review ? REVIEW_SAY(rq) : level() === 'talk' ? '마지막 장에 수수께끼가 있어! 같이 풀어 보자.' : L3('care'));
+      const tag = $('rd-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+2')}${rq.teach ? ' · 친구를 도와줘요' : ''}`; tag.classList.toggle('s1', U.sem === 1);
       $('rd-fig').innerHTML = rq.fig; $('rd-text').innerHTML = rq.q; $('rd-text').classList.toggle('long', rq.q.replace(/<[^>]+>/g, '').length > 30 || !!rq.fig);
       const box = $('rd-choices'); box.innerHTML = ''; box.className = 'choices' + (rq.choices.length === 3 ? ' three' : '');
       rq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (rq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => readAnswer(b, c); box.appendChild(b); });
@@ -3377,10 +3480,10 @@
     }
   }
   function readAnswer(btn, c) {
-    if (rq.lock) return; rq.lock = true; const ok = c === rq.ans, st = S.stats[rq.unit] || (S.stats[rq.unit] = { c: 0, w: 0 }); S.total++; rec(rq.unit, ok);
+    if (rq.lock) return; rq.lock = true; const ok = c === rq.ans, st = S.stats[rq.unit] || (S.stats[rq.unit] = { c: 0, w: 0 }); S.total++; rec(rq.unit, ok, rq);
     const all = [...$('rd-choices').children];
-    if (ok) { btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; S.candy += 2; if (rq.retry || rq.review) gainShard(rq, rq.retry ? 'retry' : 'review'); Snd.ok(); readSay(L4('riddleOk') + '<br><small style="font-size:.8em;color:#7A6283">별사탕 +2</small>'); }
-    else { btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === rq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++; Snd.no(); readSay(L4('riddleNo', { a: rq.ans })); if (!S.review.some(r => r.unit === rq.unit && r.type === rq.type)) S.review.push({ unit: rq.unit, type: rq.type, due: S.total + R(3, 6) }); }
+    if (ok) { btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; S.candy += 2; if (rq.retry || rq.review) gainShard(rq, rq.retry ? 'retry' : 'review'); Snd.ok(); readSay((rq.teach ? TEACH_OK[S.kind] : L4('riddleOk')) + `<br><small style="font-size:.8em;color:#7A6283">별사탕 +${rq.teach ? 3 : 2}</small>`); if (rq.teach) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: rq.unit }); if (dayCap('teach', 3)) addFriend(2); } }
+    else { btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === rq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++; Snd.no(); readSay(rq.teach && c === rq.teach ? TEACH_NO[S.kind].replace('{a}', rq.ans) : L4('riddleNo', { a: rq.ans })); if (!S.review.some(r => r.unit === rq.unit && r.type === rq.type)) S.review.push({ unit: rq.unit, type: rq.type, due: S.total + R(3, 6) }); }
     if (!ok && !rq.retry) { const ag = Prob.again(rq); if (ag) { save(); setTimeout(() => readQuiz(ag), 2300); return; } }
     S.read = S.read || {}; S.read[rb.id] = (S.read[rb.id] || 0) + 1; S.readT = (S.readT || []).filter(t => Date.now() - t < 40 * 60000).concat(Date.now()); if (dayCap('read', 3)) addFriend(3); S.log.push({ e: 'read', id: rb.id });
     $('read-close').style.display = ''; hud(); save();
@@ -3486,29 +3589,30 @@
   function nod(el) { el.classList.remove('nodding'); void el.offsetWidth; el.classList.add('nodding'); setTimeout(() => el.classList.remove('nodding'), 1300); }
   $('stage').addEventListener('click', () => { if (nbs && nbs.phase === 'talk') { clearTimeout(nbs.t); nextNbLine(); } });
   function nbAsk() {
-    const N = nbs.N; nq = Prob.story(N.id); nPlace = OUT.id;
+    const N = nbs.N; nq = nbQuestion(N); nPlace = OUT.id;
     const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' };
-    const tag = $('qtag'); tag.textContent = `${N.name}의 부탁 · ${U.sem}학기 ${U.name}`; tag.classList.toggle('s1', U.sem === 1);
+    const tag = $('qtag'); tag.textContent = `${N.name}의 부탁 · ${questTag(nq)}${U.sem}학기 ${U.name}`; tag.classList.toggle('s1', U.sem === 1);
     $('qfig').innerHTML = ''; $('qtext').innerHTML = nq.q; $('qtext').classList.add('long');
     const box = $('choices'); box.innerHTML = ''; box.className = 'choices' + (nq.choices.length === 3 ? ' three' : '');
     nq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (nq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => nbBoardAnswer(b, c); box.appendChild(b); });
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in'); nq.lock = false;
+    { const lead = questLead(nq); if (lead) speak('out', `<b class="spk">${N.name}</b> ${lead}`, { silent: true, who: 'N' }); }
   }
   function nbBoardAnswer(btn, c) {
-    if (nq.lock) return; nq.lock = true; const N = nbs.N, ok = c === nq.ans; S.total++; rec(nq.unit, ok);
-    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }); const all = [...$('choices').children];
+    if (nq.lock) return; nq.lock = true; const N = nbs.N, ok = c === nq.ans; S.total++; rec(nq.unit, ok, nq);
+    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok); const all = [...$('choices').children];
     let msg;
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
       const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
       const book = giveBook(N.id);
-      msg = `${N.thx}${book ? ` 그리고 이 그림책 <b>「${BOOKS[book].title}」</b>도 선물이야!` : ''}<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`}${book ? ' · 그림책 +1' : ''}</small>`;
+      msg = `${qx && qx.say ? qx.say : N.thx}${book ? ` 그리고 이 그림책 <b>「${BOOKS[book].title}」</b>도 선물이야!` : ''}<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`}${book ? ' · 그림책 +1' : ''}${qx ? `<br>${qx.small}` : ''}</small>`;
       Snd.combo(); outReact('happy', 'hop'); S.log.push({ e: 'help', id: N.id });
       if (S.nb[N.id] === 3) setTimeout(() => toast(`<b>${N.name}</b>${Prob.jo(N.name, '이').slice(N.name.length)} 가끔 방에 놀러 온대요!`), 1500);
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === nq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
-      Snd.no(); msg = `${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}</small>`;
+      Snd.no(); msg = `${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}</small>`;
     }
     save(); hud();
     // 이웃 말 → 친구 대답 → 작별 인사를 주고받고, 이웃이 왼쪽으로 걸어 나간다
@@ -3674,7 +3778,7 @@
     P.lock = false;
   }
   function paintAnswer(btn, c) {
-    const P = paintQ; if (P.lock) return; P.lock = true; const q = P.q, ok = c === q.ans, _r = rec(q.unit, ok), st = S.stats[q.unit] || (S.stats[q.unit] = { c: 0, w: 0 }); S.total++;
+    const P = paintQ; if (P.lock) return; P.lock = true; const q = P.q, ok = c === q.ans, _r = rec(q.unit, ok, q), st = S.stats[q.unit] || (S.stats[q.unit] = { c: 0, w: 0 }); S.total++;
     const all = [...$('paint-ch').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; P.got++; Snd.ok();
@@ -4565,7 +4669,7 @@
     clearTimeout(outReact.t); outReact.t = setTimeout(() => drawOutPet('idle'), 1500);
   }
   function nextQ(q0) {
-    cur = q0 || (OUT.type === 'sew' ? Prob.themed(SEW_STEPS[OUT.step][2]) : Prob.next(S.rot, S.review, S.total, weakUnits()));
+    cur = q0 || (OUT.type === 'sew' ? Prob.themed(SEW_STEPS[OUT.step][2]) : nextQ0());
     const U = Prob.UNITS[cur.unit];
     const tag = $('qtag'); tag.textContent = `${U.sem}학기 · ${U.name}`; tag.classList.toggle('s1', U.sem === 1);
     $('qfig').innerHTML = cur.fig; $('qtext').innerHTML = cur.q;
@@ -4573,16 +4677,17 @@
     const box = $('choices'); box.innerHTML = ''; box.className = 'choices' + (cur.choices.length === 3 ? ' three' : '');
     cur.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (cur.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => answer(b, c); box.appendChild(b); });
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in');
-    qc.classList.toggle('retry', !!cur.retry); qc.classList.toggle('review', !!cur.review && !cur.retry);
-    let qb = qc.querySelector('.qbadge'); if (!qb) { qb = document.createElement('span'); qb.className = 'qbadge'; qc.appendChild(qb); } qb.textContent = cur.retry ? '한 번 더! 비슷한 문제' : '다시 만난 문제';
+    cur.teach = null; if (OUT.type === 'walk') { maybeTeach(cur); if (cur.teach) setTimeout(() => { if (OUT && OUT.type === 'walk' && cur && !lock) speak('out', TEACH_SAY[S.kind](cur.teach)); }, 500); }
+    qc.classList.toggle('retry', !!cur.retry); qc.classList.toggle('review', (!!cur.review || !!cur.teach) && !cur.retry);
+    let qb = qc.querySelector('.qbadge'); if (!qb) { qb = document.createElement('span'); qb.className = 'qbadge'; qc.appendChild(qb); } qb.textContent = cur.retry ? '한 번 더! 비슷한 문제' : cur.teach ? '친구를 도와줘요' : cur.sp ? '기억나요? 며칠 전 문제' : '다시 만난 문제';
     if (S.walkBare && OUT.type === 'walk' && S.stage >= 3 && !cur.retry && !cur.review && OUT.step % 2 === 0) setTimeout(() => {
       if (!OUT || OUT.type !== 'walk') return; const rain = S.walkBare === 'umbrella', talk = level() === 'talk';
       speak('out', talk ? pick(rain ? ['으으… 비 맞아서 다 젖었어. 우산 쓸걸…', '옷이 축축해서 추워… 부들부들.', '비가 자꾸 와… 우산 없어서 싫어.'] : ['으으 추워… 목도리 할걸 그랬어.', '덜덜덜… 바람이 너무 차가워.', '코가 시려워… 빨리 가자.']) : (rain ? '(비에 젖어 부들부들…)' : '(덜덜… 추워요)'));
       drawOutPet('sad'); setTimeout(() => { if (OUT && OUT.type === 'walk') drawOutPet(); }, 2200);
     }, 900);
-    if (cur.retry) setTimeout(() => speak('out', RETRY_SAY()), 150); else if (cur.review) setTimeout(() => speak('out', REVIEW_SAY()), 400);
+    if (cur.retry) setTimeout(() => speak('out', RETRY_SAY()), 150); else if (cur.review) setTimeout(() => speak('out', REVIEW_SAY(cur)), 400);
     lock = false; renderOut(); save();
-    if (!cur.retry && !cur.review && level() === 'talk' && Math.random() < .2) setTimeout(() => { if (!lock) speak('out', lineFrom(LINES[S.kind].talk.unit[cur.unit], 'u' + cur.unit), { silent: true }); }, 700);
+    if (!cur.retry && !cur.review && !cur.teach && level() === 'talk' && Math.random() < .2) setTimeout(() => { if (!lock) speak('out', lineFrom(LINES[S.kind].talk.unit[cur.unit], 'u' + cur.unit), { silent: true }); }, 700);
   }
   // 요리·재봉은 동작 애니메이션이 끝난 뒤에 말한다 (넣기도 전에 '넣었다'고 하지 않게)
   // 반짝 조각이 떠오르는 효과
@@ -4596,7 +4701,7 @@
   function answer(btn, c) {
     if (lock) return; lock = true;
     const ok = c === cur.ans; const st = S.stats[cur.unit] || (S.stats[cur.unit] = { c: 0, w: 0 });
-    S.total++; rec(cur.unit, ok); const all = [...$('choices').children];
+    S.total++; rec(cur.unit, ok, cur); const all = [...$('choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim'));
       st.c++; S.correct++; S.today++; S.combo++; S.best = Math.max(S.best, S.combo);
@@ -4605,6 +4710,7 @@
       if (big) { Snd.combo(); oSay(line(S.combo === 3 ? 'c3' : S.combo === 5 ? 'c5' : 'c10')); const cw = $('hud-combo-wrap'); cw.classList.remove('hot'); void cw.offsetWidth; cw.classList.add('hot'); }
       else { Snd.ok(); oSay(line(OUT.type === 'walk' ? 'walkOk' : OUT.type === 'sew' ? 'sewOk' : 'cookOk')); }
       if (cur.retry || cur.review) { gainShard(cur, cur.retry ? 'retry' : 'review'); OUT.win = (OUT.win || 0) + 1; oSay(WIN_SAY()); shardFx($('ofx')); }
+      if (cur.teach) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: cur.unit }); if (dayCap('teach', 3)) addFriend(2); oSay(TEACH_OK[S.kind]); }
       outReact('happy', 'hop'); sparks($('ofx'), S.combo >= 5 ? 16 : 10);
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === cur.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); });
@@ -4662,7 +4768,7 @@
       const P = PLACES[OUT.id];
       if (OUT.step === 3 || OUT.step === OUT.n) {
         const cand = P.finds.filter(k => !S.items.includes(k) && !OUT.finds.includes(k));
-        const f = OUT.step === 3 ? cand[0] : cand[0] && Math.random() < .5 ? cand[0] : null;
+        const pw = perkLv('walk'), f = OUT.step === 3 ? cand[0] : cand[0] && Math.random() < .5 + pw * .15 ? cand[0] : null;
         if (f) { OUT.finds.push(f); S.items.push(f); setTimeout(() => { speak('out', line('find', { x: ITEMS[f].name })); Snd.combo(); sparks($('ofx'), 12); }, 1200); }
         else if (OUT.step === 3) { S.candy += 3; setTimeout(() => speak('out', level() === 'talk' ? '반짝반짝! 별사탕 세 개를 주웠어!' : line('find')), 1200); }
       } else if (Math.random() < .5) setTimeout(() => speak('out', `<span style="color:#7A6283">(${pick(P.sights)})</span>`, { silent: true }), 1200);
@@ -4674,11 +4780,11 @@
     const o = OUT;
     if (o.type === 'sew') {
       const I = ITEMS[o.id], first = !S.items.includes(o.id); if (first) S.items.push(o.id);
-      addFriend(3); S.log.push({ e: 'sew', id: o.id, good });
+      addFriend(3); S.log.push({ e: 'sew', id: o.id, good }); const pks = perkLv('sew') * 2; if (pks) S.candy += pks;
       $('res-art').innerHTML = Art.wearIcon(o.id, S.kind);
       $('res-title').innerHTML = `${I.name} 완성!`;
       $('res-line').innerHTML = level() === 'talk' ? pick(['우와, 내 옷이야? 빨리 입어 보고 싶어!', '한 땀 한 땀 정성이 느껴져. 고마워!']) : L3('care');
-      $('res-gets').innerHTML = [`맞힌 문제 ${good} / ${o.n}`, first ? `${I.name} +1` : '한 벌 더 만들었어요'].map(g => `<span>${g}</span>`).join('');
+      $('res-gets').innerHTML = [`맞힌 문제 ${good} / ${o.n}`, first ? `${I.name} +1` : '한 벌 더 만들었어요', ...(pks ? [`대칭 재봉사 별사탕 +${pks}`] : [])].map(g => `<span>${g}</span>`).join('');
       $('res-btns').innerHTML = `<button class="btn big primary" id="rb-wear">바로 입혀 주기</button><button class="btn" id="rb-home">옷장에 넣기</button>`;
       overlay('ov-result', true);
       $('rb-wear').onclick = () => { Snd.tap(); overlay('ov-result', false); backHome(() => { initWear(); if (S.stage >= 3) S.wear[I.slot] = o.id; save(); renderHome(); react('happy', 'hop'); speak('home', level() === 'talk' ? fillJo(lineFrom(TASTE_LINE[S.kind].acc[(TASTE[S.kind].acc || {})[o.id] || 'like'], 'ta'), '{x}', I.name) : L3('care')); }); };
@@ -4687,12 +4793,12 @@
     }
     if (o.type === 'cook') {
       const stars = good >= 5 ? 3 : good >= 3 ? 2 : 1;
-      { const a = fq(o.id); S.foods[o.id] = (S.foods[o.id] || 0) + 1; a.push({ s: stars, t: Date.now() }); } S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
+      { const a = fq(o.id); S.foods[o.id] = (S.foods[o.id] || 0) + 1; a.push({ s: stars, t: Date.now() }); } const pk = perkLv('cook'); if (pk) S.candy += pk; S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
       S.log.push({ e: 'cook', id: o.id, stars, good }); if (o.id === 'bdcake') partyProgress('cake');
       $('res-art').innerHTML = Scene.food(o.id);
       $('res-title').innerHTML = `${FOODS[o.id].name} 완성! <span class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></span>`;
       $('res-line').innerHTML = line('cookDone');
-      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`, stars === 3 ? '✦ 특별히 맛있는 간식! 2일 반 동안 별 세 개가 유지돼요' : stars === 1 ? '별 하나: 배가 조금만 불러요 · 12시간 뒤 상해요' : '보통 맛 · 하루가 지나면 별이 하나 줄어요'].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
+      gets = [`맞힌 문제 ${good} / ${o.n}`, `${FOODS[o.id].name} +1`, ...(pk ? [`분수 요리사 별사탕 +${pk}`] : []), stars === 3 ? '✦ 특별히 맛있는 간식! 2일 반 동안 별 세 개가 유지돼요' : stars === 1 ? '별 하나: 배가 조금만 불러요 · 12시간 뒤 상해요' : '보통 맛 · 하루가 지나면 별이 하나 줄어요'].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
       $('res-btns').innerHTML = S.stage <= 2 ? `<button class="btn big primary" id="rb-home">냉장고에 넣기</button><span id="rb-feed" hidden></span>` : `<button class="btn big primary" id="rb-feed">지금 먹여 주기</button><button class="btn" id="rb-home">냉장고에 넣기</button>`;
       if (S.stage <= 2) $('res-line').innerHTML = '간식은 냉장고에 넣어 두었어요. 알을 깨고 나오면 같이 먹어요!';
       $('res-gets').innerHTML = gets.map(g => `<span>${g}</span>`).join('');
@@ -4704,11 +4810,11 @@
       if (S.walkBare && !S.sick && Math.random() < .6) { S.sick = { lv: 3, felt: false, med: false }; S.needs.energy = Math.min(S.needs.energy, 20); setTimeout(() => toast(S.walkBare === 'umbrella' ? '비를 맞아서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요' : '추운 데 오래 있어서 <b>감기</b>에 걸린 것 같아요… 돌봐 주세요'), 1500); }
       const bareWalk = !!S.walkBare; S.walkBare = null;
       S.asleep = false; if (bareWalk) addNeed('mood', -10); addNeed('energy', -20); addNeed('clean', -15); addNeed('full', -12); addNeed('mood', ts === 'love' ? 25 : 12); if (dayCap('walk', 2)) addFriend(ts === 'love' ? 8 : 5);
-      S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() });
+      S.log.push({ e: 'walk', id: o.id, good, finds: o.finds.slice() }); const pkw = perkLv('walk'); if (pkw) S.candy += pkw;
       $('res-art').innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
       $('res-title').textContent = `${P.name} 도착!`;
       $('res-line').innerHTML = level() === 'talk' ? fillJo(lineFrom(TASTE_LINE[S.kind].place[ts], 'tp'), '{x}', P.name) : line('arrive');
-      gets = [`맞힌 문제 ${good} / ${o.n}`, ...o.finds.map(f => `${ITEMS[f].name} 얻음`)].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
+      gets = [`맞힌 문제 ${good} / ${o.n}`, ...o.finds.map(f => `${ITEMS[f].name} 얻음`), ...(pkw ? [`눈썰미 탐험가 별사탕 +${pkw}`] : [])].concat(o.win ? [`다시 해서 이긴 문제 ${o.win}개 ✦`] : []);
       if (first) gets.push('처음 와 본 곳!');
       $('res-gets').innerHTML = gets.map(g => `<span>${g}</span>`).join('');
       $('res-btns').innerHTML = `<button class="btn big primary" id="rb-home">집으로 가기</button>`;
@@ -4854,12 +4960,14 @@
       `<div class="book-sec badge-sec"><h4>단원 배지 <small>${Object.values(S.badges || {}).filter(t => t > 0).length} / 11 · 금 ${Object.values(S.badges || {}).filter(t => t === 3).length}</small></h4>
         <p class="sub badge-help">동: 5문제 맞히기 · 은: 15문제 + 최근 5문제 중 4개 · 금: 30문제 + 최근 5문제 모두 정답</p>
         <div class="badge-grid">${Object.keys(Prob.UNITS).map(u => { const t = (S.badges || {})[u] || 0, U = Prob.UNITS[u]; return `<div class="ubadge t${t}"><span class="medal"><b>${BADGE_SYM[u] || '?'}</b></span><span class="bn">${U.name}</span><small>${U.sem}학기 · ${t ? TIER[t] : '아직'}</small></div>`; }).join('')}</div>
+        ${perkHTML()}
         ${S.trait ? `<p class="trait-line">${NM()}의 특성: <b>${TRAIT_NAME[S.trait]}</b> (${AREA_NAME[S.trait]})</p>` : S.stage < 6 ? '<p class="trait-line">6단계가 되면 많이 맞힌 문제에 따라 특별한 무늬가 생겨요</p>' : ''}</div>` +
+      growthHTML() +
       `<div class="book-sec"><h4>같이 이겨 낸 문제 <small>반짝 조각 ${S.shards || 0}개</small></h4>${(S.win || []).length ? `<div class="win-list">${S.win.slice(0, 8).map(w => `<div class="win"><span class="win-u">${(Prob.UNITS[w.u] || { name: '' }).name}</span><span class="win-q">${w.q}</span><small>${w.how === 'review' ? '다시 만나 이김' : '다시 해서 맞힘'} · ${w.d}</small></div>`).join('')}</div>` : '<p class="sub">틀린 문제를 다시 풀어 맞히면 여기에 모여요</p>'}</div>` +
       bondBook() +
       `<div class="book-sec"><h4>함께한 기록</h4><div class="book-items"><span class="bi">만난 지 ${togetherDays()}일째</span><span class="bi">함께한 날 ${S.days}일</span><span class="bi">맞힌 문제 ${S.correct}개</span><span class="bi">최고 연속 ${S.best}번</span><span class="bi">우정 ${S.flv}단계</span></div></div>`;
     $('book-body').querySelectorAll('.story-btn:not(.lock)').forEach(b => b.onclick = () => { Snd.tap(); playStory(+b.dataset.i); });
-    { const bb = $('book-body'), w = [...bb.querySelectorAll('.book-sec')].find(e => e.querySelector('h4') && e.querySelector('h4').textContent.startsWith('같이 이겨 낸')); if (w) bb.prepend(w); const bg = bb.querySelector('.badge-sec'); if (bg) bb.prepend(bg); ['.trick-sec', '.pers-sec', '.mem-sec'].forEach(s => { const x = bb.querySelector(s); if (x) bb.prepend(x); }); bb.scrollTop = 0; }
+    { const bb = $('book-body'), w = [...bb.querySelectorAll('.book-sec')].find(e => e.querySelector('h4') && e.querySelector('h4').textContent.startsWith('같이 이겨 낸')); if (w) bb.prepend(w); const bg = bb.querySelector('.badge-sec'), gs = bb.querySelector('.grow-sec'); if (gs) bb.prepend(gs); if (bg) bb.prepend(bg); ['.trick-sec', '.pers-sec', '.mem-sec'].forEach(s => { const x = bb.querySelector(s); if (x) bb.prepend(x); }); bb.scrollTop = 0; }
     overlay('ov-book', true);
   }
   $('btn-book').onclick = () => { Snd.tap(); poked(); openBook(); };

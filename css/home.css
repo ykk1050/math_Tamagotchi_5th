@@ -1629,3 +1629,21 @@ body.lowfx .fq-spark{animation:none}
 .px .tthread .yo{fill:#6E2440}.px .tthread .ym{fill:#C94B6C}.px .tthread .yh{fill:#F29AB0}.px .tthread .ys{fill:#9C2F52}
 .px .foam,.px .bc-foam{background:url(../img/props/foam.webp) center/contain no-repeat;border:0;border-radius:0;box-shadow:none}
 .px .smudge{border-radius:0;background:var(--c);filter:none;clip-path:polygon(25% 0,65% 0,65% 15%,85% 15%,85% 30%,100% 30%,100% 70%,85% 70%,85% 85%,70% 85%,70% 100%,30% 100%,30% 85%,10% 85%,10% 70%,0 70%,0 35%,15% 35%,15% 15%,25% 15%)}
+
+/* 특기 · 성장 앨범 */
+.perk-list{display:grid;gap:6px;margin-top:10px}
+.perk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:14px;background:#F7F3FA;opacity:.7}
+.perk.t1,.perk.t2,.perk.t3{opacity:1;background:#FFF6E0}.perk.t3{background:linear-gradient(120deg,#FFF3B0,#FFE3EE)}
+.pk-ico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#E8E1EE;font-family:var(--fh);font-size:15px;color:#8C7FA0}
+.perk.t1 .pk-ico{background:#E3B48A;color:#fff}.perk.t2 .pk-ico{background:#BFC7D6;color:#4A556E}.perk.t3 .pk-ico{background:#F2C75C;color:#8A5A12}
+.pk-tx{font-size:13px;line-height:1.45;color:var(--ink)}.pk-tx b{font-size:14px}.pk-tx small{color:#8C7FA0}.pk-tx em{display:block;font-style:normal;font-size:12px;color:#8C7FA0}
+.grow-best{margin:6px 0 8px;font-size:14px;color:var(--ink)}.grow-best i{display:block;font-style:normal;color:#8C6BB0;margin-top:2px}
+.grow-rows{display:grid;gap:6px}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) 64px 92px;gap:8px;align-items:center;font-size:13px}
+.gn{font-weight:700;color:var(--ink);word-break:keep-all;line-height:1.25}
+.gbars{display:flex;gap:4px;align-items:flex-end;height:30px}
+.gbars i{flex:1;border-radius:4px 4px 2px 2px;background:#E3D8FF}
+.gbars i.na{background:#EEE9F3}.gbars i.lo{background:#FFC6D3}.gbars i.mid{background:#FFE08A}.gbars i.hi{background:#9DE0C0}.gbars i.now{box-shadow:0 0 0 2px #fff,0 0 0 3px #B79AE8}
+.gp{text-align:right;color:#6E5CA3;font-weight:700;white-space:nowrap}
+.grow-sum{margin-top:8px}
+.book-sec .grow-sum,.book-sec .grow-best{font-size:13.5px;text-align:left}

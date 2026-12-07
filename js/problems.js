@@ -370,7 +370,7 @@ const Prob = (() => {
       return { q: `${e[0]}을 수로 나타내면?`, ans: ansH, choices: vals }; }
   ];
 
-  // ── 변형 문제 추가 (v1.162) ─────────────────────────────────────────────
+  // ── 변형 문제 추가 (v1.163) ─────────────────────────────────────────────
   // 저장된 유형 번호가 어긋나지 않도록 각 단원 배열의 맨 뒤에만 덧붙인다.
   // 숫자 범위·분모·소수 자릿수 등 5학년 제한은 기존 문제와 같게 유지한다.
   G.u11.push(
@@ -638,7 +638,7 @@ const Prob = (() => {
       ])
     ]
   };
-  // ── 이웃·공방 문제 변형 추가 (v1.162) ── 매번 무작위로 뽑으므로 뒤에 덧붙여도 안전
+  // ── 이웃·공방 문제 변형 추가 (v1.163) ── 매번 무작위로 뽑으므로 뒤에 덧붙여도 안전
   STORY_GEN.squirrel.push(
     () => { const m = R(8, 30), n = pick([5, 6]); let v; do { v = Array.from({ length: n - 1 }, () => m + R(-5, 5)); v.push(n * m - v.reduce((s, x) => s + x, 0)); } while (Math.abs(v[n - 1] - m) > 5 || v[n - 1] <= 0 || new Set(v).size < 2);
       return { q: `${n}일 동안 주운 도토리가 ${v.join('개, ')}개야. 하루에 평균 몇 개를 주운 걸까?`, ...numChoices(m, [m + 1, m - 1, m * n], '개'), unit: 'u26' }; },
@@ -730,7 +730,7 @@ const Prob = (() => {
         return { q: `한 번 칠할 때 물감을 ${fh(a)} 통씩 써요. ${n}번 칠하면 물감은 모두 몇 통일까요?`, ...fracChoices(ans, [{ n: a.n, d: a.d * n }, { n: a.n + n, d: a.d }]), unit: 'u22' }; }
     ]
   };
-  // ── 공방 문제 변형 추가 (v1.162) ──
+  // ── 공방 문제 변형 추가 (v1.163) ──
   SEW_GEN.area.push(
     () => { const s = R(4, 14); return { fig: shapeSVG('rect', s, s), q: `한 변이 ${s} cm인 정사각형 천의 넓이는 몇 cm²일까요?`, ...numChoices(s * s, [4 * s, 2 * s, s * s + s], ' cm²'), unit: 'u16' }; },
     () => { const a = R(6, 14), h = R(3, 10); return { fig: shapeSVG('para', a, 0, h), q: `밑변 ${a} cm, 높이 ${h} cm인 평행사변형 천의 넓이는 몇 cm²일까요?`, ...numChoices(a * h, [2 * (a + h), a + h, a * h + h], ' cm²'), unit: 'u16' }; },
@@ -769,6 +769,89 @@ const Prob = (() => {
       return { q: `물감 ${fraw(n, d)} 통을 더 간단한 분수(기약분수)로 나타내면?`, ...fracChoices(ans, [{ n: b.n + 1, d: b.d }, { n: b.n, d: b.d + 1 }, { n: n - 1 || 1, d }], false), txt: true, unit: 'u14' }; }
   );
 
+  // ── 이웃의 부탁 이야기 (v1.163) ──────────────────────────────────────────
+  // 한 이야기 = 문제 3개. 앞 문제의 숫자가 다음 문제로 이어진다.
+  // 숫자는 ctx(저장되는 일반 객체)에 넣어 두므로, 앱을 껐다 켜도 같은 이야기가 이어진다.
+  // 틀리면 그 단계의 숫자만 새로 뽑아 같은 단계를 다시 낸다 (이야기는 처음으로 돌아가지 않는다).
+  const slot = (c, k, gen) => c[k] || (c[k] = gen());
+  const QUEST = {
+    squirrel: [
+      { title: '겨울 창고 짓기', hi: '겨울 창고를 지으려고 하는데 같이 계산해 줄래? 문제가 세 개야!', mid: ['좋아, 잘했어! 다음은 도토리를 얼마나 쌓을 수 있는지야.', '맞아! 이제 도토리를 나눠 보자.'], end: '고마워! 창고가 완성됐어! 이건 내 감사 선물이야.',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => ({ a: R(4, 9), b: R(3, 8) })); return { unit: 'u16', q: `창고 바닥은 가로 ${v.a} m, 세로 ${v.b} m인 직사각형이야. 바닥의 넓이는 몇 m²일까?`, ...numChoices(v.a * v.b, [2 * (v.a + v.b), v.a + v.b, v.a * v.b + v.a], ' m²') }; },
+          (c) => { const A = c.s0.a * c.s0.b, v = slot(c, 's1', () => ({ k: R(2, 4) })); return { unit: 'u13', q: `바닥 1 m²마다 도토리를 ${v.k}개씩 쌓을 수 있어. 창고에 도토리를 모두 몇 개 쌓을 수 있을까?`, ...numChoices(A * v.k, [A + v.k, A * (v.k + 1), A * v.k - v.k], '개') }; },
+          (c) => { const T = c.s0.a * c.s0.b * c.s1.k, v = slot(c, 's2', () => { const ds = [2, 3, 4, 5, 6, 8, 9].filter(d => T % d === 0); return { g: pick(ds) }; }); return { unit: 'u11', q: `이제 도토리 ${T}개를 친구 ${v.g}마리가 똑같이 나눠 가질 거야. 한 마리가 몇 개씩 가질까?`, ...numChoices(T / v.g, [T / v.g + 1, T / v.g - 1 > 0 ? T / v.g - 1 : 2, T - v.g], '개') }; }
+        ] },
+      { title: '도토리 케이크 잔치', hi: '도토리 케이크 잔치를 열 거야! 세 가지만 도와줘!', mid: ['맞았어! 그럼 남은 도토리는 몇 개일까?', '좋아! 마지막이야. 남은 도토리를 주머니에 담아 보자.'], end: '덕분에 잔치 준비 끝! 이건 고마운 마음이야.',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => { let f, m; do { f = properRand(3, 9); m = R(2, 6); } while ((f.d - f.n) * m < 5); return { n: f.n, d: f.d, m }; }), T = v.d * v.m; return { unit: 'u22', q: `도토리가 ${T}개 있어. 이 중에서 ${fraw(v.n, v.d)}만큼을 케이크에 쓸 거야. 케이크에 쓰는 도토리는 몇 개일까?`, ...numChoices(v.n * v.m, [T - v.n * v.m, v.n + v.m, T], '개') }; },
+          (c) => { const T = c.s0.d * c.s0.m, u = c.s0.n * c.s0.m; return { unit: 'u11', q: `도토리 ${T}개 중에서 ${u}개를 케이크에 썼어. 남은 도토리는 몇 개일까?`, ...numChoices(T - u, [T + u, T - u + 1, u], '개') }; },
+          (c) => { const rem = c.s0.d * c.s0.m - c.s0.n * c.s0.m, v = slot(c, 's2', () => ({ k: pick([3, 4, 5, 6, 7].filter(k => rem % k !== 0 && k <= rem)) })), k = v.k, f = Math.floor(rem / k); return { unit: 'u21', q: `남은 도토리 ${rem}개를 한 주머니에 ${k}개씩 담으면 꽉 찬 주머니는 몇 개일까?`, ...numChoices(f, [Math.ceil(rem / k), f - 1 >= 0 ? f - 1 : f + 2, rem - k], '개') }; }
+        ] }
+    ],
+    penguin: [
+      { title: '얼음 썰매장', hi: '얼음 썰매장을 만들고 있어! 울타리 계산 좀 도와줄래? 세 문제야!', mid: ['정답이야! 이제 기둥이 몇 개 필요한지 세어 보자.', '좋아! 마지막으로 기둥을 상자에 담아야 해.'], end: '와, 썰매장 완성이야! 고마워. 이건 선물!',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => ({ a: R(6, 15), b: R(3, 9) })); return { unit: 'u16', q: `썰매장은 가로 ${v.a} m, 세로 ${v.b} m인 직사각형이야. 둘레에 울타리를 치려면 몇 m 필요할까?`, ...numChoices(2 * (v.a + v.b), [v.a + v.b, v.a * v.b, 2 * v.a + v.b], ' m') }; },
+          (c) => { const P = 2 * (c.s0.a + c.s0.b); return { unit: 'u13', q: `울타리 기둥을 2 m마다 하나씩 세우려고 해. 둘레가 ${P} m라면 기둥은 모두 몇 개 필요할까?`, ...numChoices(P / 2, [P, P / 2 + 1, P / 2 - 1], '개') }; },
+          (c) => { const P = c.s0.a + c.s0.b, v = slot(c, 's2', () => { const ks = [4, 5, 6, 7].filter(k => P % k !== 0); return { k: ks.length ? pick(ks) : 4 }; }); return { unit: 'u21', q: `기둥 ${P}개를 한 상자에 ${v.k}개씩 담으면 상자는 적어도 몇 개 필요할까?`, ...numChoices(Math.ceil(P / v.k), [Math.floor(P / v.k), Math.ceil(P / v.k) + 1, P - v.k], '개') }; }
+        ] },
+      { title: '물고기 장사', hi: '오늘은 물고기를 팔아 볼 거야. 계산을 세 번만 도와줘!', mid: ['맞았어! 그럼 이 물고기는 얼마에 팔 수 있을까?', '좋아! 마지막은 거스름돈이야.'], end: '장사 끝! 네 덕분에 계산이 척척이었어. 이건 선물!',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => ({ w: R(11, 29), n: R(3, 8) })), ans = dmul(D(v.w, 1), D(v.n, 0)); return { unit: 'u24', q: `물고기 한 마리의 무게가 ${dstr(D(v.w, 1))} kg이야. ${v.n}마리의 무게는 모두 몇 kg일까?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(ans.v + 5, ans.s)], ' kg') }; },
+          (c) => { const kg10 = c.s0.w * c.s0.n, v = slot(c, 's1', () => ({ p: R(2, 9) * 100 })), cost = kg10 * v.p / 10; return { unit: 'u24', q: `물고기 ${dstr(D(kg10, 1))} kg을 1 kg에 ${v.p.toLocaleString()}원에 팔면 모두 얼마일까?`, ...numChoices(cost, [cost * 10, v.p + kg10, cost + v.p], '원') }; },
+          (c) => { const cost = c.s0.w * c.s0.n * c.s1.p / 10, z = (Math.floor(cost / 1000) + 1) * 1000; return { unit: 'u11', q: `손님이 ${cost.toLocaleString()}원짜리 물고기를 사고 ${z.toLocaleString()}원을 냈어. 거스름돈은 얼마일까?`, ...numChoices(z - cost, [z + cost, z - cost + 100, z - cost - 100 > 0 ? z - cost - 100 : z - cost + 200], '원') }; }
+        ] }
+    ],
+    hedgehog: [
+      { title: '딸기잼 만들기', hi: '딸기잼을 만들려고 해. 분수 계산이 세 번 필요한데 도와줄래?', mid: ['맞았어! 이제 설탕을 넣어 볼까?', '좋아! 마지막은 친구에게 선물하고 남은 양이야.'], end: '맛있는 딸기잼 완성이야! 도와줘서 고마워. 이건 선물!',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => { const a = properRand(2, 6); return { n: a.n, d: a.d, k: R(2, 5) }; }), a = { n: v.n, d: v.d }, ans = fmul(a, { n: v.k, d: 1 }); return { unit: 'u22', q: `딸기잼 한 병에 딸기가 ${fh(a)} kg 들어가. ${v.k}병을 만들려면 딸기는 모두 몇 kg일까?`, ...fracChoices(ans, [{ n: a.n, d: a.d * v.k }, { n: a.n + v.k, d: a.d }, fadd(ans, { n: 1, d: a.d })]) }; },
+          (c) => { const T = fmul({ n: c.s0.n, d: c.s0.d }, { n: c.s0.k, d: 1 }), v = slot(c, 's1', () => { let s; do { s = properRand(2, 6); } while (s.d === T.d); return { n: s.n, d: s.d }; }), sg = { n: v.n, d: v.d }, ans = fadd(T, sg); return { unit: 'u15', q: `딸기 ${fh(T)} kg에 설탕 ${fh(sg)} kg을 섞었어. 모두 몇 kg일까?`, ...fracChoices(ans, [{ n: T.n + sg.n, d: T.d + sg.d }, fadd(ans, { n: 1, d: lcm(T.d, sg.d) }), fsub(ans, { n: 1, d: lcm(T.d, sg.d) })]) }; },
+          (c) => { const T = fadd(fmul({ n: c.s0.n, d: c.s0.d }, { n: c.s0.k, d: 1 }), { n: c.s1.n, d: c.s1.d }), v = slot(c, 's2', () => { let u, t = 0; do { u = properRand(2, 6); t++; } while ((T.n * u.d <= u.n * T.d || u.d === T.d) && t < 60); return { n: u.n, d: u.d }; }), u = { n: v.n, d: v.d }; if (T.n * u.d <= u.n * T.d) { const ans = fsub(T, { n: 1, d: T.d * 2 }); return { unit: 'u15', q: `잼이 ${fh(T)} kg 있어. 친구에게 ${fh({ n: 1, d: T.d * 2 })} kg을 줬어. 남은 잼은 몇 kg일까?`, ...fracChoices(ans, [fadd(T, { n: 1, d: T.d * 2 }), { n: Math.max(T.n - 1, 1), d: T.d }]) }; } const ans = fsub(T, u); return { unit: 'u15', q: `잼이 ${fh(T)} kg 있어. 친구에게 ${fh(u)} kg을 선물했어. 남은 잼은 몇 kg일까?`, ...fracChoices(ans, [{ n: Math.abs(T.n - u.n) || 1, d: Math.abs(T.d - u.d) || 1 }, fadd(ans, { n: 1, d: lcm(T.d, u.d) }), fadd(T, u)]) }; }
+        ] },
+      { title: '딸기밭 수확', hi: '딸기밭에서 수확을 하려고 해. 세 문제만 도와줘!', mid: ['맞았어! 그럼 딸기를 얼마나 딸 수 있을까?', '좋아! 마지막은 이번 주 수확량이야.'], end: '수확 끝! 정말 고마워. 이건 선물이야!',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => ({ a: R(6, 15), h: R(3, 10) })); return { unit: 'u16', q: `딸기밭은 밑변 ${v.a} m, 높이 ${v.h} m인 평행사변형 모양이야. 밭의 넓이는 몇 m²일까?`, ...numChoices(v.a * v.h, [2 * (v.a + v.h), v.a + v.h, v.a * v.h + v.h], ' m²') }; },
+          (c) => { const A = c.s0.a * c.s0.h, v = slot(c, 's1', () => ({ r: R(11, 29) })), ans = dmul(D(A, 0), D(v.r, 1)); return { unit: 'u24', q: `이 밭에서는 1 m²마다 딸기를 ${dstr(D(v.r, 1))} kg씩 딸 수 있어. 밭 전체에서는 딸기를 몇 kg 딸 수 있을까?`, ...decChoices(ans, [dshift(ans, 1), dshift(ans, -1), D(ans.v + 5, ans.s)], ' kg') }; },
+          (c) => { const v = slot(c, 's2', () => { const m = R(10, 40); let a; do { a = Array.from({ length: 3 }, () => m + R(-5, 5)); a.push(4 * m - a.reduce((s, x) => s + x, 0)); } while (Math.abs(a[3] - m) > 5 || a[3] <= 0 || new Set(a).size < 2); return { m, a }; }); return { unit: 'u26', q: `이번 주 4일 동안 딴 딸기가 ${v.a.join('kg, ')}kg이야. 하루에 평균 몇 kg을 땄을까?`, ...numChoices(v.m, [v.m + 1, v.m - 1, v.m * 4], 'kg') }; }
+        ] }
+    ],
+    owl: [
+      { title: '별 관찰 일지', hi: '별 관찰 일지를 정리하고 있네. 수수께끼 세 개를 풀어 보겠나?', mid: ['훌륭하군! 다음 수수께끼일세.', '좋네! 마지막 수수께끼일세.'], end: '일지가 완성됐네. 고마운 마음으로 선물을 주겠네.',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => { const lo = R(10, 60); return { lo, hi: lo + R(3, 9), k: R(0, 3) }; }), kinds = [['이상', '미만', 0, 0], ['이상', '이하', 0, 1], ['초과', '이하', 1, 1], ['초과', '미만', 1, 0]], kd = kinds[v.k], ans = (v.hi - v.lo + 1) - kd[2] - (1 - kd[3]); return { unit: 'u21', q: `별을 ${v.lo}개 ${kd[0]} ${v.hi}개 ${kd[1]} 세었네. 센 별이 될 수 있는 개수는 모두 몇 가지일까?`, ...numChoices(ans, [ans + 1, ans - 1 > 0 ? ans - 1 : ans + 2, v.hi - v.lo], '가지') }; },
+          (c) => { const v = slot(c, 's1', () => { const m = R(20, 80); let a; do { a = Array.from({ length: 4 }, () => m + R(-6, 6)); a.push(5 * m - a.reduce((s, x) => s + x, 0)); } while (Math.abs(a[4] - m) > 6 || a[4] <= 0 || new Set(a).size < 2); return { m, a }; }); return { unit: 'u26', q: `닷새 동안 본 별똥별이 ${v.a.join('개, ')}개였네. 하루 평균 몇 개를 보았을까?`, ...numChoices(v.m, [v.m + 1, v.m - 1, v.m * 5], '개') }; },
+          (c) => { const v = slot(c, 's2', () => ({ kind: pick(['이하', '이상']), k: R(1, 6) })), cnt = v.kind === '이하' ? v.k : 7 - v.k, lv = cnt === 0 ? 0 : cnt <= 2 ? 1 : cnt === 3 ? 2 : cnt <= 5 ? 3 : 4, pr = ['불가능하다', '~아닐 것 같다', '반반이다', '~일 것 같다', '확실하다'], others = [0, 1, 2, 3, 4].filter(x => x !== lv).slice(0, 3); return { unit: 'u26', q: `관찰할 별을 주사위로 정하네. 주사위를 굴렸을 때 눈의 수가 ${v.k} ${v.kind}일 가능성은?`, ans: pr[lv], choices: [lv, ...others].map(i => pr[i]), txt: true }; }
+        ] },
+      { title: '망원경 조립', hi: '새 망원경을 조립하는 중일세. 도와주겠나? 문제는 세 개일세.', mid: ['잘했네! 다음은 끈을 얼마나 써야 하는지 알아보세.', '좋네! 마지막은 렌즈 문제일세.'], end: '망원경이 완성됐네! 도와줘서 고맙네. 선물을 받아 주게.',
+        steps: [
+          (c) => { const v = slot(c, 's0', () => ({ a: R(10, 30), b: R(5, 15), h: R(5, 15) })), s = v.a + v.b + v.h; return { unit: 'u25', q: `망원경 상자는 가로 ${v.a} cm, 세로 ${v.b} cm, 높이 ${v.h} cm인 직육면체일세. 모든 모서리 길이의 합은 몇 cm일까?`, ...numChoices(4 * s, [2 * s, s, 3 * s], ' cm') }; },
+          (c) => { const v = slot(c, 's1', () => ({ m: R(8, 15) })), a = c.s0.a, h = c.s0.h; return { unit: 'u25', q: `이 상자를 가로와 높이를 지나도록 한 바퀴 둘러 끈으로 묶으려 하네. 매듭에 ${v.m} cm를 쓴다면 필요한 끈은 모두 몇 cm일까?`, ...numChoices(2 * (a + h) + v.m, [2 * (a + c.s0.b) + v.m, a + h + v.m, 4 * (a + c.s0.b + h)], ' cm') }; },
+          (c) => { const v = slot(c, 's2', () => { let x, y; do { x = R(3, 14) * 5; y = R(3, 14) * 5; } while (x + y >= 150); return { x, y }; }); return { unit: 'u23', q: `렌즈 모양 삼각형 조각 두 개가 서로 합동이네. 한 조각의 두 각이 ${v.x}°, ${v.y}°라면 다른 조각의 나머지 한 각은 몇 도일까?`, ...numChoices(180 - v.x - v.y, [v.x + v.y, 180 - v.x, 90], '°') }; }
+        ] }
+    ]
+  };
+  const questOk = (p) => { const u = [...new Set(p.choices)]; return u.length >= 3 && u.length === p.choices.length && u.filter(x => x === p.ans).length === 1; };
+  // 새 이야기를 시작한다 (직전에 한 이야기가 아닌 쪽으로). 반환값은 저장되는 상태
+  function questStart(nid, lastC) {
+    const n = QUEST[nid].length, c = n > 1 && lastC !== undefined && lastC >= 0 ? (lastC + 1) % n : R(0, n - 1);
+    return { c, step: 0, ctx: {} };
+  }
+  // 지금 단계의 문제. 숫자가 이상하게 뽑혔으면 그 단계의 숫자만 다시 뽑는다
+  function questAsk(nid, st) {
+    const ch = QUEST[nid][st.c];
+    for (let t = 0; t < 30; t++) {
+      let p = null; try { p = ch.steps[st.step](st.ctx); } catch (e) { p = null; }
+      if (p && questOk(p)) return { unit: p.unit, type: -1, q: p.q, fig: '', ans: p.ans, choices: shuffle([...new Set(p.choices)]), txt: !!p.txt, quest: { nid, c: st.c, step: st.step, n: ch.steps.length, title: ch.title, hi: ch.hi, mid: ch.mid[st.step - 1] || '', end: ch.end } };
+      delete st.ctx['s' + st.step];
+    }
+    delete st.ctx['s' + st.step];
+    return null;
+  }
+  const questReroll = (nid, st) => { delete st.ctx['s' + st.step]; };
+  const questSteps = (nid, c) => QUEST[nid][c].steps.length;
+
   function themed(kind) {
     for (let tries = 0; tries < 20; tries++) {
       const p = pick(SEW_GEN[kind])(); const uniq = [...new Set(p.choices)];
@@ -786,7 +869,7 @@ const Prob = (() => {
     const keys = Object.keys(G);
     if (review && review.length) {
       const i = review.findIndex(r => r.due <= total && r.unit !== rot.last);
-      if (i >= 0) { const r = review.splice(i, 1)[0]; rot.last = r.unit; const q = make(r.unit, r.type); q.review = true; return q; }
+      if (i >= 0) { const r = review.splice(i, 1)[0]; rot.last = r.unit; const q = make(r.unit, r.type); q.review = true; if (r.sp) q.sp = 1; return q; }
     }
     if (!rot.bag || !rot.bag.length) {
       let b; do { b = shuffle(keys); } while (b[0] === rot.last && keys.length > 1);
@@ -811,5 +894,5 @@ const Prob = (() => {
     }
     return null;
   }
-  return { make, next, again, story, themed, UNITS, G, jo, hasBatchim };
+  return { make, next, again, story, themed, UNITS, G, jo, hasBatchim, QUEST, questStart, questAsk, questReroll, questSteps };
 })();
