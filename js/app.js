@@ -49,8 +49,9 @@
     }
     return tot;
   }
-  const gnow = () => (S.gBase || 0) + careMs(S.gAnchor || Date.now(), Date.now());
-  function gRebase() { const now = Date.now(); S.gBase = (S.gBase || 0) + careMs(S.gAnchor || now, now); S.gAnchor = now; }
+  const gScale = () => 864e5 / careDayMs(); // 돌봄 하루를 '하루'로 환산 (시간표를 바꿔도 이미 쌓인 나이는 그대로)
+  const gnow = () => (S.gBase || 0) + careMs(S.gAnchor || Date.now(), Date.now()) * gScale();
+  function gRebase() { const now = Date.now(); S.gBase = (S.gBase || 0) + careMs(S.gAnchor || now, now) * gScale(); S.gAnchor = now; }
   const isCareDay = (d) => careActive() && S.sched.days.includes(d.getDay());
   // 돌봄 하루의 길이 (간식 상함·오래 안 온 날 세기의 '하루'). 24시간 시간표면 예전과 똑같다
   const careDayMs = () => careActive() ? Math.min(864e5, Math.max(36e5, S.sched.iv.reduce((a, [x, y]) => a + (y - x) * 60000, 0))) : 864e5;
@@ -242,8 +243,8 @@
   //   ★3 → ★2 2.5일(60시간) · ★2 → ★1 하루 · ★1 → 상함 12시간  (별 하나짜리는 금방 상한다)
   // 별 효과: ★3 특별히 맛있음(더 배부르고 더 기쁨) · ★2 보통 · ★1 배부름·기분이 아주 조금만 오름
   const FQ_STEP = { 3: 2160e5, 2: 864e5, 1: 432e5 };
-  // 상함도 게임 시계(돌봄 시간)로 센다. 돌봄 하루가 24시간보다 짧으면 그만큼 비례해서 천천히 상한다
-  const fqStep = (s) => FQ_STEP[s] / 864e5 * careDayMs();
+  // 상함도 게임 시계(돌봄 시간)로 센다. 게임 시계는 돌봄 하루를 24시간처럼 환산해서 센다
+  const fqStep = (s) => FQ_STEP[s];
   function fqStar(u, now = gnow()) { let s = u.s, t = u.t; while (s > 0 && now - t >= fqStep(s)) { t += fqStep(s); s--; } return s; }
   function fqLeft(u, now = gnow()) { let s = u.s, t = u.t; while (s > 0 && now - t >= fqStep(s)) { t += fqStep(s); s--; } return s > 0 ? fqStep(s) - (now - t) : 0; }
   function fq(id) {
