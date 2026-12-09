@@ -1040,7 +1040,7 @@
       S.giftDay = S.day; save();
       const room = $('room'), r = room.getBoundingClientRect(), pr = $('pet').getBoundingClientRect();
       const g = document.createElement('button'); g.className = 'petgift'; g.setAttribute('aria-label', '선물 상자');
-      g.innerHTML = '<svg viewBox="0 0 40 40"><rect x="7" y="16" width="26" height="18" rx="3" fill="#FFC7D9" stroke="#E5679A" stroke-width="2"/><rect x="5" y="11" width="30" height="7" rx="2" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M20 11v23" stroke="#FFD36E" stroke-width="4"/><path d="M20 11 C14 2 8 6 12 10 M20 11 C26 2 32 6 28 10" fill="none" stroke="#FFD36E" stroke-width="2.6" stroke-linecap="round"/></svg>';
+      g.innerHTML = PX ? psvg('gift', 40, 40) : '<svg viewBox="0 0 40 40"><rect x="7" y="16" width="26" height="18" rx="3" fill="#FFC7D9" stroke="#E5679A" stroke-width="2"/><rect x="5" y="11" width="30" height="7" rx="2" fill="#F7A0C1" stroke="#E5679A" stroke-width="2"/><path d="M20 11v23" stroke="#FFD36E" stroke-width="4"/><path d="M20 11 C14 2 8 6 12 10 M20 11 C26 2 32 6 28 10" fill="none" stroke="#FFD36E" stroke-width="2.6" stroke-linecap="round"/></svg>';
       Object.assign(g.style, { left: (pr.left - r.left + pr.width * .78) + 'px', top: (pr.top - r.top + pr.height * .55) + 'px' });
       room.appendChild(g); react('happy', 'hop'); speak('home', callYou(.4) + pick(['짜잔! 너 주려고 찾았어. 열어 봐!', '선물이야! 몰래 숨겨 뒀던 거야.', '이거 받아! 우리 우정 선물!']));
       g.onclick = (e) => { e.stopPropagation(); Snd.combo(); const n = 2 + (S.flv >= 6 ? 1 : 0); S.candy += n; S.log.push({ e: 'gift' }); save(); hud(); sparks(room, 10); toast(`선물 상자에서 <b>별사탕 ${n}개</b>가 나왔어요!`); speak('home', '헤헤, 마음에 들어? 또 찾아 올게!'); g.remove(); };
