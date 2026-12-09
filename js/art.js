@@ -88,12 +88,26 @@ const Art = (() => {
   const uiHas = (n) => PIXEL_ON && UI_NAMES.indexOf(n) >= 0;
   const uiIcon = (n) => uiHas(n) ? `<svg viewBox="0 0 32 32" aria-hidden="true"><image href="img/ui/${n}.webp?v=${VERSION.slice(1)}" width="32" height="32"/></svg>` : '';
   const PIX_SEEN = {};
+  // 그림 붙들어 두기: 표정이 바뀔 때마다 새 <image>가 만들어지는데, 그림이 풀려 있지 않으면(특히 사파리·태블릿) 그 순간 얼굴이 비어 보인다.
+  // 한 번 받은 그림은 Image 객체를 계속 쥐고 decode()까지 끝내 두어, 새로 만든 <image>가 바로 그려지게 한다.
+  const IMG_C = new Map();
+  function keepImg(url) {
+    let e = IMG_C.get(url); if (e) return e;
+    const img = new Image(); e = { img, ok: false };
+    e.p = new Promise(res => { const done = () => { e.ok = true; res(); }; img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(done); }; img.onerror = done; });
+    img.src = url; IMG_C.set(url, e); return e;
+  }
+  // html 안의 모든 도트 그림이 풀려 있으면 true, 아니면 다 풀리면 끝나는 약속을 돌려준다
+  function ready(html) {
+    const es = []; String(html).replace(/href="([^"]+\.webp[^"]*)"/g, (m, u) => { es.push(keepImg(u)); return m; });
+    return es.every(e => e.ok) ? true : Promise.all(es.map(e => e.p));
+  }
   const pixOn = (kind, stage) => PIXEL_ON && PIX[kind] && !!PIX[kind].stages[stage];
   let PCUT = 0;
   function pixelBody(kind, stage, mood, tint, cut) {
     const P = PIX[kind], S = P.stages[stage], m = S[3].indexOf(mood) >= 0 ? mood : 'idle';
     const key = kind + stage;
-    if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; S[3].forEach(n => { const i = new Image(); i.src = `img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`; }); } // 표정 그림을 미리 받아 둔다
+    if (!PIX_SEEN[key]) { PIX_SEEN[key] = 1; S[3].forEach(n => keepImg(`img/${kind}/${stage}/${n}.webp?v=${VERSION.slice(1)}`)); } // 표정 그림을 미리 받아 두고(풀려나지 않게 붙들어) 풀어 둔다
     const h = P.hue[tint] || 0;
     // 발밑 그림자: 단계가 자라도 땅에 닿아 보이게 (알은 조금 아래, 큰 용은 날개 폭만큼 넓게)
     const gy = stage === 1 ? 57 : stage === 2 ? 59 : 43, gw = stage <= 2 ? 30 : stage >= 8 ? 36 : 28;
@@ -958,5 +972,5 @@ const Art = (() => {
     const s = [0, 0, 0, 1.0, 1.16, 1.28, 1.34, 1.38, 1.42, 1.46, 1.5][stage] || 1.2; return { s, ty: 50 - 30 * s };
   }
   const KINDS = ['cloud', 'bunny', 'puppy', 'kitty', 'dragon'];
-  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON, pixHas: (k) => PIXEL_ON && !!PIX[k], uiIcon, uiHas };
+  return { frame, draw, icon, star, ACC, installDefs, mouth, WEAR: W, wearIcon, TINT_DEF, PAL, KINDS, pixelOn: PIXEL_ON, ready, pixHas: (k) => PIXEL_ON && !!PIX[k], uiIcon, uiHas };
 })();

@@ -650,10 +650,16 @@
   // 산책길은 걸어가는 오른쪽, 요리·바느질은 조리대가 있는 오른쪽을 본다(알·이웃을 만나 이야기할 때는 그대로)
   const flipOut = () => { const o = $('opet'), st = $('stage'), side = st.classList.contains('cooking') || (st.classList.contains('walking-scene') && !st.classList.contains('meeting')); flipSvg(o.querySelector(':scope > svg'), side && S.stage >= 3); };
   new MutationObserver(flipOut).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
+  // 표정만 바꿀 때: 새 그림이 아직 풀리지 않았으면 옛 그림을 그대로 두었다가 풀리면 바꾼다 (얼굴이 잠깐 비는 것 방지). 처음 그릴 때는 바로 그린다
+  function setPetHTML(el, html) {
+    const t = el._pt = (el._pt || 0) + 1, r = el.querySelector('.pet-svg') ? Art.ready(html) : true;
+    if (r === true) { el.innerHTML = html; return; }
+    r.then(() => { if (el._pt === t) el.innerHTML = html; });
+  }
   function drawPet(mood) {
     if (mood) emoLock.home = Date.now();
     mood = mood || (sulking ? 'pout' : sleeping ? 'sleep' : (S.sick && S.stage >= 3) || S.needs.mood < 35 || lowNeed() ? 'sad' : 'idle');
-    const p = $('pet'); p.innerHTML = Art.draw(S.kind, S.stage, mood, showAcc());
+    const p = $('pet'); setPetHTML(p, Art.draw(S.kind, S.stage, mood, showAcc()));
     if (drawPet.m && drawPet.m !== mood && !S.lowfx) { p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
     drawPet.m = mood; flipPet();
     $('walker').classList.toggle('sleep', sleeping); $('walker').classList.toggle('sick', !!S.sick && S.stage >= 3);
@@ -843,7 +849,7 @@
     const C = () => card.getBoundingClientRect();
     const say = (t, f) => { const b = q('.bc-say'); clearTimeout(sayT); b.textContent = talk ? t : f; b.classList.add('on'); sayT = setTimeout(() => b.classList.remove('on'), 2400); if (talk) Snd.babble(1, S.kind); };
     // 이를 닦는 동안은 입을 가리는 목도리·안경·손에 든 물건은 벗는다(모자·옷·날개는 그대로)
-    const draw = (mood) => { const A = showAcc(), w = Object.assign({}, A.wear); ['neck', 'face', 'hand'].forEach(k => delete w[k]); face.innerHTML = Art.draw(S.kind, S.stage, mood, Object.assign({}, A, { wear: w })); };
+    const draw = (mood) => { const A = showAcc(), w = Object.assign({}, A.wear); ['neck', 'face', 'hand'].forEach(k => delete w[k]); setPetHTML(face, Art.draw(S.kind, S.stage, mood, Object.assign({}, A, { wear: w }))); };
     // 얼굴(볼 두 개 사이 = 31칸)을 재서 얼굴이 카드에 꽉 차게 놓고, 입을 얼굴 위에 맞춘다
     const PIXMOUTH = { bunny: [.48, .56], cloud: [.42, .52], puppy: [.48, .52], kitty: [.46, .5], dragon: [.42, .48] }; // 그림 크기에 대한 입 위치(비율)
     const PIXMOUTH10 = { puppy: [.48, .54], kitty: [.46, .49] }; // 10단계는 얼굴 모양이 달라 따로
@@ -1798,7 +1804,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -4275,7 +4281,7 @@
 
   let actClean = [], actGot = 0;
   function actSay(t) { const b = $('act-bubble'); b.querySelector('span').innerHTML = t; b.style.display = 'flex'; emoteText('act', t); }
-  function actPet(mood) { if (mood && mood !== 'idle') emoLock.act = Date.now(); $('act-pet').innerHTML = Art.draw(S.kind, S.stage, mood, showAcc()); }
+  function actPet(mood) { if (mood && mood !== 'idle') emoLock.act = Date.now(); setPetHTML($('act-pet'), Art.draw(S.kind, S.stage, mood, showAcc())); }
   function runAct(id, foodId) {
     const room = $('act-room'), field = $('act-field'), bottom = $('act-bottom');
     room.classList.remove('dark'); bottom.innerHTML = ''; $('act-bubble').style.display = 'none';
