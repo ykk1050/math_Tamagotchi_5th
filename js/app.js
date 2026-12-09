@@ -13,7 +13,7 @@
     kind: null, name: null, stage: 1, xp: 0, candy: 0, fxp: 0, flv: 1,
     total: 0, correct: 0, best: 0, combo: 0, stats: {}, review: [], rot: {},
     last: 0, day: '', today: 0, days: 0, sound: true, lowfx: false,
-    needs: { full: 80, mood: 80, clean: 80, energy: 80 }, needT: Date.now(),
+    needs: { full: 80, mood: 80, clean: 80, energy: 80 }, needT: Date.now(), sched: null, gBase: 0, gAnchor: Date.now(),
     wishes: [], foods: {}, items: [], acc: null, decor: [], known: { food: {}, place: {}, acc: {} },
     seen: [], log: [], diary: [], pokeToday: 0, weather: 'sun', playToday: 0
   });
@@ -21,6 +21,64 @@
   try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(fresh(), o); S.needs = Object.assign(fresh().needs, o.needs || {}); S.known = Object.assign(fresh().known, o.known || {}); } } catch (e) {}
   const save = () => { try { noteFirsts(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   if (S.acc) { S.wear = S.wear || {}; const SL = { flower: 'head', crown: 'head', berryhat: 'head', phat: 'head', bow: 'head', scarf: 'neck' }; S.wear[SL[S.acc] || 'head'] = S.acc; S.acc = null; }
+
+  // ---------- 돌봄 시간표 · 게임 시계 ----------
+  // 정해 둔 요일·시간(돌봄 시간)에만 게이지가 줄고, 간식도 그 시간에만 상한다. 시간표 밖에서도 놀 수는 있다(게이지는 그대로).
+  // S.sched = { days: [요일 0=일…6=토], iv: [[시작분, 끝분], …] }  (null 이면 아직 안 정함 → 처음 들어올 때 꼭 고르게 한다)
+  // 게임 시계 gnow() = 지금까지 쌓인 돌봄 시간(ms). 시간표가 바뀔 때마다 gRebase()로 끊어서 센다.
+  const DAYN = ['일', '월', '화', '수', '목', '금', '토'];
+  const SCHED_PRE = [
+    { id: 'school', name: '학교용', sub: '월~금 08:30~14:20', days: [1, 2, 3, 4, 5], iv: [[510, 860]] },
+    { id: 'after', name: '학교+방과후', sub: '월~금 08:30~14:20, 15:30~17:30', days: [1, 2, 3, 4, 5], iv: [[510, 860], [930, 1050]] },
+    { id: 'home', name: '집용', sub: '매일 15:30~20:30', days: [0, 1, 2, 3, 4, 5, 6], iv: [[930, 1230]] },
+    { id: 'off', name: '쉬는 중', sub: '방학·시험 기간, 게이지가 줄지 않아요', days: [], iv: [] }
+  ];
+  const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const schedOK = () => !!(S.sched && Array.isArray(S.sched.days) && Array.isArray(S.sched.iv));
+  const careActive = () => schedOK() && S.sched.days.length > 0 && S.sched.iv.length > 0;
+  function careMs(t0, t1) {
+    if (!careActive() || !(t1 > t0)) return 0;
+    t0 = Math.max(t0, t1 - 62 * 864e5);
+    let tot = 0; const d = new Date(t0); d.setHours(0, 0, 0, 0);
+    while (d.getTime() < t1) {
+      if (S.sched.days.includes(d.getDay())) S.sched.iv.forEach(([a, b]) => {
+        const s0 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, a).getTime(), e0 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, b).getTime();
+        tot += Math.max(0, Math.min(e0, t1) - Math.max(s0, t0));
+      });
+      d.setDate(d.getDate() + 1);
+    }
+    return tot;
+  }
+  const gnow = () => (S.gBase || 0) + careMs(S.gAnchor || Date.now(), Date.now());
+  function gRebase() { const now = Date.now(); S.gBase = (S.gBase || 0) + careMs(S.gAnchor || now, now); S.gAnchor = now; }
+  const isCareDay = (d) => careActive() && S.sched.days.includes(d.getDay());
+  // 돌봄 하루의 길이 (간식 상함·오래 안 온 날 세기의 '하루'). 24시간 시간표면 예전과 똑같다
+  const careDayMs = () => careActive() ? Math.min(864e5, Math.max(36e5, S.sched.iv.reduce((a, [x, y]) => a + (y - x) * 60000, 0))) : 864e5;
+  function careInfo() {
+    if (!schedOK()) return null;
+    if (!careActive()) return { off: true };
+    const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), iv = S.sched.iv.slice().sort((x, y) => x[0] - y[0]);
+    if (S.sched.days.includes(n.getDay())) { const c = iv.find(([a, b]) => m >= a && m < b); if (c) return { on: true, end: hm(c[1]) }; }
+    for (let k = 0; k < 8; k++) {
+      const d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + k); if (!S.sched.days.includes(d.getDay())) continue;
+      const c = iv.find(([a]) => k > 0 || a > m); if (c) return { on: false, at: (k === 0 ? '오늘' : k === 1 ? '내일' : DAYN[d.getDay()] + '요일') + ' ' + hm(c[0]) };
+    }
+    return { off: true };
+  }
+  const inCare = () => { const c = careInfo(); return !!(c && c.on); };
+  function daysText(days) {
+    const d = days.slice().sort((a, b) => a - b); if (d.length === 7) return '매일';
+    const k = d.map(x => (x + 6) % 7); // 월=0 … 일=6
+    if (d.length > 1 && k.every((v, i) => i === 0 || v === k[i - 1] + 1)) return DAYN[d[0]] + '~' + DAYN[d[d.length - 1]];
+    return d.map(x => DAYN[x]).join('·');
+  }
+  const schedText = (sc) => (!sc || !sc.days.length || !sc.iv.length) ? '쉬는 중' : daysText(sc.days) + ' ' + sc.iv.slice().sort((a, b) => a[0] - b[0]).map(([a, b]) => hm(a) + '~' + hm(b)).join(', ');
+  function renderCarePill() {
+    const el = $('care-pill'); if (!el) return; const c = careInfo();
+    if (!c) { el.style.display = 'none'; return; }
+    el.style.display = ''; el.className = 'care-pill ' + (c.on ? 'on' : 'off');
+    el.innerHTML = c.on ? '돌봄 시간 <b>' + c.end + '</b>까지' : c.off ? '쉬는 중<small>게이지가 줄지 않아요</small>' : '쉬는 시간 · 게이지가 멈춰 있어요<small>다음 돌봄 ' + c.at + '</small>';
+  }
 
   // ---------- 친구 정보 ----------
   const MAX_STAGE = 10;
@@ -184,16 +242,18 @@
   //   ★3 → ★2 2.5일(60시간) · ★2 → ★1 하루 · ★1 → 상함 12시간  (별 하나짜리는 금방 상한다)
   // 별 효과: ★3 특별히 맛있음(더 배부르고 더 기쁨) · ★2 보통 · ★1 배부름·기분이 아주 조금만 오름
   const FQ_STEP = { 3: 2160e5, 2: 864e5, 1: 432e5 };
-  function fqStar(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s; }
-  function fqLeft(u, now = Date.now()) { let s = u.s, t = u.t; while (s > 0 && now - t >= FQ_STEP[s]) { t += FQ_STEP[s]; s--; } return s > 0 ? FQ_STEP[s] - (now - t) : 0; }
+  // 상함도 게임 시계(돌봄 시간)로 센다. 돌봄 하루가 24시간보다 짧으면 그만큼 비례해서 천천히 상한다
+  const fqStep = (s) => FQ_STEP[s] / 864e5 * careDayMs();
+  function fqStar(u, now = gnow()) { let s = u.s, t = u.t; while (s > 0 && now - t >= fqStep(s)) { t += fqStep(s); s--; } return s; }
+  function fqLeft(u, now = gnow()) { let s = u.s, t = u.t; while (s > 0 && now - t >= fqStep(s)) { t += fqStep(s); s--; } return s > 0 ? fqStep(s) - (now - t) : 0; }
   function fq(id) {
     S.fq = S.fq || {}; const n = Math.max(0, (S.foods || {})[id] || 0); let a = S.fq[id] || [];
-    a = a.map(u => typeof u === 'number' ? { s: u, t: Date.now() } : u); // 예전 저장(별 숫자만)
-    while (a.length < n) a.push({ s: 2, t: Date.now() }); if (a.length > n) a.length = n; S.fq[id] = a; return a;
+    a = a.map(u => typeof u === 'number' ? { s: u, t: gnow() } : u); // 예전 저장(별 숫자만)
+    while (a.length < n) a.push({ s: 2, t: gnow() }); if (a.length > n) a.length = n; S.fq[id] = a; return a;
   }
   // 상한 간식은 냉장고에서 빼서 음식물 쓰레기로
   function fqSweep() {
-    const now = Date.now(), gone = {};
+    const now = gnow(), gone = {};
     Object.keys(S.foods || {}).forEach(id => { const a = fq(id); for (let i = a.length - 1; i >= 0; i--) if (fqStar(a[i], now) <= 0) { a.splice(i, 1); S.foods[id]--; S.trash = (S.trash || 0) + 1; gone[id] = (gone[id] || 0) + 1; } });
     const ks = Object.keys(gone); if (ks.length) { save(); setTimeout(() => toast(`냉장고의 ${ks.map(k => `<b>${FOODS[k] ? FOODS[k].name : k}</b> ${gone[k]}개`).join(', ')}가 상해서 <b>음식물 쓰레기</b>가 됐어요`, 3600), 600);
       setTimeout(() => { if (homeOn() && S.stage >= 3 && !sleeping) speak('home', level() === 'talk' ? pick(['으, 냉장고에서 이상한 냄새가 나! 간식이 상했나 봐.', '킁킁… 냉장고 간식이 상했어. 버려야겠다!']) : '(냉장고 쪽을 보며 코를 찡그려요)'); }, 3200); }
@@ -201,7 +261,7 @@
   }
   // 고른 별의 간식 하나 꺼내기 (같은 별이면 오래된 것부터). 꺼낸 간식의 지금 별을 돌려준다
   function takeFood(id, star) {
-    const a = fq(id), now = Date.now(); if (!a.length) { S.foods[id] = Math.max(0, (S.foods[id] || 0) - 1); return 2; }
+    const a = fq(id), now = gnow(); if (!a.length) { S.foods[id] = Math.max(0, (S.foods[id] || 0) - 1); return 2; }
     const order = a.map((u, i) => [i, fqStar(u, now), u.t]).sort((x, y) => x[1] - y[1] || x[2] - y[2]);
     const hit = (star == null ? order[0] : order.find(o => o[1] === star)) || order[0];
     a.splice(hit[0], 1); S.foods[id]--; return Math.max(1, hit[1]);
@@ -229,10 +289,11 @@
   function newDay() {
     const t = todayStr();
     if (S.day === t) return;
+    const firstDay = !S.day;
     if (S.day && S.log.length) { S.diary.unshift({ day: S.day, text: diaryText(S.log, S.day) }); S.diary = S.diary.slice(0, 14); }
-    if (S.sick) { S.sick.lv--; if (S.sick.lv <= 0) S.sick = null; }
+    if (S.sick && isCareDay(new Date())) { S.sick.lv--; if (S.sick.lv <= 0) S.sick = null; } // 감기는 돌봄 날에만 한 단계씩 나아요
     if (S.day) { try { const L = petLetter(S.log || [], S.du || {}, S.day); if (L) addMail(L); } catch (e) {} } S.du = {};
-    pcAdd(S.log || []); S.ylog = S.day ? (S.log || []).slice(-30) : []; S.day = t; S.today = 0; S.log = []; S.pokeToday = 0; S.days++; if (S.tempEv) { S.tempEv = null; S.temp = 50; }
+    pcAdd(S.log || []); S.ylog = S.day ? (S.log || []).slice(-30) : []; S.day = t; S.today = 0; S.log = []; S.pokeToday = 0; if (firstDay || isCareDay(new Date())) S.days++; // 함께한 날은 돌봄 날만 센다 (맨 처음 하루는 꼭 센다) if (S.tempEv) { S.tempEv = null; S.temp = 50; }
     { const mo = new Date().getMonth() + 1, winter = mo === 12 || mo <= 2; S.weather = pick(winter ? ['sun', 'sun', 'snow', 'snow', 'rain'] : ['sun', 'sun', 'sun', 'rain', 'rain', 'rainbow']); }
     const f = pick(FOOD_IDS()), p = pick(Object.keys(PLACES)), c = pick(PET_CARE);
     S.wishes = S.stage <= 2 ? EGG_WISH() : [{ t: 'food', id: f, done: false }, { t: 'place', id: p, done: false }, { t: 'care', id: c, done: false }];
@@ -250,16 +311,16 @@
   const sleepRate = () => 3 + (S.light === false ? 1 : 0) + (S.covered ? 2 : 0);
   function sleepEta() { return Math.max(1, Math.ceil((100 - S.needs.energy) / sleepRate())); }
   function tickNeeds() {
-    const now = Date.now(), h = Math.min(48, (now - (S.needT || now)) / 3600000);
+    const now = Date.now(), t0 = S.needT || now, hr = Math.min(48, (now - t0) / 3600000), h = Math.min(48, careMs(t0, now) / 3600000); // h: 돌봄 시간, hr: 실제 시간
     const N = S.needs;
     N.full = clamp(N.full - 6 * h, 15, 100); N.clean = clamp(N.clean - 4 * h, 15, 100);
     N.mood = clamp(N.mood - 3 * h, 20, 100);
-    N.energy = S.asleep ? clamp(N.energy + sleepRate() * 60 * h, 0, 100) : clamp(N.energy - 4 * h, 10, 100); // 기운은 잘 때만 오른다
+    N.energy = S.asleep ? clamp(N.energy + sleepRate() * 60 * hr, 0, 100) : clamp(N.energy - 4 * h, 10, 100); // 기운은 돌봄 시간에 줄고, 잘 때만(실제 시간으로) 오른다
     if (S.stage <= 2) { N.full = N.clean = N.energy = 100; // 알은 먹거나 씻거나 자지 않는다. 대신 따뜻함이 바뀐다
       if (S.temp == null) S.temp = 50;
       if (!S.tempEv) { if (S.temp < 30) S.tempEv = 'cold'; else if (S.temp > 70) S.tempEv = 'hot'; else S.temp = 50; } // 옛 저장: 이미 춥거나 더우면 그 일로 바꾼다
     }
-    S.needT = now;
+    S.needT = now; gRebase();
   }
   // 기운이 25보다 낮으면 스르르 잠들고, 자는 동안 기운이 차서 가득 차면 깬다
   function syncSleep() {
@@ -489,7 +550,7 @@
   $('btn-name-back').onclick = () => { Snd.tap(); openChoose(); };
   $('btn-name').onclick = () => {
     if (!nameSel) return; nameSel = cleanName(nameSel); if (!okName(nameSel)) return;
-    S = Object.assign(fresh(), { kind: choice, name: nameSel, sound: S.sound, lowfx: S.lowfx, born: Date.now() }); save(); Snd.level(); enterHome('new');
+    S = Object.assign(fresh(), { kind: choice, name: nameSel, sound: S.sound, lowfx: S.lowfx, sched: S.sched, born: Date.now() }); save(); Snd.level(); enterHome('new');
   };
 
   // =====================================================================
@@ -538,7 +599,8 @@
   };
 
   function enterHome(mode) {
-    const away0 = S.last ? (Date.now() - S.last) / 86400000 : 0; // 마지막으로 본 뒤 지난 날 (아래에서 last가 바뀌기 전에 잰다)
+    if (!schedOK()) { openSched({ first: true, done: () => enterHome(mode) }); return; } // 시간표를 정하기 전에는 시작할 수 없다
+    const away0 = S.last ? careMs(S.last, Date.now()) / careDayMs() : 0; // 돌봄 시간 기준으로 센다: 주말·방학엔 안 온 날로 세지 않는다
     applyTime(); newDay(); tickNeeds(); growGarden(); const bday = checkBirthday(); backfillFirsts(); const anniv = checkAnniv(); updatePers(); tempLook(); if (S.stage <= 2) { clearTimeout(tempEvent.t); tempEvent.t = setTimeout(() => { if (Math.random() < .55) tempEvent(); }, R(14000, 26000)); }
     if (S.fxp < (FRIEND_XP[S.flv] || 0)) S.fxp = FRIEND_XP[S.flv];
     if (S.stage >= 6 && !S.trait) { S.trait = pickTrait(); setTimeout(() => toast(`${AREA_NAME[S.trait]} 문제를 많이 맞혀서 <b>${TRAIT_NAME[S.trait]}</b>가 생겼어요!`), 2200); }
@@ -641,6 +703,7 @@
     clearTimeout(moodT); moodT = setTimeout(() => { drawPet(); p.classList.remove('hop', 'shake', 'squish', 'wobble'); }, 1700);
   }
   function renderNeeds() {
+    renderCarePill();
     if (S.stage <= 2) {
       const t = S.temp == null ? 50 : S.temp, cls = t < 30 ? 't-cold' : t > 70 ? 't-hot' : 't-good';
       $('needs').innerHTML = `<div class="need ${S.needs.mood < 35 ? 'low' : ''}" title="기분">${Scene.need('mood')}<span class="nb"><i style="width:${S.needs.mood}%"></i></span></div>
@@ -1734,7 +1797,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -3993,7 +4056,7 @@
     if (S.stage <= 2 && S.tempEv) tempLook.iv = setInterval(() => { if ($('scr-home').classList.contains('on') && S.tempEv && !document.querySelector('.overlay.on')) petFx(S.tempEv === 'cold' ? 'cold' : 'sweat', $('pet')); else if (!S.tempEv) clearInterval(tempLook.iv); }, 3800);
   }
   function tempEvent(force) {
-    if (S.stage > 2 || S.tempEv || eggBusy || !$('scr-home').classList.contains('on') || document.querySelector('.overlay.on')) return false;
+    if (S.stage > 2 || S.tempEv || eggBusy || (!force && !inCare()) || !$('scr-home').classList.contains('on') || document.querySelector('.overlay.on')) return false;
     const now = Date.now();
     if (!force && (now - (S.tempEvT || 0) < 6 * 60000 || !dayCap('tempev', 5))) return false;
     const env = eggEnv(), cold = Math.random() < (env < 50 ? .75 : env > 50 ? .25 : .5);
@@ -4182,14 +4245,14 @@
     runAct(id);
   }
   function openFridge(own) {
-    const now = Date.now(), opts = [];
+    const now = gnow(), opts = [];
     own.forEach(k => { const a = fq(k); [3, 2, 1].forEach(st => {
       const us = a.filter(u => fqStar(u, now) === st); if (!us.length) return; const h = Math.min(...us.map(u => fqLeft(u, now))) / 36e5;
-      const warn = st === 1 ? (h < 4 ? '곧 상해요!' : `${Math.ceil(h)}시간 뒤 상해요`) : h < 4 ? '곧 맛이 떨어져요' : '';
+      const warn = st === 1 ? (h < 4 ? '곧 상해요!' : `돌봄 시간으로 ${Math.ceil(h)}시간 뒤 상해요`) : h < 4 ? '곧 맛이 떨어져요' : '';
       opts.push({ id: k + '|' + st, art: Scene.food(k) + (st === 3 ? FQ_SPARK : ''), name: FOODS[k].name, small: `<span class="fq-st s${st}">${STARS(st)}</span> ${us.length}개${warn ? `<span class="fq-warn">${warn}</span>` : ''}`, badge: wishBadge('food', k) || tasteBadge('food', k) });
     }); });
     if (S.trash) opts.push({ id: 'trash', art: TRASH_ART, name: '음식물 쓰레기', small: `${S.trash}개 · 눌러서 버리기`, badge: '<span class="badge hate">못 먹어요</span>' });
-    openPick('무엇을 먹여 줄까요?', own.length ? '별이 많을수록 맛있어요. 시간이 지나면 별이 줄고, 다 줄면 상해요' : '먹을 수 있는 간식이 없어요. 상한 것은 버려요', opts, (v) => {
+    openPick('무엇을 먹여 줄까요?', own.length ? '별이 많을수록 맛있어요. 돌봄 시간이 지나면 별이 줄고, 다 줄면 상해요' : '먹을 수 있는 간식이 없어요. 상한 것은 버려요', opts, (v) => {
       if (v === 'trash') { const n = S.trash; S.trash = 0; save(); Snd.pop(); toast(`음식물 쓰레기 <b>${n}개</b>를 버렸어요`); if (S.stage >= 3) speak('home', level() === 'talk' ? pick(['으, 냄새! 깨끗하게 버렸다.', '상한 건 먹으면 배 아파. 버려서 다행이야!']) : '(코를 꼭 막아요)'); return; }
       const [k, st] = v.split('|'); feedStar = +st || 2; runAct('feed', k);
     });
@@ -4801,7 +4864,7 @@
     }
     if (o.type === 'cook') {
       const stars = good >= 5 ? 3 : good >= 3 ? 2 : 1;
-      { const a = fq(o.id); S.foods[o.id] = (S.foods[o.id] || 0) + 1; a.push({ s: stars, t: Date.now() }); } const pk = perkLv('cook'); if (pk) S.candy += pk; S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
+      { const a = fq(o.id); S.foods[o.id] = (S.foods[o.id] || 0) + 1; a.push({ s: stars, t: gnow() }); } const pk = perkLv('cook'); if (pk) S.candy += pk; S.asleep = false; addNeed('full', -5); addNeed('mood', 5); if (dayCap('cook', 2)) addFriend(3);
       S.log.push({ e: 'cook', id: o.id, stars, good }); if (o.id === 'bdcake') partyProgress('cake');
       $('res-art').innerHTML = Scene.food(o.id);
       $('res-title').innerHTML = `${FOODS[o.id].name} 완성! <span class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></span>`;
@@ -5251,7 +5314,64 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
   $('btn-diary').onclick = () => { Snd.tap(); poked(); openDiary(); };
 
   // ---------- 설정 ----------
-  function syncSet() { $('t-music').setAttribute('aria-pressed', S.music !== false); $('t-sound').setAttribute('aria-pressed', !!S.sound); $('t-lowfx').setAttribute('aria-pressed', !!S.lowfx); }
+  function syncSet() { { const l = $('sch-line'); if (l) l.textContent = schedOK() ? schedText(S.sched) : '아직 안 정했어요'; } $('t-music').setAttribute('aria-pressed', S.music !== false); $('t-sound').setAttribute('aria-pressed', !!S.sound); $('t-lowfx').setAttribute('aria-pressed', !!S.lowfx); }
+
+  // ---------- 돌봄 시간표 화면 ----------
+  let schD = null, schFirst = false, schDone = null;
+  const sameSched = (a, b) => JSON.stringify([a.days.slice().sort(), a.iv.slice().sort((x, y) => x[0] - y[0])]) === JSON.stringify([b.days.slice().sort(), b.iv.slice().sort((x, y) => x[0] - y[0])]);
+  function schErr() {
+    const D = schD, iv = D.iv.slice().sort((a, b) => a[0] - b[0]);
+    if (!D.days.length && !iv.length) return '';
+    if (!D.days.length) return '요일을 하나 이상 골라 주세요';
+    if (!iv.length) return '시간을 하나 정해 주세요';
+    for (let i = 0; i < iv.length; i++) { if (iv[i][1] <= iv[i][0]) return '끝나는 시각이 시작보다 늦어야 해요'; if (i && iv[i][0] < iv[i - 1][1]) return '두 시간이 겹쳐요'; }
+    return '';
+  }
+  function renderSched() {
+    const D = schD, opt = (v, cur, lo, hi) => { let o = ''; for (let m = lo; m <= hi; m += 10) o += '<option value="' + m + '"' + (m === cur ? ' selected' : '') + '>' + hm(m) + '</option>'; return o; };
+    $('sch-presets').innerHTML = SCHED_PRE.map(p => '<button type="button" class="sch-pre" data-p="' + p.id + '" aria-pressed="' + sameSched(D, p) + '"><b>' + p.name + '</b><small>' + p.sub + '</small></button>').join('');
+    $('sch-days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<button type="button" class="sch-day" data-d="' + d + '" aria-pressed="' + D.days.includes(d) + '">' + DAYN[d] + '</button>').join('');
+    $('sch-ivs').innerHTML = D.iv.map((x, i) => '<div class="sch-iv"><span>' + (i + 1) + '</span><select data-i="' + i + '" data-k="0" aria-label="시작">' + opt(0, x[0], 0, 1430) + '</select><em>~</em><select data-i="' + i + '" data-k="1" aria-label="끝">' + opt(0, x[1], 10, 1440) + '</select>' + (i > 0 || D.iv.length > 1 ? '<button type="button" class="sch-del" data-i="' + i + '" aria-label="이 시간 지우기">✕</button>' : '') + '</div>').join('')
+      + (D.iv.length < 2 ? '<button type="button" class="btn small" id="sch-add">+ 시간 더하기</button>' : '');
+    const e = schErr(), act = !e && D.days.length && D.iv.length;
+    let sum = '<b>' + schedText(D) + '</b>';
+    if (act) { const hrs = D.iv.reduce((a, [x, y]) => a + (y - x), 0) / 60; sum += '<br>돌봄 시간은 하루 ' + (Math.floor(hrs) ? Math.floor(hrs) + '시간 ' : '') + (Math.round((hrs % 1) * 60) ? Math.round((hrs % 1) * 60) + '분' : '') + ' · 하루에 배부름 약 −' + Math.round(6 * hrs) + ', 깨끗함 −' + Math.round(4 * hrs) + ', 기분 −' + Math.round(3 * hrs) + ', 기운 −' + Math.round(4 * hrs) + ' 줄어요'; }
+    else if (!D.days.length && !D.iv.length) sum += '<br>게이지가 줄지 않고, 간식도 상하지 않아요';
+    $('sch-sum').innerHTML = sum; $('sch-err').textContent = e; $('sch-save').disabled = !!e;
+  }
+  function openSched(opt = {}) {
+    schFirst = !!opt.first; schDone = opt.done || null;
+    const cur = schedOK() ? S.sched : SCHED_PRE[0];
+    schD = { days: cur.days.slice(), iv: cur.iv.map(x => x.slice()) };
+    $('sch-title').textContent = schFirst ? '돌봄 시간표를 정해 주세요' : '돌봄 시간표';
+    $('sch-note').textContent = schFirst ? '친구는 정해 둔 시간에만 배고프고 졸려요. 돌볼 요일과 시간을 골라 주세요. 나중에 설정에서 바꿀 수 있어요.' : '정한 시간에만 배부름·깨끗함·기분·기운이 줄어요. 그 밖의 시간에도 놀 수 있지만 게이지는 그대로예요.';
+    $('sch-close').style.display = schFirst ? 'none' : '';
+    renderSched(); overlay('ov-sched', true);
+  }
+  function setSched(D) {
+    const first = !schedOK(), now = Date.now();
+    if (!first) tickNeeds();                       // 지금까지는 옛 시간표로 정산
+    const iv = D.iv.map(x => x.slice()).sort((a, b) => a[0] - b[0]);
+    if (first) { S.gBase = 0; S.gAnchor = now; S.needT = now; S.sched = { days: D.days.slice().sort((a, b) => a - b), iv };
+      Object.keys(S.fq || {}).forEach(id => { S.fq[id] = (S.fq[id] || []).map(u => ({ s: typeof u === 'number' ? u : u.s, t: 0 })); }); } // 옛 간식은 새 게임 시계로 다시 센다
+    else { S.sched = { days: D.days.slice().sort((a, b) => a - b), iv }; gRebase(); }
+    save();
+  }
+  $('ov-sched').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t || !schD) return;
+    if (t.classList.contains('sch-pre')) { const p = SCHED_PRE.find(x => x.id === t.dataset.p); schD = { days: p.days.slice(), iv: p.iv.map(x => x.slice()) }; }
+    else if (t.classList.contains('sch-day')) { const d = +t.dataset.d, i = schD.days.indexOf(d); if (i >= 0) schD.days.splice(i, 1); else schD.days.push(d); if (!schD.iv.length) schD.iv = [[510, 860]]; }
+    else if (t.classList.contains('sch-del')) { schD.iv.splice(+t.dataset.i, 1); }
+    else if (t.id === 'sch-add') { const last = schD.iv.length ? Math.max(...schD.iv.map(x => x[1])) : 480; const a = Math.min(1380, last + 60); schD.iv.push([a, Math.min(1440, a + 120)]); }
+    else return; Snd.tap(); renderSched();
+  });
+  $('ov-sched').addEventListener('change', (e) => { const t = e.target; if (!schD || t.tagName !== 'SELECT') return; schD.iv[+t.dataset.i][+t.dataset.k] = +t.value; renderSched(); });
+  $('sch-save').onclick = () => {
+    if (!schD || schErr()) return; Snd.tap(); setSched(schD); overlay('ov-sched', false); syncSet(); renderCarePill();
+    const cb = schDone; schDone = null; toast('돌봄 시간표를 정했어요: <b>' + schedText(S.sched) + '</b>'); if (cb) cb();
+  };
+  $('sch-close').onclick = () => { if (schFirst) return; Snd.tap(); overlay('ov-sched', false); };
+  $('btn-sched').onclick = () => { Snd.tap(); openSched(); };
   let resetArm = false;
   $('btn-set').onclick = () => { Snd.tap(); syncSet(); renameOpen(); resetArm = false; $('btn-reset').textContent = '다시 하기'; overlay('ov-set', true); };
   $('btn-set-close').onclick = () => { Snd.tap(); overlay('ov-set', false); };
@@ -5260,7 +5380,7 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
   $('t-lowfx').onclick = () => { S.lowfx = !S.lowfx; applyFx(); syncSet(); save(); Snd.tap(); };
   $('btn-reset').onclick = () => {
     if (!resetArm) { resetArm = true; $('btn-reset').textContent = '정말요? 한 번 더'; return; }
-    const keep = { sound: S.sound, lowfx: S.lowfx }; S = Object.assign(fresh(), keep); save();
+    const keep = { sound: S.sound, lowfx: S.lowfx, sched: S.sched }; S = Object.assign(fresh(), keep); save();
     overlay('ov-set', false); clearTimeout(wanderT); clearTimeout(idleT); toast('처음부터 다시 시작해요'); openChoose();
   };
   window.addEventListener('pagehide', () => { if (S.kind) { S.last = Date.now(); save(); } });
