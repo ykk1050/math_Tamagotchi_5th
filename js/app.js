@@ -1734,7 +1734,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2469,10 +2469,10 @@
     setTimeout(() => { if ($('ov-garden').classList.contains('on')) renderGarden(); }, 1800);
   }
   function nextGardenQ(q0) {
-    gq = q0 || nextQ0(); renderGarden();
-    const U = Prob.UNITS[gq.unit]; const tag = $('gq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+1')}`; tag.classList.toggle('s1', U.sem === 1);
+    gq = q0 || nextQ0(); renderGarden(); maybeTeach(gq);
+    const U = Prob.UNITS[gq.unit]; const tag = $('gq-tag'); tag.innerHTML = `${U.sem}학기 · ${U.name} ${SC('+1')}${gq.teach ? ' · 친구를 도와줘요' : ''}`; tag.classList.toggle('s1', U.sem === 1);
     $('gq-fig').innerHTML = gq.fig; $('gq-text').innerHTML = gq.q; $('gq-text').classList.toggle('long', gq.q.replace(/<[^>]+>/g, '').length > 34 || !!gq.fig);
-    $('gq-msg').textContent = gq.retry ? '괜찮아요, 비슷한 문제로 한 번 더!' : gq.review ? '다시 만난 문제예요! 이번엔 맞힐 수 있어요' : '맞히면 물뿌리개에 물이 가득 차요!';
+    if (gq.teach) $('gq-msg').innerHTML = `<b>${NM()}</b>: ${TEACH_SAY[S.kind](gq.teach)}`; else $('gq-msg').textContent = gq.retry ? '괜찮아요, 비슷한 문제로 한 번 더!' : gq.review ? '다시 만난 문제예요! 이번엔 맞힐 수 있어요' : '맞히면 물뿌리개에 물이 가득 차요!';
     $('gq-can').className = 'gcan'; $('gq-can').innerHTML = canSVG(true); setCan($('gq-can'), 0);
     const box = $('gq-choices'); box.innerHTML = ''; box.className = 'choices' + (gq.choices.length === 3 ? ' three' : '');
     gq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (gq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => gardenAnswer(b, c); box.appendChild(b); });
@@ -2484,6 +2484,7 @@
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; S.candy++;
       Snd.ok(); $('gq-msg').textContent = '정답! 물뿌리개에 물을 받아요'; if (gq.retry || gq.review) gainShard(gq, gq.retry ? 'retry' : 'review');
+      if (gq.teach) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: gq.unit }); if (dayCap('teach', 3)) addFriend(2); $('gq-msg').innerHTML = `<b>${NM()}</b>: ${TEACH_OK[S.kind]} <small>(별사탕 +1 더!)</small>`; }
       const gc = $('gq-can'), D = 1400; let t0 = 0, dr = 0; gc.classList.add('filling');
       const fill = (t) => {
         if (!gq || !$('ov-garden').classList.contains('on')) return;
@@ -2497,7 +2498,7 @@
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === gq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
       if (!S.review.some(r => r.unit === gq.unit && r.type === gq.type)) S.review.push({ unit: gq.unit, type: gq.type, due: S.total + R(3, 6) });
-      Snd.no(); $('gq-msg').innerHTML = `정답은 ${gq.ans}. 다른 문제로 다시 해 봐요!`; $('gq-can').classList.add('sad');
+      Snd.no(); $('gq-msg').innerHTML = gq.teach && c === gq.teach ? `<b>${NM()}</b>: ${TEACH_NO[S.kind].replace('{a}', gq.ans)}` : `정답은 ${gq.ans}. 다른 문제로 다시 해 봐요!`; $('gq-can').classList.add('sad');
       { const ag = !gq.retry ? Prob.again(gq) : null; setTimeout(() => nextGardenQ(ag || undefined), 2200); }
     }
     save();
@@ -4677,7 +4678,7 @@
     const box = $('choices'); box.innerHTML = ''; box.className = 'choices' + (cur.choices.length === 3 ? ' three' : '');
     cur.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (cur.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => answer(b, c); box.appendChild(b); });
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in');
-    cur.teach = null; if (OUT.type === 'walk') { maybeTeach(cur); if (cur.teach) setTimeout(() => { if (OUT && OUT.type === 'walk' && cur && !lock) speak('out', TEACH_SAY[S.kind](cur.teach)); }, 500); }
+    cur.teach = null; if (OUT.type === 'walk' || OUT.type === 'cook') { maybeTeach(cur); if (cur.teach) setTimeout(() => { if (OUT && (OUT.type === 'walk' || OUT.type === 'cook') && cur && !lock) speak('out', TEACH_SAY[S.kind](cur.teach)); }, 500); }
     qc.classList.toggle('retry', !!cur.retry); qc.classList.toggle('review', (!!cur.review || !!cur.teach) && !cur.retry);
     let qb = qc.querySelector('.qbadge'); if (!qb) { qb = document.createElement('span'); qb.className = 'qbadge'; qc.appendChild(qb); } qb.textContent = cur.retry ? '한 번 더! 비슷한 문제' : cur.teach ? '친구를 도와줘요' : cur.sp ? '기억나요? 며칠 전 문제' : '다시 만난 문제';
     if (S.walkBare && OUT.type === 'walk' && S.stage >= 3 && !cur.retry && !cur.review && OUT.step % 2 === 0) setTimeout(() => {
