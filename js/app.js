@@ -1734,7 +1734,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2287,9 +2287,9 @@
   const TEACH_OK = { bunny: '아하, 그렇구나! 가르쳐 줘서 고마워! 이제 안 헷갈릴래.', cloud: '아~ 그렇게 하는 거였구나! 고마워, 선생님!', puppy: '우와, 네가 맞아! 가르쳐 줘서 고마워, 멍!', kitty: '…그렇네. 네가 맞아. 가르쳐 줘서 고마워, 냥.', dragon: '과연, 내가 틀렸군. 가르쳐 줘서 고맙다. 다음엔 내가 맞히겠다!' };
   const TEACH_NO = { bunny: '앗, 우리 둘 다 헷갈렸네! 정답은 <b>{a}</b>래. 같이 다시 해 보자!', cloud: '어머, 같이 틀렸네… 정답은 <b>{a}</b>래. 다음엔 같이 이기자!', puppy: '으앙, 같이 틀렸다! 정답은 <b>{a}</b>래. 다음엔 꼭 맞히자!', kitty: '…같이 틀렸네. 정답은 <b>{a}</b>래. 다음엔 안 틀려.', dragon: '크윽, 함께 틀렸군. 정답은 <b>{a}</b>라 한다. 다음엔 같이 이기자!' };
   // 가끔 친구가 일부러 틀린 답을 말하고, 아이가 바로잡아 준다 (말하는 단계부터, 6문제 이상 간격)
-  function maybeTeach(q) {
+  function maybeTeach(q, themed) {
     q.teach = null;
-    if (level() === 'talk' && S.stage >= 5 && !S.sick && !q.review && !q.retry && q.type >= 0 && S.total - (S.teachAt || -99) >= 6 && Math.random() < (typeof window.__teachP === 'number' ? window.__teachP : .22)) { q.teach = pick(q.choices.filter(c => c !== q.ans)); S.teachAt = S.total; }
+    if (level() === 'talk' && S.stage >= 5 && !S.sick && !q.review && !q.retry && (q.type >= 0 || themed) && S.total - (S.teachAt || -99) >= 6 && Math.random() < (typeof window.__teachP === 'number' ? window.__teachP : .22)) { q.teach = pick(q.choices.filter(c => c !== q.ans)); S.teachAt = S.total; }
     return q.teach;
   }
   function nextRiddle() {
@@ -4678,7 +4678,7 @@
     const box = $('choices'); box.innerHTML = ''; box.className = 'choices' + (cur.choices.length === 3 ? ' three' : '');
     cur.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (cur.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => answer(b, c); box.appendChild(b); });
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in');
-    cur.teach = null; if (OUT.type === 'walk' || OUT.type === 'cook') { maybeTeach(cur); if (cur.teach) setTimeout(() => { if (OUT && (OUT.type === 'walk' || OUT.type === 'cook') && cur && !lock) speak('out', TEACH_SAY[S.kind](cur.teach)); }, 500); }
+    cur.teach = null; if (OUT.type === 'walk' || OUT.type === 'cook' || OUT.type === 'sew') { maybeTeach(cur, OUT.type === 'sew'); if (cur.teach) setTimeout(() => { if (OUT && (OUT.type === 'walk' || OUT.type === 'cook' || OUT.type === 'sew') && cur && !lock) speak('out', TEACH_SAY[S.kind](cur.teach)); }, 500); }
     qc.classList.toggle('retry', !!cur.retry); qc.classList.toggle('review', (!!cur.review || !!cur.teach) && !cur.retry);
     let qb = qc.querySelector('.qbadge'); if (!qb) { qb = document.createElement('span'); qb.className = 'qbadge'; qc.appendChild(qb); } qb.textContent = cur.retry ? '한 번 더! 비슷한 문제' : cur.teach ? '친구를 도와줘요' : cur.sp ? '기억나요? 며칠 전 문제' : '다시 만난 문제';
     if (S.walkBare && OUT.type === 'walk' && S.stage >= 3 && !cur.retry && !cur.review && OUT.step % 2 === 0) setTimeout(() => {
