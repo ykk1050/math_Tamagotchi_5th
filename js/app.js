@@ -1734,7 +1734,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2292,6 +2292,12 @@
     if (level() === 'talk' && S.stage >= 5 && !S.sick && !q.review && !q.retry && (q.type >= 0 || themed) && S.total - (S.teachAt || -99) >= 6 && Math.random() < (typeof window.__teachP === 'number' ? window.__teachP : .22)) { q.teach = pick(q.choices.filter(c => c !== q.ans)); S.teachAt = S.total; }
     return q.teach;
   }
+  // 이웃·물감 공방 같은 곳에서 답을 낸 뒤 덧붙이는 펫의 한마디 (보상도 여기서 준다)
+  function teachNote(q, ok, c) {
+    if (!q || !q.teach) return '';
+    if (ok) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: q.unit }); if (dayCap('teach', 3)) addFriend(2); return `<br><b>${NM()}</b>: ${TEACH_OK[S.kind]} (별사탕 +1 더!)`; }
+    return c === q.teach ? `<br><b>${NM()}</b>: ${TEACH_NO[S.kind].replace('{a}', q.ans)}` : '';
+  }
   function nextRiddle() {
     rq = nextQ0(); const U = Prob.UNITS[rq.unit]; maybeTeach(rq);
     rsay(rq.teach ? TEACH_SAY[S.kind](rq.teach) : L4('read')); $('rq-more').style.display = 'none';
@@ -2665,9 +2671,9 @@
     if (!S.nb) S.nb = {};
     $('nb-art').innerHTML = NB_ART[N.id]; $('nb-art').dataset.id = N.id; $('nb-name').textContent = N.name;
     const met = S.nb[N.id] || 0;
-    nq = nbQuestion(N); const lead = questLead(nq);
-    nsay(met ? (lead ? lead : `또 왔구나! ${pick(['이번에도 도와줄래?', '오늘도 부탁 하나 있어!', '기다리고 있었어!'])}`) : N.hi + (lead && nq.quest.step === 0 ? `<br>${lead}` : ''));
-    const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' }; const tag = $('nq-tag'); tag.innerHTML = `${questTag(nq)}${U.sem}학기 · ${U.name}${N.gift[0] === 'candy' ? ' ' + SC('+' + N.gift[1]) : ''}`; tag.classList.toggle('s1', U.sem === 1);
+    nq = nbQuestion(N); const lead = questLead(nq); maybeTeach(nq, true);
+    nsay((met ? (lead ? lead : `또 왔구나! ${pick(['이번에도 도와줄래?', '오늘도 부탁 하나 있어!', '기다리고 있었어!'])}`) : N.hi + (lead && nq.quest.step === 0 ? `<br>${lead}` : '')) + (nq.teach ? `<br><small style="font-size:.85em;color:#7A6283"><b>${NM()}</b>: ${TEACH_SAY[S.kind](nq.teach)}</small>` : ''));
+    const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' }; const tag = $('nq-tag'); tag.innerHTML = `${questTag(nq)}${U.sem}학기 · ${U.name}${nq.teach ? ' · 친구를 도와줘요' : ''}${N.gift[0] === 'candy' ? ' ' + SC('+' + N.gift[1]) : ''}`; tag.classList.toggle('s1', U.sem === 1);
     $('nq-text').innerHTML = nq.q; $('nq-text').classList.add('long');
     const box = $('nq-choices'); box.innerHTML = ''; box.className = 'choices' + (nq.choices.length === 3 ? ' three' : '');
     nq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (nq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => nbAnswer(b, c); box.appendChild(b); });
@@ -2677,18 +2683,18 @@
   function nsay(t) { const b = $('nb-say'); b.querySelector('span').innerHTML = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); emoteText('nbart', t); }
   function nbAnswer(btn, c) {
     if (nq.lock) return; nq.lock = true; const N = NEIGH[nPlace], ok = c === nq.ans; S.total++; rec(nq.unit, ok, nq);
-    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok);
+    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok), tn = teachNote(nq, ok, c);
     const all = [...$('nq-choices').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
       const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
-      Snd.combo(); nsay((qx && qx.say ? qx.say : N.thx) + `<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`} · ${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요${qx ? `<br>${qx.small}` : ''}</small>`);
+      Snd.combo(); nsay((qx && qx.say ? qx.say : N.thx) + `<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`} · ${N.name}${Prob.jo(N.name, '와').slice(N.name.length)} 더 친해졌어요${qx ? `<br>${qx.small}` : ''}${tn}</small>`);
       S.log.push({ e: 'help', id: N.id });
       if (S.nb[N.id] === 3) setTimeout(() => toast(`<b>${N.name}</b>${Prob.jo(N.name, '이').slice(N.name.length)} 가끔 방에 놀러 온대요!`), 900);
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === nq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
-      Snd.no(); nsay(`${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}</small>`);
+      Snd.no(); nsay(`${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}${tn}</small>`);
     }
     $('nb-ok').style.display = ''; hud(); save();
   }
@@ -3590,30 +3596,30 @@
   function nod(el) { el.classList.remove('nodding'); void el.offsetWidth; el.classList.add('nodding'); setTimeout(() => el.classList.remove('nodding'), 1300); }
   $('stage').addEventListener('click', () => { if (nbs && nbs.phase === 'talk') { clearTimeout(nbs.t); nextNbLine(); } });
   function nbAsk() {
-    const N = nbs.N; nq = nbQuestion(N); nPlace = OUT.id;
+    const N = nbs.N; nq = nbQuestion(N); nPlace = OUT.id; maybeTeach(nq, true);
     const U = Prob.UNITS[nq.unit] || { sem: 1, name: '' };
-    const tag = $('qtag'); tag.textContent = `${N.name}의 부탁 · ${questTag(nq)}${U.sem}학기 ${U.name}`; tag.classList.toggle('s1', U.sem === 1);
+    const tag = $('qtag'); tag.textContent = `${N.name}의 부탁 · ${questTag(nq)}${U.sem}학기 ${U.name}${nq.teach ? ' · 친구를 도와줘요' : ''}`; tag.classList.toggle('s1', U.sem === 1);
     $('qfig').innerHTML = ''; $('qtext').innerHTML = nq.q; $('qtext').classList.add('long');
     const box = $('choices'); box.innerHTML = ''; box.className = 'choices' + (nq.choices.length === 3 ? ' three' : '');
     nq.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch' + (nq.txt ? ' txt' : ''); b.innerHTML = c; b.onclick = () => nbBoardAnswer(b, c); box.appendChild(b); });
     const qc = $('qcard'); qc.classList.remove('in'); void qc.offsetWidth; qc.classList.add('in'); nq.lock = false;
-    { const lead = questLead(nq); if (lead) speak('out', `<b class="spk">${N.name}</b> ${lead}`, { silent: true, who: 'N' }); }
+    { const lead = questLead(nq); if (lead) speak('out', `<b class="spk">${N.name}</b> ${lead}`, { silent: true, who: 'N' }); const tq = nq; if (tq.teach) setTimeout(() => { if (nq === tq && !tq.lock && nbs && nbs.phase === 'ask') speak('out', TEACH_SAY[S.kind](tq.teach)); }, lead ? 2600 : 600); }
   }
   function nbBoardAnswer(btn, c) {
     if (nq.lock) return; nq.lock = true; const N = nbs.N, ok = c === nq.ans; S.total++; rec(nq.unit, ok, nq);
-    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok); const all = [...$('choices').children];
+    const st = S.stats[nq.unit] || (S.stats[nq.unit] = { c: 0, w: 0 }), qx = nbChain(N, nq, ok), tn = teachNote(nq, ok, c); const all = [...$('choices').children];
     let msg;
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++;
       const lv0 = nbLv(S.nb[N.id]); S.nb[N.id] = (S.nb[N.id] || 0) + 1; const [g, n] = N.gift; nbUnlockToast(N, lv0, 3200);
       if (g === 'candy') S.candy += n; else { initGarden(); S.pantry[g] = (S.pantry[g] || 0) + n; }
       const book = giveBook(N.id);
-      msg = `${qx && qx.say ? qx.say : N.thx}${book ? ` 그리고 이 그림책 <b>「${BOOKS[book].title}」</b>도 선물이야!` : ''}<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`}${book ? ' · 그림책 +1' : ''}${qx ? `<br>${qx.small}` : ''}</small>`;
+      msg = `${qx && qx.say ? qx.say : N.thx}${book ? ` 그리고 이 그림책 <b>「${BOOKS[book].title}」</b>도 선물이야!` : ''}<br><small style="font-size:.8em;color:#7A6283">${g === 'candy' ? `별사탕 +${n}` : `${ING_NAME[g]} +${n}`}${book ? ' · 그림책 +1' : ''}${qx ? `<br>${qx.small}` : ''}${tn}</small>`;
       Snd.combo(); outReact('happy', 'hop'); S.log.push({ e: 'help', id: N.id });
       if (S.nb[N.id] === 3) setTimeout(() => toast(`<b>${N.name}</b>${Prob.jo(N.name, '이').slice(N.name.length)} 가끔 방에 놀러 온대요!`), 1500);
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === nq.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++;
-      Snd.no(); msg = `${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}</small>`;
+      Snd.no(); msg = `${N.miss}<br><small style="font-size:.8em;color:#7A6283">정답은 ${nq.ans}${qx ? `<br>${qx.small}` : ''}${tn}</small>`;
     }
     save(); hud();
     // 이웃 말 → 친구 대답 → 작별 인사를 주고받고, 이웃이 왼쪽으로 걸어 나간다
@@ -3771,18 +3777,19 @@
   // 물감 공방: 분수 문제 2개를 맞히면 새 색 물감이 완성
   function renderPaint() {
     const body = $('wd-body'), P = paintQ;
-    P.q = Prob.themed('paint');
+    P.q = Prob.themed('paint'); maybeTeach(P.q, true);
     body.innerHTML = `<div class="paint-head"><span class="paint-pot" style="--c:${(Art.TINT_DEF[S.kind][P.tint].g || Art.TINT_DEF[S.kind][P.tint].lin || ['#fff'])[2] || '#FFD3E2'}"></span><b>${TINT_NAME[P.tint]} 물감 만들기</b><span>${P.got} / 2</span></div><p class="paint-warn ${P.miss ? 'on' : ''}">${P.miss ? '한 번만 더 틀리면 물감이 터져서 염색에 실패해요!' : '2번 틀리면 염색에 실패해요. 차근차근 풀어요'}</p>
-      <div class="qcard small"><div class="qtag">물감 공방</div><div class="qtext long">${P.q.q}</div></div><div class="choices${P.q.choices.length === 3 ? ' three' : ''}" id="paint-ch"></div><button class="btn ghost" id="paint-stop">그만할래요</button>`;
+      <div class="qcard small"><div class="qtag">물감 공방${P.q.teach ? ' · 친구를 도와줘요' : ''}</div><div class="qtext long">${P.q.q}</div></div><div class="choices${P.q.choices.length === 3 ? ' three' : ''}" id="paint-ch"></div><button class="btn ghost" id="paint-stop">그만할래요</button>`;
     P.q.choices.forEach(c => { const b = document.createElement('button'); b.className = 'ch'; b.innerHTML = c; b.onclick = () => paintAnswer(b, c); $('paint-ch').appendChild(b); });
     $('paint-stop').onclick = () => { Snd.tap(); paintQ = null; renderWd(); };
-    P.lock = false;
+    P.lock = false; if (P.q.teach) wdSay(TEACH_SAY[S.kind](P.q.teach));
   }
   function paintAnswer(btn, c) {
     const P = paintQ; if (P.lock) return; P.lock = true; const q = P.q, ok = c === q.ans, _r = rec(q.unit, ok, q), st = S.stats[q.unit] || (S.stats[q.unit] = { c: 0, w: 0 }); S.total++;
     const all = [...$('paint-ch').children];
     if (ok) {
       btn.classList.add('ok'); all.forEach(b => b !== btn && b.classList.add('dim')); st.c++; S.correct++; S.today++; S.xp++; P.got++; Snd.ok();
+      if (q.teach) { S.candy += 1; S.teach = (S.teach || 0) + 1; S.log.push({ e: 'teach', u: q.unit }); if (dayCap('teach', 3)) addFriend(2); if (P.got < 2) wdSay(TEACH_OK[S.kind]); }
       if (P.got >= 2) {
         S.tints.push(P.tint); S.tint = P.tint; S.log.push({ e: 'tint', id: P.tint }); paintQ = null; save();
         setTimeout(() => { Snd.level(); wdPet('happy'); sparks($('wd-mirror'), 20); wdSay(level() === 'talk' ? `${TINT_NAME[P.tint]} 색이 됐어! 나 어때?` : L3('care')); renderWd(); }, 700);
@@ -3790,7 +3797,7 @@
       }
     } else {
       btn.classList.add('no'); all.forEach(b => { if (b.innerHTML === q.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); }); st.w++; Snd.no();
-      P.miss = (P.miss || 0) + 1;
+      P.miss = (P.miss || 0) + 1; if (q.teach && c === q.teach) wdSay(TEACH_NO[S.kind].replace('{a}', q.ans));
       if (P.miss >= 2) { save(); setTimeout(() => paintFail(P), 1300); return; }
     }
     save(); setTimeout(renderPaint, ok ? 800 : 1800);
