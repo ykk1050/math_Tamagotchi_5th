@@ -5334,6 +5334,12 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
     $('sch-days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<button type="button" class="sch-day" data-d="' + d + '" aria-pressed="' + D.days.includes(d) + '">' + DAYN[d] + '</button>').join('');
     $('sch-ivs').innerHTML = D.iv.map((x, i) => '<div class="sch-iv"><span>' + (i + 1) + '</span><select data-i="' + i + '" data-k="0" aria-label="시작">' + opt(0, x[0], 0, 1430) + '</select><em>~</em><select data-i="' + i + '" data-k="1" aria-label="끝">' + opt(0, x[1], 10, 1440) + '</select>' + (i > 0 || D.iv.length > 1 ? '<button type="button" class="sch-del" data-i="' + i + '" aria-label="이 시간 지우기">✕</button>' : '') + '</div>').join('')
       + (D.iv.length < 2 ? '<button type="button" class="btn small" id="sch-add">+ 시간 더하기</button>' : '');
+    renderSchInfo();
+  }
+  // 시간 칸을 바꿀 때는 칸을 새로 그리지 않고(키보드·마우스 휠로 고르던 중 칸이 사라지지 않게) 요약만 고친다
+  function renderSchInfo() {
+    const D = schD;
+    document.querySelectorAll('#sch-presets .sch-pre').forEach(b => b.setAttribute('aria-pressed', sameSched(D, SCHED_PRE.find(x => x.id === b.dataset.p))));
     const e = schErr(), act = !e && D.days.length && D.iv.length;
     let sum = '<b>' + schedText(D) + '</b>';
     if (act) { const hrs = D.iv.reduce((a, [x, y]) => a + (y - x), 0) / 60; sum += '<br>돌봄 시간은 하루 ' + (Math.floor(hrs) ? Math.floor(hrs) + '시간 ' : '') + (Math.round((hrs % 1) * 60) ? Math.round((hrs % 1) * 60) + '분' : '') + ' · 하루에 배부름 약 −' + Math.round(6 * hrs) + ', 깨끗함 −' + Math.round(4 * hrs) + ', 기분 −' + Math.round(3 * hrs) + ', 기운 −' + Math.round(4 * hrs) + ' 줄어요'; }
@@ -5366,7 +5372,7 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
     else if (t.id === 'sch-add') { const last = schD.iv.length ? Math.max(...schD.iv.map(x => x[1])) : 480; const a = Math.min(1380, last + 60); schD.iv.push([a, Math.min(1440, a + 120)]); }
     else return; Snd.tap(); renderSched();
   });
-  $('ov-sched').addEventListener('change', (e) => { const t = e.target; if (!schD || t.tagName !== 'SELECT') return; schD.iv[+t.dataset.i][+t.dataset.k] = +t.value; renderSched(); });
+  $('ov-sched').addEventListener('change', (e) => { const t = e.target; if (!schD || t.tagName !== 'SELECT') return; schD.iv[+t.dataset.i][+t.dataset.k] = +t.value; renderSchInfo(); });
   $('sch-save').onclick = () => {
     if (schBusy || !schD || schErr()) return; schBusy = true; Snd.tap(); setSched(schD); overlay('ov-set', false); syncSet(); renderCarePill();
     // 빠르게 여러 번 눌러도 뒤에 있는 화면이 눌리지 않게, 창을 잠깐 투명하게 남겨 둔다
