@@ -1673,3 +1673,20 @@ body.lowfx .fq-spark{animation:none}
 .sch-err:empty{display:none}
 #sch-save:disabled{opacity:.45}
 .overlay.shield{opacity:0;animation:none;pointer-events:auto}
+.sch-day{min-width:0;padding:0}
+.sch-presets>*,.sch-iv>*{min-width:0}
+.sch-iv select{padding:0 0 0 8px;text-overflow:clip}
+.sheet.sched .btn.big{white-space:normal;line-height:1.25}
+@media (max-width:380px){
+  .sheet.sched{padding-left:12px;padding-right:12px}
+  .sch-days{gap:4px}
+  .sch-day{font-size:16px;min-height:44px;border-radius:12px}
+  .sch-iv{gap:4px;padding:8px 8px}
+  .sch-iv>span{display:none}
+  .sch-iv select{font-size:16px;min-height:42px;padding-left:6px}
+  .sch-del{width:34px;height:34px;font-size:14px}
+  .sch-pre{font-size:15px;padding:8px 10px}
+  .sch-pre small{font-size:11px}
+  .sch-note,.sch-sum{font-size:14px}
+  .sheet.sched .btn.big{font-size:18px}
+}
