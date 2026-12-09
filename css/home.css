@@ -1672,3 +1672,4 @@ body.lowfx .fq-spark{animation:none}
 .sch-err{margin:0;min-height:0;font-size:14px;color:#C0506A}
 .sch-err:empty{display:none}
 #sch-save:disabled{opacity:.45}
+.overlay.shield{opacity:0;animation:none;pointer-events:auto}

@@ -1,2 +1,2 @@
 // 버전: 고칠 때마다 +0.001
-const VERSION = 'v1.168';
+const VERSION = 'v1.169';

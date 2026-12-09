@@ -5318,7 +5318,7 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
   function syncSet() { { const l = $('sch-line'); if (l) l.textContent = schedOK() ? schedText(S.sched) : '아직 안 정했어요'; } $('t-music').setAttribute('aria-pressed', S.music !== false); $('t-sound').setAttribute('aria-pressed', !!S.sound); $('t-lowfx').setAttribute('aria-pressed', !!S.lowfx); }
 
   // ---------- 돌봄 시간표 화면 ----------
-  let schD = null, schFirst = false, schDone = null;
+  let schD = null, schFirst = false, schDone = null, schBusy = false;
   const sameSched = (a, b) => JSON.stringify([a.days.slice().sort(), a.iv.slice().sort((x, y) => x[0] - y[0])]) === JSON.stringify([b.days.slice().sort(), b.iv.slice().sort((x, y) => x[0] - y[0])]);
   function schErr() {
     const D = schD, iv = D.iv.slice().sort((a, b) => a[0] - b[0]);
@@ -5368,7 +5368,9 @@ const cq = (c) => c.replace(/[.!?…]+$/, '');
   });
   $('ov-sched').addEventListener('change', (e) => { const t = e.target; if (!schD || t.tagName !== 'SELECT') return; schD.iv[+t.dataset.i][+t.dataset.k] = +t.value; renderSched(); });
   $('sch-save').onclick = () => {
-    if (!schD || schErr()) return; Snd.tap(); setSched(schD); overlay('ov-sched', false); syncSet(); renderCarePill();
+    if (schBusy || !schD || schErr()) return; schBusy = true; Snd.tap(); setSched(schD); overlay('ov-set', false); syncSet(); renderCarePill();
+    // 빠르게 여러 번 눌러도 뒤에 있는 화면이 눌리지 않게, 창을 잠깐 투명하게 남겨 둔다
+    const ov = $('ov-sched'); ov.classList.add('shield'); setTimeout(() => { overlay('ov-sched', false); ov.classList.remove('shield'); schBusy = false; }, 450);
     const cb = schDone; schDone = null; toast('돌봄 시간표를 정했어요: <b>' + schedText(S.sched) + '</b>'); if (cb) cb();
   };
   $('sch-close').onclick = () => { if (schFirst) return; Snd.tap(); overlay('ov-sched', false); };
