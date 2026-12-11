@@ -1691,3 +1691,71 @@ body.lowfx .fq-spark{animation:none}
   .sheet.sched .btn.big{font-size:18px}
 }
 .petgift image{image-rendering:pixelated}
+
+/* 리듬 춤 v2: 어두운 무대 + 박자에 맞춰 움직이는 조명, 눌렀을 때 터지는 반짝이와 길 전체 빛줄기 */
+.dcard{background:radial-gradient(circle at 30% 38%,#7A56B4,#46327D 62%,#2B2057)}
+.dc-prog{position:absolute;left:0;right:0;top:0;height:6px;background:rgba(255,255,255,.18);z-index:6;pointer-events:none}
+.dc-prog b{display:block;height:100%;width:0;background:linear-gradient(90deg,#F7A0C1,#FFC94A,#8FE0C9);border-radius:0 6px 6px 0}
+.dc-lights{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.dc-lights i{position:absolute;top:-8%;width:26%;height:96%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);opacity:.3;transform-origin:50% 0;transition:opacity .12s;animation:dclsw 2.6s ease-in-out infinite alternate}
+.dc-lights i:nth-child(1){left:2%;background:linear-gradient(180deg,#F7A0C1,transparent 85%)}
+.dc-lights i:nth-child(2){left:20%;background:linear-gradient(180deg,#9EC2F2,transparent 85%);animation-delay:-.7s}
+.dc-lights i:nth-child(3){left:38%;background:linear-gradient(180deg,#FFE08A,transparent 85%);animation-delay:-1.3s}
+.dc-lights i:nth-child(4){left:56%;background:linear-gradient(180deg,#8FE0C9,transparent 85%);animation-delay:-1.9s}
+.dc-lights i:nth-child(5){left:74%;background:linear-gradient(180deg,#C9A8FF,transparent 85%);animation-delay:-.3s}
+@keyframes dclsw{0%{transform:rotate(-14deg)}100%{transform:rotate(14deg)}}
+.dcard.beat .dc-lights i{opacity:.62;transition:none}
+.dc-floor{position:absolute;left:8%;right:8%;bottom:5%;height:16%;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.42),rgba(255,255,255,0) 70%);pointer-events:none}
+.dcard.beat .dc-floor{animation:dcfloor .35s ease-out}
+@keyframes dcfloor{0%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:.75}}
+.dc-stage.flashy .dc-floor{animation:dcflashy .32s ease-out}
+@keyframes dcflashy{0%{transform:scale(1.35);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
+.dc-pet,.dc-vis{position:relative;transform-origin:50% 100%;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.dc-pet.sw-a,.dc-vis.sw-a{transform:translateY(-3%) rotate(-3deg)}
+.dc-pet.sw-b,.dc-vis.sw-b{transform:translateY(0) rotate(3deg)}
+.dc-judge{color:#FFD36E;-webkit-text-stroke:0;text-shadow:0 3px 0 #A5527B,0 0 18px rgba(255,201,74,.7)}
+.dc-judge.good{color:#9EC2F2;text-shadow:0 3px 0 #3E5F96,0 0 14px rgba(158,194,242,.6)}
+.dc-judge.miss{color:#C9B8DC;text-shadow:0 3px 0 #5D4B78}
+.dc-combo{color:#FFE9A8;text-shadow:0 2px 0 rgba(70,40,110,.8)}
+.dc-combo b{font-size:1.5em;color:#fff}
+.dc-combo.pop{animation:dccombo .3s ease-out}
+@keyframes dccombo{0%{transform:translateX(-50%) scale(1.45)}100%{transform:translateX(-50%) scale(1)}}
+.dc-count.pop{animation:dccpop .55s ease-out}
+@keyframes dccpop{0%{transform:scale(1.7);opacity:0}30%{opacity:1}100%{transform:scale(1)}}
+.dc-score{position:absolute;left:2px;top:38px;display:flex;align-items:baseline;gap:8px;color:#fff;z-index:2;pointer-events:none;text-shadow:0 2px 0 rgba(60,30,100,.7)}
+.dc-score small{font-size:14px;color:#E4D6FF}.dc-score b{font-family:var(--fh);font-size:28px;color:#FFE08A;display:inline-block}
+.dc-score b.pop{animation:dcscore .22s ease-out}
+@keyframes dcscore{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.dc-lanes{gap:6px}
+.dc-lanes::after{content:"";position:absolute;left:0;right:0;bottom:calc(8px + var(--nz,56px) / 2 - 3px);height:6px;border-radius:4px;background:linear-gradient(90deg,#F7A0C1,#9EC2F2,#8FE0C9,#FFC94A);opacity:.8;pointer-events:none;box-shadow:0 0 14px rgba(255,255,255,.5)}
+.dcard.beat .dc-lanes::after{animation:dcline .3s ease-out}
+@keyframes dcline{0%{opacity:1;box-shadow:0 0 26px rgba(255,255,255,.95)}100%{opacity:.8}}
+.dc-lane{background:linear-gradient(180deg,rgba(34,22,66,.9),rgba(70,46,112,.92));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}
+.dc-beam{position:absolute;inset:0;background:linear-gradient(0deg,var(--c),rgba(255,255,255,0) 75%);opacity:0;pointer-events:none}
+.dc-lane.hit .dc-beam{animation:dcbeam .3s ease-out}
+@keyframes dcbeam{0%{opacity:.75}100%{opacity:0}}
+.dc-lane.bad{animation:dcbad .3s ease-out}
+@keyframes dcbad{0%{box-shadow:inset 0 0 0 2px #FF8A9E,inset 0 -40px 40px rgba(255,90,120,.45)}100%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}}
+.dc-goal{filter:drop-shadow(0 0 7px var(--c))}
+.dc-goal svg{opacity:1}
+.dcard.beat .dc-goal svg{animation:dcgb .3s ease-out}
+@keyframes dcgb{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+.dc-note{filter:drop-shadow(0 0 9px var(--c));animation:dcnin .25s ease-out;transition:opacity .3s}
+.dc-note::before{content:"";position:absolute;left:32%;right:32%;bottom:70%;height:70px;border-radius:8px;background:linear-gradient(0deg,var(--c),rgba(255,255,255,0));opacity:.5;z-index:-1}
+@keyframes dcnin{0%{opacity:0;scale:.6}100%{opacity:1;scale:1}}
+.dc-note.got{animation:dcgot .22s ease-out forwards}
+@keyframes dcgot{0%{scale:1;opacity:1}100%{scale:1.7;opacity:0}}
+.dc-note.lost{opacity:0;filter:grayscale(1) brightness(.7)}
+.dc-burst{position:absolute;left:50%;bottom:calc(8px + var(--nz,56px) / 2);width:0;height:0;pointer-events:none;z-index:3}
+.dc-burst::before{content:"";position:absolute;left:calc(var(--nz,56px) / -2);top:calc(var(--nz,56px) / -2);width:var(--nz,56px);height:var(--nz,56px);border-radius:50%;border:4px solid var(--c);animation:dcring .5s ease-out forwards}
+.dc-burst.pf::before{border-color:#fff;box-shadow:0 0 18px var(--c)}
+@keyframes dcring{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.9);opacity:0}}
+.dc-burst u{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px #fff;animation:dcsp .5s ease-out forwards;text-decoration:none}
+@keyframes dcsp{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.dc-btn{background:linear-gradient(180deg,#fff,#F3EAFF);box-shadow:0 5px 0 var(--c),0 8px 14px rgba(20,10,50,.35)}
+.dc-btn.on{background:var(--c);box-shadow:0 1px 0 var(--c)}
+.dc-lane{touch-action:none}
+@media (max-aspect-ratio:11/10){.dc-play{padding-top:36px}.dc-score{top:4px}}
+body.lowfx .dc-lights i{animation:none}
+body.lowfx .dc-note,body.lowfx .dc-goal{filter:none}
+@media (prefers-reduced-motion:reduce){.dc-lights i{animation:none}}

@@ -132,34 +132,46 @@ const Snd = (() => {
       shw.hp.frequency.setTargetAtTime(hit ? 600 : 1300, t, .08);
     } catch (e) {}
   }
-  // 리듬 춤 음악: 쿵(북)·치(심벌)·베이스·멜로디를 박자에 맞춰 한꺼번에 예약한다 (코드로 만든 곡)
-  // 돌려주는 값: 소리가 실제로 들리기까지 걸리는 지연(초). 소리를 못 내면 0
+  // 리듬 춤 음악: 쿵(북)·치(심벌)·짝(스네어)·베이스·코드 + 멜로디를 박자에 맞춰 한꺼번에 예약한다 (코드로 만든 곡)
+  // 화살표는 이 멜로디 음표 하나하나와 짝이 된다. 맞게 누르면 그 음이 크게 울려서 내가 연주하는 느낌이 난다.
+  const DFREQ = [523, 587, 659, 784, 880, 1047]; // 도 레 미 솔 라 높은도
+  const DSONG = {
+    bpm: 104, cnt: 4, beats: 50,
+    // [박, 음 번호]  (.5 는 반 박)
+    notes: [[0, 0], [2, 2], [4, 3], [6, 2],
+      [8, 0], [9, 2], [10, 3], [11, 5], [12, 4], [13, 3], [14, 2], [15, 1], [16, 0], [17, 2], [18, 3], [19, 4], [20, 3], [21, 2], [22, 1], [23, 0],
+      [24, 2], [24.5, 3], [25, 4], [26, 3], [26.5, 2], [27, 1], [28, 2], [28.5, 3], [29, 4], [30, 5], [30.5, 4], [31, 3], [32, 2], [33, 3], [34, 4], [35, 5], [36, 4], [37, 2], [38, 3], [39, 1],
+      [40, 0], [41, 2], [42, 3], [43, 5], [44, 4], [45, 3], [46, 2], [46.5, 3], [47, 4], [48, 5]]
+  };
   let dBus = null;
-  function danceSong(bpm, beats, cnt, lead) {
+  function danceSong(lead) {
     if (!on || !ctx) return 0;
     try {
       danceStop(true);
       if (!nbuf) { nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
       const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master); dBus = bus;
-      const b = 60 / bpm, t0 = ctx.currentTime + lead;
+      const { bpm, cnt, beats, notes } = DSONG, b = 60 / bpm, t0 = ctx.currentTime + lead;
       const T = (f, d, type, v, at, f2) => {
         const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
         if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + d);
         g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + .012); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
         o.connect(g); g.connect(bus); o.start(at); o.stop(at + d + .05);
       };
-      const H = (at, v) => { const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; hp.type = 'highpass'; hp.frequency.value = 7000; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + .05); s.connect(hp); hp.connect(g); g.connect(bus); s.start(at, Math.random() * .5, .07); };
-      const MEL = [523, 659, 784, 659, 587, 659, 523, 440, 523, 659, 784, 880, 784, 659, 587, 523];
-      const BASS = [131, 131, 175, 196];
+      const NZ = (at, v, hz, d) => { const sr = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); sr.buffer = nbuf; hp.type = 'highpass'; hp.frequency.value = hz; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + d); sr.connect(hp); hp.connect(g); g.connect(bus); sr.start(at); sr.stop(at + d + .02); };
+      const CH = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]]; // 도 · 라단조 · 파 · 솔 코드
+      const BASS = [131, 110, 87, 98];
       for (let i = 0; i < cnt; i++) T(i === cnt - 1 ? 1568 : 1046, .09, 'square', .05, t0 + i * b);
       for (let i = 0; i < beats; i++) {
-        const at = t0 + (cnt + i) * b;
-        T(150, .18, 'sine', .5, at, 45); H(at + b / 2, .12); if (i % 4 === 3) H(at + b * .75, .07);
-        if (i % 2 === 0) T(BASS[(i >> 1) % 4], b * 1.7, 'triangle', .16, at);
-        if (i < beats - 1) T(MEL[i % 16], b * .85, 'triangle', .07, at);
-        if (i >= 16 && i % 2 === 1 && i < beats - 1) T(MEL[(i + 2) % 16] * 2, b * .35, 'sine', .035, at + b / 2);
+        const at = t0 + (cnt + i) * b, bar = (i >> 2) % 4;
+        T(150, .18, 'sine', .5, at, 45);                       // 쿵
+        NZ(at + b / 2, .1, 7000, .05);                         // 치
+        if (i % 2 === 1) { NZ(at, .16, 1900, .11); T(190, .07, 'triangle', .1, at, 120); } // 짝
+        if (i % 4 === 3) NZ(at + b * .75, .06, 7000, .04);
+        T(BASS[bar], b * .9, 'triangle', .17, at); if (i % 2 === 0) T(BASS[bar] * 2, b * .4, 'triangle', .07, at + b / 2); // 통통 튀는 베이스
+        if (i % 4 === 0) CH[bar].forEach(f => T(f, b * 3.6, 'sine', .03, at)); // 부드러운 코드
       }
-      T(1046, .9, 'triangle', .09, t0 + (cnt + beats - 1) * b); T(1318, .9, 'triangle', .06, t0 + (cnt + beats - 1) * b);
+      notes.forEach(([bt, k]) => T(DFREQ[k], b * .5, 'triangle', .03, t0 + (cnt + bt) * b)); // 길잡이 멜로디(작게)
+      const end = t0 + (cnt + beats) * b; [1046, 1318, 1568].forEach(f => T(f, 1, 'triangle', .07, end));
       return (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
     } catch (e) { return 0; }
   }
@@ -168,8 +180,10 @@ const Snd = (() => {
     try { const t = ctx.currentTime; d.gain.cancelScheduledValues(t); d.gain.setValueAtTime(d.gain.value, t); d.gain.linearRampToValueAtTime(0, t + (now ? .02 : .25)); } catch (e) {}
     setTimeout(() => { try { d.disconnect(); } catch (e) {} }, now ? 60 : 350);
   }
-  // 화살표를 맞혔을 때 짧은 소리 (방향마다 음 높이가 다름)
-  function step(i, ok) { if (ok) tone([659, 587, 784, 880][i] || 659, .12, 'triangle', .1); else tone(220, .14, 'sine', .06, 0, 160); }
+  // 화살표를 맞혔을 때: 그 음표의 멜로디가 크게 울린다 (최고! 이면 한 옥타브 위 반짝임이 더해짐)
+  function danceNote(k, perfect) { const f = DFREQ[k] || 659; tone(f, .32, 'triangle', .15); tone(f * 2, .2, 'sine', .045); if (perfect) tone(f * 3, .16, 'sine', .035, .02); }
+  function danceMiss() { tone(180, .16, 'sine', .08, 0, 110); }
+  function step(i, ok) { if (ok) tone([659, 587, 784, 880][i] || 659, .12, 'triangle', .1); else danceMiss(); }
   // 사진기 셔터: 찰-칵 (잡음을 짧게 끊어 코드로 만듦)
   function shutter() {
     if (!on || !ctx) return;
@@ -261,5 +275,5 @@ const Snd = (() => {
 
   // 가볍게 모드: 큰 음악 파일을 쓰지 않고 코드 음악으로
   function setLow(v) { v = !!v; if (v === low) return; low = v; if (!low) loadAll(); if (mWant && mOn && ctx && (mTimer || mSrc)) music(mWant, true); }
-  return { unlock, setLow, shower, shutter, danceSong, danceStop, danceStep: step, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
+  return { unlock, setLow, shower, shutter, danceSong, danceStop, danceStep: step, danceNote, danceMiss, DSONG, set(v) { on = v; if (!v) shower('off'); }, get on() { return on; }, music, musicSet, musicStop, ...S };
 })();

@@ -1809,7 +1809,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { react, runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { rhythmDance, react, runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2984,74 +2984,107 @@
   function rhythmDance(N, onEnd) {
     if (document.querySelector('.dcard') || cam) return;
     poked(); closeVisitMenu(); toyOn = 'dance'; const tok = ++toySeq; clearTimeout(wanderT); objBusy = Date.now() + 36e5; $('bubble').classList.add('hide');
-    const talk = level() === 'talk', BPM = 100, BT = 60 / BPM, CNT = 4, TRAVEL = 1.8, BEATS = 34;
-    const card = mk('dcard', `<div class="dc-stage"><div class="dc-pet"></div>${N ? `<div class="dc-vis">${NB_ART[N.id] || ''}</div>` : ''}<div class="dc-judge"></div><div class="dc-combo"></div></div>
-      <div class="dc-play"><div class="dc-lanes">${DIRS.map(([k]) => `<div class="dc-lane" data-k="${k}"><div class="dc-goal">${ARW(k, true)}</div></div>`).join('')}</div>
-      <div class="dc-btns">${DIRS.map(([k, n], i) => `<button class="dc-btn" data-i="${i}" aria-label="${n}">${ARW(k)}</button>`).join('')}</div></div>
-      <div class="dc-top"><b class="dc-hint">화살표가 아래 선에 닿을 때 같은 버튼을 눌러요!</b></div><div class="dc-count"></div>
+    const talk = level() === 'talk', SONG = Snd.DSONG, BPM = SONG.bpm, BT = 60 / BPM, CNT = SONG.cnt, TRAVEL = 1.7, BEATS = SONG.beats, PERFECT = .075, WIN = .2;
+    const card = mk('dcard', `<i class="dc-prog"><b></b></i><div class="dc-stage"><div class="dc-lights"><i></i><i></i><i></i><i></i><i></i></div><div class="dc-floor"></div><div class="dc-pet"></div>${N ? `<div class="dc-vis">${NB_ART[N.id] || ''}</div>` : ''}<div class="dc-judge"></div><div class="dc-combo"></div></div>
+      <div class="dc-play"><div class="dc-score"><small>점수</small><b>0</b></div><div class="dc-lanes">${DIRS.map(([k]) => `<div class="dc-lane" data-k="${k}" style="--c:${DCOL[k]}"><i class="dc-beam"></i><div class="dc-goal">${ARW(k, true)}</div></div>`).join('')}</div>
+      <div class="dc-btns">${DIRS.map(([k, n], i) => `<button class="dc-btn" data-i="${i}" aria-label="${n}" style="--c:${DCOL[k]}">${ARW(k)}</button>`).join('')}</div></div>
+      <div class="dc-top"><b class="dc-hint">화살표가 아래 선에 닿을 때 같은 버튼을 눌러요! 누르면 멜로디가 울려요</b></div><div class="dc-count"></div>
       <button class="btn small dc-quit">그만할래요</button>`);
     const q = (s) => card.querySelector(s), lanes = [...card.querySelectorAll('.dc-lane')], goals = [...card.querySelectorAll('.dc-goal')], btns = [...card.querySelectorAll('.dc-btn')];
-    const petEl = q('.dc-pet'), visEl = q('.dc-vis');
+    const petEl = q('.dc-pet'), visEl = q('.dc-vis'), stageEl = q('.dc-stage'), scoreEl = q('.dc-score b'), progEl = q('.dc-prog b');
     petEl.innerHTML = Art.draw(S.kind, S.stage, 'happy', showAcc());
-    let alive = true, running = false, raf = 0, t0 = 0, chart = [], res = { p: 0, g: 0, m: 0, combo: 0, best: 0 }, ended = false, gotReward = false, mvT = 0, judT = 0, laneH = 0, nz = 56;
+    let alive = true, running = false, raf = 0, t0 = 0, chart = [], res = { p: 0, g: 0, m: 0, combo: 0, best: 0, score: 0 }, ended = false, gotReward = false, mvT = 0, laneH = 0, nz = 56, lastBeat = -9;
+    // 멜로디 음표마다 화살표 하나: 음이 높이 뛰면 위, 낮게 내려가면 아래, 한 음씩 오르내리면 오른쪽/왼쪽, 같은 음이면 번갈아
     const makeChart = () => {
-      const c = []; let last = -1, rep = 0;
-      const add = (beat) => { let d; do { d = Math.floor(Math.random() * 4); } while (d === last && rep >= 1); rep = d === last ? rep + 1 : 0; last = d; c.push({ t: (CNT + beat) * BT, d, st: 0, el: null }); };
-      for (let b = 0; b < 8; b += 2) add(b);           // 천천히: 두 박에 하나
-      for (let b = 8; b < 24; b++) add(b);             // 한 박에 하나
-      for (let b = 24; b < 32; b++) { add(b); if (b % 4 === 2) add(b + .5); } // 가끔 반 박
-      add(32); return c;
+      const c = []; let prev = null, alt = 0;
+      SONG.notes.forEach(([bt, k]) => {
+        let d; const dl = prev == null ? 2 : k - prev;
+        if (dl >= 2) d = 2; else if (dl <= -2) d = 1; else if (dl === 1) d = 3; else if (dl === -1) d = 0; else d = alt++ % 2 ? 3 : 0;
+        prev = k; c.push({ t: (CNT + bt) * BT, d, k, st: 0, el: null });
+      }); return c;
     };
     const layout = () => { const r = lanes[0].getBoundingClientRect(); laneH = r.height; nz = Math.max(36, Math.min(r.width * .82, 66)); card.style.setProperty('--nz', nz + 'px'); };
     const clock = () => (performance.now() - t0) / 1000;
     const goalY = () => laneH - nz - 8;
+    const MV = ['mv-l', 'mv-d', 'mv-u', 'mv-r', 'dc-oops'];
     const move = (k, who = 'both') => {
-      [petEl, visEl].forEach((el, j) => { if (!el || (who === 'pet' && j)) return; el.classList.remove('mv-l', 'mv-d', 'mv-u', 'mv-r', 'dc-oops'); void el.offsetWidth; el.classList.add(k); });
-      clearTimeout(mvT); mvT = setTimeout(() => [petEl, visEl].forEach(el => el && el.classList.remove('mv-l', 'mv-d', 'mv-u', 'mv-r', 'dc-oops')), 260);
+      [petEl, visEl].forEach((el, j) => { if (!el || (who === 'pet' && j)) return; el.classList.remove(...MV); void el.offsetWidth; el.classList.add(k); });
+      clearTimeout(mvT); mvT = setTimeout(() => [petEl, visEl].forEach(el => el && el.classList.remove(...MV)), 300);
     };
-    const judge = (txt, cls) => { const j = q('.dc-judge'); j.textContent = txt; j.className = 'dc-judge ' + cls; void j.offsetWidth; j.classList.add('pop'); q('.dc-combo').textContent = res.combo >= 3 ? `${res.combo} 연속!` : ''; };
+    const judge = (txt, cls) => {
+      const j = q('.dc-judge'); j.textContent = txt; j.className = 'dc-judge ' + cls; void j.offsetWidth; j.classList.add('pop');
+      const cb = q('.dc-combo'); cb.innerHTML = res.combo >= 3 ? `<b>${res.combo}</b> 연속!` : ''; if (res.combo >= 3) { cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); }
+    };
+    const addScore = (v) => { res.score += v; scoreEl.textContent = res.score; scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop'); };
+    // 맞힌 자리에서 터지는 반짝이: 번지는 고리 + 사방으로 튀는 불꽃
+    const burst = (i, perfect) => {
+      const w = document.createElement('i'); w.className = 'dc-burst' + (perfect ? ' pf' : ''); lanes[i].appendChild(w);
+      const N8 = perfect ? 8 : 5;
+      if (!S.lowfx) for (let n = 0; n < N8; n++) { const sp = document.createElement('u'), an = (n / N8) * 6.283 + Math.random() * .5, r = 34 + Math.random() * 26; sp.style.setProperty('--dx', Math.cos(an) * r + 'px'); sp.style.setProperty('--dy', Math.sin(an) * r + 'px'); w.appendChild(sp); }
+      setTimeout(() => w.remove(), 560);
+    };
     const press = (i) => {
-      const b = btns[i]; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110);
+      const b = btns[i]; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120);
+      lanes[i].classList.remove('hit'); void lanes[i].offsetWidth; lanes[i].classList.add('hit');
       if (!running) return; const now = clock(); let best = null, bd = 9;
       chart.forEach(n => { if (n.st || n.d !== i) return; const dt = Math.abs(n.t - now); if (dt < bd) { bd = dt; best = n; } });
-      if (!best || bd > .2) return; // 아무것도 없을 때 누른 건 그냥 넘어간다
-      const perfect = bd <= .085; best.st = perfect ? 2 : 1; perfect ? res.p++ : res.g++; res.combo++; res.best = Math.max(res.best, res.combo);
-      if (best.el) { best.el.remove(); best.el = null; }
-      goals[i].classList.remove('flash'); void goals[i].offsetWidth; goals[i].classList.add('flash');
-      Snd.danceStep(i, true); move('mv-' + DIRS[i][0]); judge(perfect ? '최고!' : '좋아!', perfect ? 'perfect' : 'good');
-      if (res.combo % 8 === 0) { const r = card.getBoundingClientRect(), p = petEl.getBoundingClientRect(); heartUp(card, p.left - r.left + p.width / 2 - 15, p.top - r.top + p.height * .2); }
+      if (!best || bd > WIN) return; // 아무것도 없을 때 누른 건 그냥 넘어간다
+      const perfect = bd <= PERFECT; best.st = perfect ? 2 : 1; perfect ? res.p++ : res.g++; res.combo++; res.best = Math.max(res.best, res.combo);
+      addScore(Math.round((perfect ? 100 : 60) * (1 + Math.min(res.combo, 20) * .05)));
+      if (best.el) { const e = best.el; best.el = null; e.classList.add('got'); setTimeout(() => e.remove(), 220); }
+      goals[i].classList.remove('flash'); void goals[i].offsetWidth; goals[i].classList.add('flash'); burst(i, perfect);
+      Snd.danceNote(best.k, perfect); move('mv-' + DIRS[i][0]); judge(perfect ? '최고!' : '좋아!', perfect ? 'perfect' : 'good');
+      if (perfect) { stageEl.classList.remove('flashy'); void stageEl.offsetWidth; stageEl.classList.add('flashy'); }
+      try { navigator.vibrate && navigator.vibrate(perfect ? 14 : 8); } catch (x) {}
+      if (res.combo % 8 === 0) { const r = card.getBoundingClientRect(), p = petEl.getBoundingClientRect(); heartUp(card, p.left - r.left + p.width / 2 - 15, p.top - r.top + p.height * .2); if (!S.lowfx) sparks(stageEl, 12); }
     };
     const tick = () => {
-      if (!alive || !running) return; const now = clock();
-      if (now < CNT * BT) { const k = Math.floor(now / BT); q('.dc-count').textContent = now < 0 ? '' : ['3', '2', '1', '시작!'][Math.max(0, k)] || ''; } else q('.dc-count').textContent = '';
+      if (!alive || !running) return; const now = clock(), cnt = q('.dc-count');
+      if (now < CNT * BT) {
+        const k = Math.floor(now / BT), tx = now < 0 ? '' : ['3', '2', '1', '시작!'][Math.max(0, k)] || '';
+        if (cnt.textContent !== tx) { cnt.textContent = tx; cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop'); }
+      } else if (cnt.textContent) cnt.textContent = '';
+      // 박자마다 무대가 두근, 친구는 좌우로 까딱
+      const bi = Math.floor((now - CNT * BT) / BT);
+      if (bi !== lastBeat && now >= 0) {
+        lastBeat = bi; card.classList.remove('beat'); void card.offsetWidth; card.classList.add('beat');
+        [petEl, visEl].forEach((el, j) => { if (!el) return; el.classList.toggle('sw-a', (bi + j) % 2 === 0); el.classList.toggle('sw-b', (bi + j) % 2 !== 0); });
+      }
+      progEl.style.width = Math.max(0, Math.min(100, (now - CNT * BT) / (BEATS * BT) * 100)) + '%';
       const gy = goalY();
       chart.forEach(n => {
         if (n.st) return; const dt = n.t - now;
-        if (dt < -.2) { n.st = -1; res.m++; res.combo = 0; if (n.el) { n.el.remove(); n.el = null; } judge('놓쳤다!', 'miss'); move('dc-oops', 'pet'); return; }
+        if (dt < -WIN) {
+          n.st = -1; res.m++; res.combo = 0;
+          if (n.el) { const e = n.el; n.el = null; e.classList.add('lost'); setTimeout(() => e.remove(), 320); }
+          lanes[n.d].classList.remove('bad'); void lanes[n.d].offsetWidth; lanes[n.d].classList.add('bad');
+          Snd.danceMiss(); judge('놓쳤다!', 'miss'); move('dc-oops', 'pet'); return;
+        }
         if (dt > TRAVEL) return;
         if (!n.el) { n.el = document.createElement('div'); n.el.className = 'dc-note'; n.el.innerHTML = ARW(DIRS[n.d][0]); lanes[n.d].appendChild(n.el); }
         n.el.style.transform = `translateY(${(gy * (1 - dt / TRAVEL)).toFixed(1)}px)`;
       });
-      if (now > (CNT + BEATS) * BT) { finish(); return; }
+      if (now > (CNT + BEATS + 1) * BT) { finish(); return; }
       raf = requestAnimationFrame(tick);
     };
     const start = () => {
-      chart = makeChart(); res = { p: 0, g: 0, m: 0, combo: 0, best: 0 }; ended = false;
-      lanes.forEach(l => l.querySelectorAll('.dc-note').forEach(e => e.remove())); q('.dc-combo').textContent = ''; const old = q('.dc-res'); if (old) old.remove();
-      layout(); Snd.musicStop();
-      const lead = .35, lat = Snd.danceSong(BPM, BEATS, CNT, lead);
+      chart = makeChart(); res = { p: 0, g: 0, m: 0, combo: 0, best: 0, score: 0 }; ended = false; lastBeat = -9; scoreEl.textContent = '0'; progEl.style.width = '0%';
+      lanes.forEach(l => l.querySelectorAll('.dc-note').forEach(e => e.remove())); q('.dc-combo').innerHTML = ''; const old = q('.dc-res'); if (old) old.remove();
+      layout(); Snd.musicStop(); if (window.__dev) window.__rd = { chart: () => chart, clock, res: () => res };
+      const lead = .35, lat = Snd.danceSong(lead);
       t0 = performance.now() + (lead + lat) * 1000; running = true; raf = requestAnimationFrame(tick);
       if (N) vSay(N, pick(['음악 시작! 같이 춰 보자~', '하나 둘 셋 넷, 준비됐지?']));
     };
     const finish = () => {
-      running = false; cancelAnimationFrame(raf); if (ended) return; ended = true; q('.dc-combo').textContent = '';
+      running = false; cancelAnimationFrame(raf); if (ended) return; ended = true; q('.dc-combo').innerHTML = ''; card.classList.remove('beat');
       const n = chart.length, acc = (res.p * 2 + res.g) / (n * 2), stars = acc >= .8 ? 3 : acc >= .5 ? 2 : 1;
-      petEl.innerHTML = Art.draw(S.kind, S.stage, stars >= 2 ? 'happy' : 'idle', showAcc());
+      petEl.innerHTML = Art.draw(S.kind, S.stage, stars >= 2 ? 'happy' : 'idle', showAcc()); petEl.classList.remove('sw-a', 'sw-b'); if (visEl) visEl.classList.remove('sw-a', 'sw-b');
       const r = document.createElement('div'); r.className = 'dc-res';
       r.innerHTML = `<div><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><b class="dc-rt">${stars === 3 ? '박자 척척! 최고의 춤꾼!' : stars === 2 ? '신나게 잘 췄어요!' : '같이 춰서 즐거웠어요!'}</b>
+        <div class="dc-sc">점수 <b>${res.score}</b></div>
         <p>최고 <b>${res.p}</b> · 좋아 <b>${res.g}</b> · 놓침 <b>${res.m}</b> · 가장 긴 연속 <b>${res.best}</b></p>
         <div class="row"><button class="btn" data-r="again">한 번 더</button><button class="btn primary" data-r="done">다 했어요</button></div></div>`;
-      card.appendChild(r);
+      card.appendChild(r); if (stars >= 2 && !S.lowfx) sparks(card, 26);
       r.querySelector('[data-r="again"]').onclick = () => { Snd.tap(); start(); };
       r.querySelector('[data-r="done"]').onclick = () => { Snd.tap(); close(true); };
       Snd.combo();
@@ -3067,7 +3100,8 @@
     toyAbort = () => close(false);
     const watch = setInterval(() => { if (!homeOn() || document.hidden) close(false); }, 400);
     btns.forEach((b, i) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(i); }));
-    const KEYS = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    lanes.forEach((l, i) => l.addEventListener('pointerdown', (e) => { e.preventDefault(); press(i); })); // 떨어지는 길을 바로 눌러도 된다
+    const KEYS = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, a: 0, s: 1, w: 2, d: 3 };
     const key = (e) => { if (e.key in KEYS) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); } };
     window.addEventListener('keydown', key); window.addEventListener('resize', layout);
     q('.dc-quit').onclick = () => { Snd.tap(); close(ended); };
