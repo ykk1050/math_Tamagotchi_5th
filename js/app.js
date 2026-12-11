@@ -704,6 +704,7 @@
   });
   let moodT = null;
   function react(mood, anim) {
+    if (S.stage >= 3 && (sleeping || S.asleep)) return; // 자는 동안은 어떤 일로도 기뻐하거나 놀라지 않는다
     drawPet(mood); const p = $('pet'); p.classList.remove('hop', 'shake', 'squish', 'wobble', ...ACT_CLS);
     if (anim && S.stage <= 2) anim = 'wobble';
     if (anim) { void p.offsetWidth; p.classList.add(anim); }
@@ -1804,7 +1805,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { react, runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2610,7 +2611,7 @@
   function partyBalloonCheck() {
     if (!partyOn() || S.party.balloons || !S.place || !(S.place.main.partyballoon || (S.place.attic || {}).partyballoon)) return;
     partyProgress('balloons'); addFriend(3);
-    setTimeout(() => { if ($('scr-home').classList.contains('on') && !editing) { react('happy', 'hop'); speak('home', level() === 'talk' ? kx('balloon') : L3('care')); } }, 500);
+    setTimeout(() => { if ($('scr-home').classList.contains('on') && !editing && !(S.stage >= 3 && (sleeping || S.asleep))) { react('happy', 'hop'); speak('home', level() === 'talk' ? kx('balloon') : L3('care')); } }, 500);
   }
   function partyProgress(k) {
     if (!partyOn() || S.party[k]) return; S.party[k] = true; save(); renderParty();
