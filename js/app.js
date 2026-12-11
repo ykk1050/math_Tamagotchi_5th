@@ -324,6 +324,8 @@
     S.needT = now; gRebase();
   }
   // 기운이 25보다 낮으면 스르르 잠들고, 자는 동안 기운이 차서 가득 차면 깬다
+  // 일어난 뒤에도 덮어 둔 이불·누운 자세가 남아 같이 돌아다니는 일 방지
+  function bedClean() { const wk = $('walker'); if (!wk) return; wk.querySelectorAll('.bedquilt').forEach(e => e.remove()); wk.classList.remove('inbed'); S.covered = false; }
   function syncSleep() {
     if (S.asleep && noMed()) S.asleep = false;
     if (!S.asleep && S.stage >= 3 && S.needs.energy < 25 && !noMed()) { S.asleep = true; S.sleepAt = Date.now(); S.napEnd = 0; S.log.push({ e: 'sleep' }); }
@@ -332,6 +334,7 @@
     // 다락방에는 침대가 없어서 자지 않는다: 졸리면 내 방 침대로 내려가서 잔다
     if (S.asleep && S.roomId === 'attic') { S.roomId = 'main'; walkerHome(); setTimeout(() => toast('졸려서 <b>내 방 침대</b>로 내려가 잠들었어요'), 300); }
     const z = !!S.asleep; if (z === sleeping) return false; sleeping = z;
+    if (!z) bedClean(); // 일어나면 이불과 침대 자세를 바로 걷는다
     if (z) { const v = $('visitor'); if (v && v.style.display !== 'none' && v.dataset.leaving !== '1') setTimeout(() => sleepyVisit(nbById(v.dataset.id)), 900); }
     return true;
   }
@@ -754,6 +757,7 @@
     const step = () => {
       if (!$('scr-home').classList.contains('on')) return;
       const wk = $('walker');
+      if (!sleeping && (wk.classList.contains('inbed') || wk.querySelector('.bedquilt'))) bedClean();
       if (hiding) { wanderT = setTimeout(step, 3000); return; }
       if (sulking) { /* 구석에서 삐쳐 있음 */ }
       else if (sleeping) { sleepSpot(); wk.classList.remove('flying'); }
