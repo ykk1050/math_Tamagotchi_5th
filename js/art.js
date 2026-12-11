@@ -563,6 +563,22 @@ const Art = (() => {
     bunny: [[-15, -13, 20], [16, -9, -20], [-9, 31, 10], [8, 35, -15], [-14, 8, 30], [6, -18, -30], [12, 24, 15], [-4, 37, 0]] };
   // 도트 모드의 몸 무늬: 글자 그림(#)을 u 크기 네모로 찍는다
   const dots = (rows, u, fill) => rows.map((row, j) => [...row].map((ch, i) => ch === '#' ? `<rect x="${+((i - row.length / 2) * u).toFixed(1)}" y="${+((j - rows.length / 2) * u).toFixed(1)}" width="${u}" height="${u}" fill="${fill}"/>` : '').join('')).join('');
+  // 도트 캐릭터의 때: 몸 그림의 모양(투명도)으로 잘라서 몸 위에만 묻고, 아래쪽·발·옆구리부터 번진다.
+  // 진흙 얼룩(진한 갈색 + 번진 가장자리)과 몸 전체가 칙칙해지는 막을 겹쳐서, 더러울수록 개수·크기·칙칙함이 같이 는다
+  const DIRT_G = [[64, 100], [38, 98], [90, 98], [52, 88], [78, 90], [26, 88], [102, 90], [64, 80], [44, 76], [84, 78], [34, 106], [96, 106]]; // 몸 그림 128칸 기준 (낮은 곳부터)
+  const DIRT_A = ['.##.', '####', '.###'], DIRT_B = ['##..#', '#####', '.####', '..##.'], DIRT_C = ['.#.', '###', '.##'];
+  function dirtPix(kind, stage, mood, lv) {
+    if (!lv) return '';
+    const S = PIX[kind].stages[stage], m = S[3].indexOf(mood) >= 0 ? mood : 'idle', id = 'pdirt' + (++PCUT), u = S[2] / 128, V = VERSION.slice(1);
+    const n = Math.max(3, Math.round(lv * 12)), cell = lv > .55 ? 2.4 : 2;
+    const patches = DIRT_G.slice(0, n).map(([gx, gy], i) => {
+      const rows = [DIRT_A, DIRT_B, DIRT_C][i % 3], x = S[0] + gx * u + ((i * 7) % 5 - 2), y = S[1] + gy * u;
+      return `<g transform="translate(${+x.toFixed(1)} ${+y.toFixed(1)})"><g opacity=".4">${dots(rows, cell + 1.4, '#A8855C')}</g><g opacity="${(.62 + .3 * lv).toFixed(2)}">${dots(rows, cell, i % 2 ? '#74523A' : '#86613F')}</g></g>`;
+    }).join('');
+    const dull = `<rect x="${S[0]}" y="${+(S[1] + S[2] * .5).toFixed(1)}" width="${S[2]}" height="${+(S[2] * .5).toFixed(1)}" fill="#7A5A3C" opacity="${(.05 + .13 * lv).toFixed(2)}"/>`; // 얼굴은 칙칙해지지 않게 아랫몸만
+    let fx = ''; if (lv > .5) fx = `<g class="dustfx">${[[-40, -10], [40, -16], [-34, -30]].map(([x, y], i) => `<g class="df d${i}"><g transform="translate(${x} ${y})">${dots(['.#', '#.', '#.', '.#', '.#', '#.', '#.', '.#'], 2, '#A8957F')}</g></g>`).join('')}</g>`;
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}" style="mask-type:alpha"><image href="img/${kind}/${stage}/${m}.webp?v=${V}" x="${S[0]}" y="${S[1]}" width="${S[2]}" height="${S[2]}"/></mask><g class="dirt" shape-rendering="crispEdges"><g mask="url(#${id})">${dull}${patches}</g>${fx}</g>`;
+  }
   function dirt(kind, lv) {
     if (!lv) return '';
     const n = Math.max(1, Math.round(lv * 8));
@@ -780,7 +796,7 @@ const Art = (() => {
     const pix = pixOn(kind, stage);
     if (pix) extra = ''; // 도트 그림은 장식이 그림 안에 이미 있다
     const bodyHead = pix ? `${ws('back')}${pixelBody(kind, stage, mood, L.tint, pixCut(kind, stage, L.wear))}${ws('body')}` : `${back}${tail}${ws('back')}${bunnyBody(stage, mood, K && K.tail())}${ws('body')}${K && K.earsFront ? head + ears : ears + head}`;
-    const out = `<g class="${pix && kind === 'cloud' ? 'anim-float' : 'anim-breathe'}"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${dirt(pix && kind === 'cloud' ? 'bunny' : kind, L.dirt)}${ink(pix && kind === 'cloud' ? 'bunny' : kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
+    const out = `<g class="${pix && kind === 'cloud' ? 'anim-float' : 'anim-breathe'}"><g transform="translate(0 ${ty}) scale(${s})">${bodyHead}${stage >= 6 ? traitDeco(pix ? 'dragonpix' : kind, L.trait) : ''}${pix ? dirtPix(kind, stage, mood, L.dirt) : dirt(kind, L.dirt)}${ink(pix && kind === 'cloud' ? 'bunny' : kind, L.ink)}${ws('face')}${ws('neck')}${hTop && hd !== 'earmuff' ? ws('head') + extra : extra + ws('head')}${ws('hand')}</g></g>`;
     setTint(kind, 'base'); return wrap(out);
   }
 

@@ -115,7 +115,7 @@
   const NM = () => S.name + (bat(S.name) ? '이' : ''); // 몽실 → 몽실이, 콩이 → 콩이
   const obj = (w) => w + (bat(w) ? '을' : '를');
   const SC = (t) => `<i class="sc">★${t}</i>`;
-  const showAcc = () => (S.stage >= 3 ? { wear: S.wear || {}, tint: S.tint || 'base', col: S.wcol || {}, trait: S.trait || null, dirt: S.needs && S.needs.clean < 65 ? Math.min(1, Math.round((65 - S.needs.clean) / 5) / 10) : 0, ink: S.ink ? 1 : 0 } : null);
+  const showAcc = () => (S.stage >= 3 ? { wear: S.wear || {}, tint: S.tint || 'base', col: S.wcol || {}, trait: S.trait || null, dirt: S.needs && S.needs.clean < 65 ? Math.min(1, Math.max(.3, Math.round((65 - S.needs.clean) / 5) / 10)) : 0, ink: S.ink ? 1 : 0 } : null);
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const isNight = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
 
