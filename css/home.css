@@ -1759,3 +1759,13 @@ body.lowfx .fq-spark{animation:none}
 body.lowfx .dc-lights i{animation:none}
 body.lowfx .dc-note,body.lowfx .dc-goal{filter:none}
 @media (prefers-reduced-motion:reduce){.dc-lights i{animation:none}}
+
+/* 사진 찍을 때 자리 옮기기 */
+.cam-mv{left:50%;top:22px;transform:translateX(-50%)}
+.cam-mv.on{background:#F7A0C1;color:#fff}
+.room.camera.cammv .bubble{visibility:visible}
+.cam-drop{position:absolute;top:0;bottom:0;width:0;border-left:3px dashed rgba(255,255,255,.95);filter:drop-shadow(0 0 4px rgba(120,60,150,.6));pointer-events:none;display:none;z-index:2}
+.cam-drop.on{display:block}
+.cam-drop b{position:absolute;top:70px;left:8px;white-space:nowrap;background:rgba(74,53,82,.75);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.cam-drop b::before{content:"여기로!"}
+@media (max-width:560px){.cam-mv{padding:0 12px;font-size:14px;min-width:0;top:22px}}

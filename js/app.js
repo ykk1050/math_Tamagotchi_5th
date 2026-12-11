@@ -1809,7 +1809,7 @@
   if (/[?&]dev/.test(location.search)) window.__petGift = () => petGift();
   if (/[?&]dev/.test(location.search)) window.__bond = { tempEvent, askName, hideAsk, hideStart, hideEnd, trickHint, tellDream, persAct, humming, doTrick, zoneOf, celebrateAnniv, sleepTalk, dreamTick, get hiding() { return hiding; }, speak, emoteText };
   if (/[?&]dev/.test(location.search)) window.__q = () => ({ cur, gq, rq, step: OUT && OUT.step, res: OUT && OUT.res });
-  if (/[?&]dev/.test(location.search)) window.__dev = { rhythmDance, react, runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
+  if (/[?&]dev/.test(location.search)) window.__dev = { openCamera, neighborVisit, rhythmDance, react, runAct, careMs, gnow, setSched, openSched, schedOK, careInfo, tickNeeds, newDay, fq, fqStar, SCHED_PRE, paintQ: () => paintQ, curTeach: () => nq && nq.teach, startPaint: () => { paintQ = { tint: Object.keys(Art.TINT_DEF[S.kind])[1], got: 0, miss: 0 }; renderPaint(); }, startSew, nextGardenQ, neighborScene, openBook2, startWalk, startCook2, finishOut, curAns: () => nq && nq.ans, openNeighbor, nbQuestion, S: () => S, nextQ0, maybeTeach, spacedNote, spacedFeed, perkLv, dnum, wkey, rec };
   if (/[?&]dev/.test(location.search)) window.__nbArt = (id, m) => nbArt(id, m);
   function objReact(id, o, b) {
     if (toyOn) return; // 놀잇감으로 노는 중이면 물건 놀이는 그만
@@ -2783,7 +2783,7 @@
   function visitorLeave(delay = 0) {
     clearTimeout(visitLeaveT); closeVisitMenu();
     $('visitor').dataset.leaving = '1';
-    visitLeaveT = setTimeout(() => { const v = $('visitor'); v.classList.add('leave'); setTimeout(() => { v.style.display = 'none'; v.classList.remove('leave'); v.innerHTML = ''; }, 650); }, delay);
+    visitLeaveT = setTimeout(() => { const v = $('visitor'); v.classList.add('leave'); setTimeout(() => { v.style.display = 'none'; v.classList.remove('leave'); v.innerHTML = ''; v.style.left = ''; v.style.transition = ''; }, 650); }, delay);
   }
   function sleepyVisit(N) {
     const v = $('visitor'); if (!N || v.dataset.leaving === '1') return; v.dataset.leaving = '1';
@@ -2792,7 +2792,7 @@
     visitorLeave(3800);
   }
   function neighborVisit() {
-    const v = $('visitor'); clearTimeout(visitLeaveT); closeVisitMenu(); v.classList.remove('leave'); v.innerHTML = ''; v.style.display = 'none';
+    const v = $('visitor'); clearTimeout(visitLeaveT); closeVisitMenu(); v.classList.remove('leave'); v.innerHTML = ''; v.style.display = 'none'; v.style.left = ''; v.style.transition = '';
     if (!S.nb) return;
     const friends = Object.keys(NEIGH).map(k => NEIGH[k]).filter(N => (S.nb[N.id] || 0) >= 3);
     const best = friends.filter(N => nbLv(S.nb[N.id]) >= 5);
@@ -3160,8 +3160,8 @@
     if (!sleeping && S.stage >= 3) { react('happy', 'hop'); }
   }
   function closeCamera() {
-    if (!cam) return; cam = null;
-    const rm = $('room'); rm.style.transform = ''; rm.style.clipPath = ''; rm.style.transformOrigin = '';
+    if (!cam) return; clearTimeout(camMoveT); camMoveT = 0; camMoveBusy = false; cam = null; $('cam-mv').classList.remove('on'); $('cam-drop').classList.remove('on');
+    const rm = $('room'); rm.classList.remove('cammv'); rm.style.transform = ''; rm.style.clipPath = ''; rm.style.transformOrigin = '';
     rm.classList.remove('camera'); document.body.classList.remove('camming'); $('camui').style.display = 'none';
     objBusy = 0; if ($('scr-home').classList.contains('on')) { startWander(); poked(); }
   }
@@ -3172,6 +3172,53 @@
     else cam.z = z;
     if (old !== cam.z) camApply();
   }
+  // ---------- 사진 찍을 때 친구 자리 옮기기 ----------
+  // 끌어다 놓으면: 옮겨질 쪽이 부탁("~야 ○○쪽으로 이동해줘!")을 받고, "알았어!" 하며 움직인다
+  let camMoveBusy = false, camMoveT = 0;
+  const vocat = (n) => { const c = n.charCodeAt(n.length - 1) - 44032; return n + (c >= 0 && c < 11172 && c % 28 ? '아' : '야'); };
+  const camPct = (x) => { const r = $('room').getBoundingClientRect(); return (x - r.left) / r.width * 100; };
+  const camVisOn = () => { const v = $('visitor'); return !!(v && v.style.display !== 'none' && v.dataset.id && nbById(v.dataset.id)); };
+  function camCharAt(x, y) {
+    const hit = (el, pad) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad; };
+    if (camVisOn() && hit($('visitor'), 10)) return 'vis';
+    if (hit($('pet'), 10)) return 'pet';
+    return null;
+  }
+  function camHint(t) { const h = $('cam-hint'); h.textContent = t; h.classList.remove('off'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.add('off'), 3200); }
+  function camDrop(x) { const d = $('cam-drop'), r = $('camui').getBoundingClientRect(); d.style.left = (x - r.left) + 'px'; d.classList.add('on'); }
+  function camMove(who, tgt) {
+    if (!cam || camMoveBusy) return; const rm = $('room').getBoundingClientRect(), vEl = $('visitor');
+    const centerOf = (el) => { const r = el.getBoundingClientRect(); return ((r.left + r.width / 2) - rm.left) / rm.width * 100; };
+    const N = camVisOn() ? nbById(vEl.dataset.id) : null, talk = level() === 'talk', petName = S.name || '친구';
+    if (who === 'pet') {
+      if (S.stage <= 2) return camHint('알은 아직 스스로 움직일 수 없어요');
+      if (sleeping) return camHint('자고 있어서 옮길 수 없어요');
+      if (sulking) return camHint('삐쳐서 지금은 움직이고 싶지 않대요');
+    } else if (!N) return;
+    tgt = Math.max(who === 'pet' ? 14 : 10, Math.min(who === 'pet' ? 86 : 90, tgt)); const cur = centerOf(who === 'pet' ? $('walker') : vEl);
+    if (Math.abs(tgt - cur) < 4) return;
+    const dir = (Math.abs(tgt - cur) < 14 ? '조금 ' : '') + (tgt > cur ? '오른쪽' : '왼쪽') + '으로';
+    const ask = (who === 'pet' ? (N ? () => vSay(N, vocat(petName) + ' ' + dir + ' 이동해줘!') : null)
+      : () => { if (talk) speak('home', vocat(N.name.split(' ').pop()) + ' ' + dir + ' 이동해줘!'); else speak('home', '(' + N.name + '에게 ' + dir + ' 가 달라고 손짓해요)', { silent: true }); });
+    const ok = (who === 'pet'
+      ? () => { if (talk) speak('home', pick(['알았어!', '응, 알았어~', '알았어! 갈게!'])); else speak('home', '(고개를 끄덕끄덕)', { silent: true }); }
+      : () => vSay(N, pick(['알았어!', '응, 알았어~', '알았어! 이동할게!'])));
+    const go = () => {
+      if (!cam) return;
+      if (who === 'pet') { if (!goTo(tgt, () => done(), true)) done(); }
+      else { if (vEl.style.display === 'none') return done(); const w = vEl.getBoundingClientRect().width / rm.width * 100; vEl.style.transition = 'left .9s ease-in-out'; vEl.style.left = (tgt - w / 2) + '%'; vEl.classList.remove('hop'); void vEl.offsetWidth; vEl.classList.add('hop'); camMoveT = setTimeout(() => { vEl.style.transition = ''; done(); }, 950); }
+    };
+    const done = () => { camMoveBusy = false; camMoveT = setTimeout(() => { if (cam) $('bubble').classList.add('hide'); }, 900); };
+    camMoveBusy = true; Snd.tap(); clearTimeout(camMoveT);
+    if (ask) { ask(); camMoveT = setTimeout(() => { ok(); camMoveT = setTimeout(go, 900); }, 1500); }
+    else { ok(); camMoveT = setTimeout(go, 700); }
+  }
+  $('cam-mv').onclick = () => {
+    if (!cam) return; Snd.tap(); cam.mv = !cam.mv; $('cam-mv').classList.toggle('on', cam.mv); $('cam-mv').setAttribute('aria-pressed', cam.mv ? 'true' : 'false'); $('room').classList.toggle('cammv', cam.mv);
+    if (!cam.mv) { $('bubble').classList.add('hide'); $('cam-drop').classList.remove('on'); }
+    else { $('bubble').classList.add('hide'); cam.z = 1; cam.cx = 500; cam.cy = 320; camApply(); } // 방 전체가 보이게 : 두 친구가 다 화면 안에 있어야 끌 수 있다
+    camHint(cam.mv ? (camVisOn() ? '옮기고 싶은 친구를 끌어서 원하는 자리에 놓아요!' : '친구를 끌어서 원하는 자리에 놓아요!') : '두 손가락으로 벌리면 커지고, 끌면 옮겨져요');
+  };
   (function camInput() {
     const t = $('cam-touch'); let st = null;
     const pts = () => [...cam.ptrs.values()];
@@ -3181,8 +3228,13 @@
       else if (P.length === 1) st = { two: false, x: P[0].x, y: P[0].y, cx: cam.cx, cy: cam.cy };
       else st = null;
     };
-    t.addEventListener('pointerdown', (e) => { if (!cam) return; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch (x) {} cam.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin(); });
+    t.addEventListener('pointerdown', (e) => {
+      if (!cam) return; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch (x) {}
+      if (cam.mv && !camMoveBusy && !cam.ptrs.size) { const w = camCharAt(e.clientX, e.clientY); if (w) { cam.drag = { who: w, id: e.pointerId }; camDrop(e.clientX); return; } }
+      cam.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin();
+    });
     t.addEventListener('pointermove', (e) => {
+      if (cam && cam.drag && cam.drag.id === e.pointerId) { camDrop(e.clientX); return; }
       if (!cam || !cam.ptrs.has(e.pointerId) || !st) return; cam.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const P = pts(), B = cam.base, r = $('camui').getBoundingClientRect();
       if (st.two && P.length >= 2) {
@@ -3193,7 +3245,11 @@
         cam.cx = st.cx - (e.clientX - st.x) / (B.sc * cam.z); cam.cy = st.cy - (e.clientY - st.y) / (B.sc * cam.z); camApply();
       }
     });
-    const end = (e) => { if (!cam) return; cam.ptrs.delete(e.pointerId); begin(); };
+    const end = (e) => {
+      if (!cam) return;
+      if (cam.drag && cam.drag.id === e.pointerId) { const d = cam.drag; cam.drag = null; $('cam-drop').classList.remove('on'); if (e.type === 'pointerup') camMove(d.who, camPct(e.clientX)); return; }
+      cam.ptrs.delete(e.pointerId); begin();
+    };
     t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     t.addEventListener('wheel', (e) => { if (!cam) return; e.preventDefault(); const r = $('camui').getBoundingClientRect(); camZoom(cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   })();
