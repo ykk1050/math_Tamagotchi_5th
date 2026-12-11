@@ -565,12 +565,12 @@ const Art = (() => {
   const dots = (rows, u, fill) => rows.map((row, j) => [...row].map((ch, i) => ch === '#' ? `<rect x="${+((i - row.length / 2) * u).toFixed(1)}" y="${+((j - rows.length / 2) * u).toFixed(1)}" width="${u}" height="${u}" fill="${fill}"/>` : '').join('')).join('');
   // 도트 캐릭터의 때: 몸 그림의 모양(투명도)으로 잘라서 몸 위에만 묻고, 아래쪽·발·옆구리부터 번진다.
   // 진흙 얼룩(진한 갈색 + 번진 가장자리)과 몸 전체가 칙칙해지는 막을 겹쳐서, 더러울수록 개수·크기·칙칙함이 같이 는다
-  const DIRT_G = [[64, 100], [38, 98], [90, 98], [52, 88], [78, 90], [26, 88], [102, 90], [64, 80], [44, 76], [84, 78], [34, 106], [96, 106]]; // 몸 그림 128칸 기준 (낮은 곳부터)
+  const DIRT_G = [[64, 100], [42, 98], [86, 98], [54, 88], [76, 90], [64, 78], [46, 80], [82, 80], [64, 108]]; // 몸 그림 128칸 기준 (낮은 곳부터). 날개가 있는 바깥쪽은 피한다
   const DIRT_A = ['.##.', '####', '.###'], DIRT_B = ['##..#', '#####', '.####', '..##.'], DIRT_C = ['.#.', '###', '.##'];
   function dirtPix(kind, stage, mood, lv) {
     if (!lv) return '';
     const S = PIX[kind].stages[stage], m = S[3].indexOf(mood) >= 0 ? mood : 'idle', id = 'pdirt' + (++PCUT), u = S[2] / 128, V = VERSION.slice(1);
-    const n = Math.max(3, Math.round(lv * 12)), cell = lv > .55 ? 2.4 : 2;
+    const n = Math.max(3, Math.round(lv * 9)), cell = lv > .55 ? 2.3 : 2;
     const patches = DIRT_G.slice(0, n).map(([gx, gy], i) => {
       const rows = [DIRT_A, DIRT_B, DIRT_C][i % 3], x = S[0] + gx * u + ((i * 7) % 5 - 2), y = S[1] + gy * u;
       return `<g transform="translate(${+x.toFixed(1)} ${+y.toFixed(1)})"><g opacity=".4">${dots(rows, cell + 1.4, '#A8855C')}</g><g opacity="${(.62 + .3 * lv).toFixed(2)}">${dots(rows, cell, i % 2 ? '#74523A' : '#86613F')}</g></g>`;
