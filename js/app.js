@@ -3405,7 +3405,7 @@
   function exitEdit() {
     editing = false; sel = null; $('room').classList.remove('editing'); document.querySelector('.home').classList.remove('editing'); $('edit-layer').innerHTML = ''; $('edit-bar').innerHTML = '';
     syncDecor(); save(); renderHome(); startWander(); renderRoomNav();
-    speak('home', level() === 'talk' ? pick(['우와, 방이 새로워졌어!', '여기 진짜 마음에 들어!', '우리 방 최고야!']) : L3('care')); react('happy', 'hop');
+    if (!S.asleep) { speak('home', level() === 'talk' ? pick(['우와, 방이 새로워졌어!', '여기 진짜 마음에 들어!', '우리 방 최고야!']) : L3('care')); react('happy', 'hop'); } // 자는 동안은 반응 없음
   }
   function renderEdit() {
     if (!editing) return;
